@@ -34,6 +34,9 @@ import 'package:read_stats/data/models/tag.dart';
 ///   weekends, audio on weekday mornings — with notes on some, and two breaks
 ///   so the longest streak isn't simply "all of it". The times of day give
 ///   Wrapped's "When you read" slide its evenings and its day of the week.
+///   The tracks overlap with the current reads, so last month's recap
+///   calendar has days stacked two to four covers deep, and finishes on it
+///   both rated and unrated (a star and a tick).
 /// * A lighter first year before the tracks: four print books from February
 ///   to the autumn of the year they begin, so last year's Wrapped has a year
 ///   before it to compare with ("% more reading time than…") and authors it

@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/cover_shape.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
+import 'package:read_stats/ui/pages/statistics/widgets/recap_calendar.dart';
 
 enum RecapCardStyle {
   /// The month's numbers in full: hero stats, the supporting line, and what was
@@ -13,6 +14,10 @@ enum RecapCardStyle {
 
   /// The covers of everything finished, which is the part most worth showing.
   books,
+
+  /// The month day by day: covers on the days read, ratings on the days a book
+  /// was finished.
+  calendar,
 }
 
 /// A month of reading, drawn as a shareable card.
@@ -81,6 +86,15 @@ class RecapShareCard extends StatelessWidget {
   /// Only used to size the preview slot — see [slotHeightFor].
   static const double _booksChromeHeight = 232;
 
+  /// The same for the calendar card, around the grid [RecapCalendar] sizes.
+  static const double _calendarChromeHeight = 185;
+
+  /// The calendar card's side padding: the same inset the page's calendar
+  /// card uses, so the grid comes out the size it is on the page. The label
+  /// and footer are pushed back in to line up with the header.
+  static const double _calendarPadding = 10;
+  static const double _calendarTextInset = _bodyPadding - _calendarPadding;
+
   @override
   Widget build(BuildContext context) {
     final palette = _Palette.of(
@@ -104,6 +118,14 @@ class RecapShareCard extends StatelessWidget {
           children: [
             _buildHeader(palette, compact: true),
             _buildBooksBody(palette),
+          ],
+        );
+      case RecapCardStyle.calendar:
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildHeader(palette, compact: true),
+            _buildCalendarBody(palette),
           ],
         );
     }
@@ -491,6 +513,65 @@ class RecapShareCard extends StatelessWidget {
     );
   }
 
+  // ── Calendar body ────────────────────────────────────────────────────
+
+  Widget _buildCalendarBody(_Palette palette) {
+    final finished = recap.booksFinishedCount;
+    final label = finished > 0
+        ? '${recap.activeDays} DAYS READ  ·  $finished '
+            '${finished == 1 ? 'BOOK' : 'BOOKS'} FINISHED'
+        : '${recap.activeDays} OF ${recap.daysInMonth} DAYS READ';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: palette.bodyBg,
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
+      ),
+      padding: const EdgeInsets.fromLTRB(
+          _calendarPadding, 16, _calendarPadding, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: _calendarTextInset),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.8,
+                color: palette.bodySecondary,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          RecapCalendar(
+            recap: recap,
+            textColor: palette.bodyPrimary,
+            mutedColor: palette.bodySecondary,
+            // The transparent body is a tint, so outlining covers in it would
+            // cut see-through gaps; black reads as the same tint.
+            background: isTransparent ? Colors.black : palette.bodyBg,
+            accentColor: headerColor ?? palette.bodyPrimary,
+          ),
+          // No stat line: the label above already counts the days and books,
+          // and the time and pages are the Summary card's.
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: _calendarTextInset),
+            child: Column(
+              children: [
+                Divider(height: 1, thickness: 1, color: palette.divider),
+                const SizedBox(height: 10),
+                _buildFooter(),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// The shape the cover grid takes for [cells] covers across [contentWidth].
   ///
   /// A fixed five across would make three books look lost on a card built for
@@ -829,13 +910,23 @@ class RecapShareCard extends StatelessWidget {
   /// being a little under only costs a scroll and being a little over only
   /// costs some space under the shorter cards.
   static double slotHeightFor(MonthlyRecap recap, double cardWidth) {
-    if (!stylesFor(recap).contains(RecapCardStyle.books)) return _baseHeight;
-
-    final grid = _gridLayout(
-      _cellCount(recap.booksFinishedCount),
-      cardWidth - _bodyPadding * 2,
-    );
-    return math.max(_baseHeight, _booksChromeHeight + grid.height);
+    var height = _baseHeight;
+    final styles = stylesFor(recap);
+    if (styles.contains(RecapCardStyle.books)) {
+      final grid = _gridLayout(
+        _cellCount(recap.booksFinishedCount),
+        cardWidth - _bodyPadding * 2,
+      );
+      height = math.max(height, _booksChromeHeight + grid.height);
+    }
+    if (styles.contains(RecapCardStyle.calendar)) {
+      height = math.max(
+        height,
+        _calendarChromeHeight +
+            RecapCalendar.heightFor(recap, cardWidth - _calendarPadding * 2),
+      );
+    }
+    return height;
   }
 
   /// How many tiles the grid draws for [booksFinished] — the covers, plus the
@@ -843,16 +934,19 @@ class RecapShareCard extends StatelessWidget {
   static int _cellCount(int booksFinished) =>
       math.min(booksFinished, _maxCoverThumbs);
 
-  /// The styles worth offering for [recap]. The cover shelf is dropped when
-  /// nothing was finished — an empty shelf is not a card anyone wants to post.
+  /// The styles worth offering for [recap]. The calendar is always there — the
+  /// sheet only opens on a month with something in it. The cover shelf is
+  /// dropped when nothing was finished — an empty shelf is not a card anyone wants to post.
   static List<RecapCardStyle> stylesFor(MonthlyRecap recap) => [
         RecapCardStyle.summary,
+        RecapCardStyle.calendar,
         if (recap.booksFinishedCount > 0) RecapCardStyle.books,
       ];
 
   static String labelFor(RecapCardStyle style) => switch (style) {
         RecapCardStyle.summary => 'Summary',
         RecapCardStyle.books => 'Books',
+        RecapCardStyle.calendar => 'Calendar',
       };
 }
 

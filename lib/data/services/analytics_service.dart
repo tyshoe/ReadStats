@@ -185,7 +185,8 @@ class AnalyticsService {
 
   void recapOpened() => _log('recap_opened');
 
-  /// [content]: `book_card`, `recap`, `wrapped` or `library_list`.
+  /// [content]: `book_card`, `recap`, `recap_calendar`, `wrapped` or
+  /// `library_list`.
   void shared(String content) => _log('content_shared', {'content': content});
 
   void onboardingFinished() => _log('onboarding_finished');

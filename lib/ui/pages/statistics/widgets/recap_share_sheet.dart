@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -19,8 +20,19 @@ import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 /// How much of the sheet's width a card takes, and the gap either side of it.
 /// The card's own width decides how wide its cover grid cells are, so the slot
 /// height is worked out from the same two numbers.
-const double _kViewportFraction = 0.85;
+///
+/// Wide enough that the calendar card's grid comes out the size it is on the
+/// recap page, with a sliver of the neighbouring cards still showing.
+const double _kViewportFraction = 0.94;
 const double _kCardGutter = 8;
+
+/// Everything in the sheet besides the card preview: the handle, the page dots
+/// and style name, the transparency note, the theme row, the Save and Share
+/// buttons, and the space between them.
+const double _kSheetChromeHeight = 330;
+
+/// The smallest the preview slot is allowed to get on a short screen.
+const double _kMinSlotHeight = 320;
 
 const double _kCheckerSquareSize = 22;
 
@@ -66,14 +78,15 @@ Future<void> showRecapShareSheet({
     }
   }
 
-  Future<bool> shareImage(GlobalKey key) async {
+  Future<bool> shareImage(GlobalKey key, RecapCardStyle style) async {
     try {
       final bytes = await captureKey(key);
       if (bytes == null) return false;
       final directory = await getTemporaryDirectory();
       final path = '${directory.path}/recap_${recap.key}.png';
       await File(path).writeAsBytes(bytes);
-      AnalyticsService.instance.shared('recap');
+      AnalyticsService.instance.shared(
+          style == RecapCardStyle.calendar ? 'recap_calendar' : 'recap');
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(path)],
@@ -100,7 +113,17 @@ Future<void> showRecapShareSheet({
       final cardWidth =
           MediaQuery.sizeOf(context).width * _kViewportFraction -
               _kCardGutter * 2;
-      final cardHeight = RecapShareCard.slotHeightFor(recap, cardWidth);
+      // The slot fits the tallest card, unless that would push Save and Share
+      // off the screen — then a taller card scrolls inside it, at full size.
+      final media = MediaQuery.of(context);
+      final available = media.size.height -
+          media.padding.top -
+          media.padding.bottom -
+          _kSheetChromeHeight;
+      final cardHeight = math.min(
+        RecapShareCard.slotHeightFor(recap, cardWidth),
+        math.max(_kMinSlotHeight, available),
+      );
 
       var currentPage = 0;
       var isSaving = false;
@@ -151,16 +174,15 @@ Future<void> showRecapShareSheet({
             // long title or a font with taller metrics must degrade to a card
             // the reader can scroll. The captured image is unaffected either
             // way, since it comes from the boundary's own full layout.
-            // `heightFactor` is what keeps the align from expanding — inside a
-            // scroll view its height is unbounded, and an [Align] with no
-            // factor takes all of it.
+            // Shorter cards are centred: the minimum height gives the align
+            // room to centre in, which inside the scroll view it would
+            // otherwise shrink to.
             return SizedBox(
               height: cardHeight,
               child: SingleChildScrollView(
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  heightFactor: 1,
-                  child: inner,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: cardHeight),
+                  child: Align(child: inner),
                 ),
               ),
             );
@@ -397,7 +419,7 @@ Future<void> showRecapShareSheet({
                                   actionError = null;
                                 });
                                 final success =
-                                    await shareImage(keys[currentPage]);
+                                    await shareImage(keys[currentPage], styles[currentPage]);
                                 setState(() {
                                   isSharing = false;
                                   if (!success) {

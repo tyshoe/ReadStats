@@ -5,6 +5,8 @@ import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/recap_store.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/month_activity_strip.dart';
+import 'package:read_stats/ui/pages/statistics/widgets/recap_calendar.dart';
+import 'package:read_stats/ui/pages/statistics/widgets/recap_day_sheet.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/recap_share_sheet.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/recap_tiles.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
@@ -359,16 +361,21 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
           const SizedBox(height: 16),
         ],
         _buildHeroRow(theme),
+        // What the month produced comes before how it was spent: it is short,
+        // so it stays above the fold, where the calendar would push it out.
+        if (recap.booksFinished.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          _buildFinishedBooks(theme),
+        ],
+        const SizedBox(height: 16),
+        _buildCalendar(theme),
+        // Straight under the calendar: what was read each day, then how much.
         // Sessions per day is drawable whenever there were any, so this is the
         // one condition that covers all three units. The strip collapsing on
         // its own would leave both of its gaps behind.
         if (recap.sessions > 0) ...[
           const SizedBox(height: 16),
           MonthActivityStrip(recap: recap, color: theme.primaryColor),
-        ],
-        if (recap.booksFinished.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          _buildFinishedBooks(theme),
         ],
         const SizedBox(height: 16),
         _buildDetailGrid(theme),
@@ -450,6 +457,44 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
     final change = ((current - previous) / previous * 100).round();
     if (change == 0) return 'same';
     return '${change > 0 ? '+' : ''}$change%';
+  }
+
+  /// The month day by day: what was read on each, and what was finished.
+  Widget _buildCalendar(ThemeData theme) {
+    final cardColor = theme.cardTheme.color ?? theme.colorScheme.surfaceContainerLow;
+    return Card(
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(left: 2, bottom: 8),
+              child: Text(
+                'Calendar',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurface.withAlpha(153),
+                ),
+              ),
+            ),
+            RecapCalendar(
+              recap: _recap,
+              textColor: theme.colorScheme.onSurface,
+              mutedColor: theme.colorScheme.onSurfaceVariant,
+              background: cardColor,
+              accentColor: theme.colorScheme.primary,
+              onDayTap: (day) => showRecapDaySheet(
+                context: context,
+                recap: _recap,
+                day: day,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildFinishedBooks(ThemeData theme) {

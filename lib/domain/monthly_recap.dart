@@ -23,6 +23,30 @@ class RecapBook {
   });
 }
 
+/// One day of the recap's calendar: the books read on it and the ones finished
+/// on it.
+class RecapCalendarDay {
+  /// Every book with a session that day, plus any finished that day without
+  /// one. Finished books first, then by time spent, so the cover on top of the
+  /// stack is the one the day is best remembered for.
+  final List<RecapBook> books;
+
+  /// Books whose finish date is this day, best rated first.
+  final List<RecapBook> finished;
+
+  /// Book id → minutes and pages logged that day. A book finished without a
+  /// session that day has no entry.
+  final Map<int, (int minutes, int pages)> logged;
+
+  const RecapCalendarDay({
+    required this.books,
+    required this.finished,
+    required this.logged,
+  });
+
+  bool isFinished(RecapBook book) => finished.any((b) => b.id == book.id);
+}
+
 /// One calendar month of reading, worked out from the book and session maps the
 /// app already keeps in memory.
 ///
@@ -77,6 +101,10 @@ class MonthlyRecap {
   final Map<int, int> pagesByDay;
   final Map<int, int> sessionsByDay;
 
+  /// The month as a calendar, keyed by day number. Only days with a session or
+  /// a finish are present.
+  final Map<int, RecapCalendarDay> calendar;
+
   // The month before, for the comparison lines. Zero when there was none.
   final int previousMinutes;
   final int previousSessions;
@@ -103,6 +131,7 @@ class MonthlyRecap {
     required this.minutesByDay,
     required this.pagesByDay,
     required this.sessionsByDay,
+    required this.calendar,
     required this.previousMinutes,
     required this.previousSessions,
     required this.previousPages,
@@ -204,6 +233,8 @@ class MonthlyRecap {
       }
     }
 
+    final calendar = _buildCalendar(books, current);
+
     final rated =
         current.booksFinished.where((b) => b.rating > 0).toList(growable: false);
 
@@ -231,12 +262,58 @@ class MonthlyRecap {
       minutesByDay: current.minutesByDay,
       pagesByDay: current.pagesByDay,
       sessionsByDay: current.sessionsByDay,
+      calendar: calendar,
       previousMinutes: before.minutes,
       previousSessions: before.sessions,
       previousPages: before.pages,
       previousBooksFinished: before.booksFinished.length,
     );
   }
+
+  static Map<int, RecapCalendarDay> _buildCalendar(
+    List<Map<String, dynamic>> books,
+    _MonthTotals totals,
+  ) {
+    final byId = {for (final book in books) _asInt(book['id']): book};
+    final days = {...totals.bookTimeByDay.keys, ...totals.finishedByDay.keys};
+
+    final calendar = <int, RecapCalendarDay>{};
+    for (final day in days) {
+      final finished = [...?totals.finishedByDay[day]]
+        ..sort((a, b) => b.rating.compareTo(a.rating));
+      final finishedIds = {for (final book in finished) book.id};
+
+      // Time first, pages as the tiebreak, so a day logged by pages alone
+      // still puts its main book on top.
+      final read = (totals.bookTimeByDay[day]?.entries.toList() ?? [])
+        ..sort((a, b) {
+          final byMinutes = b.value.$1.compareTo(a.value.$1);
+          return byMinutes != 0 ? byMinutes : b.value.$2.compareTo(a.value.$2);
+        });
+
+      calendar[day] = RecapCalendarDay(
+        finished: finished,
+        logged: totals.bookTimeByDay[day] ?? const {},
+        books: [
+          ...finished,
+          for (final entry in read)
+            if (!finishedIds.contains(entry.key) && byId[entry.key] != null)
+              _recapBook(byId[entry.key]!),
+        ],
+      );
+    }
+    return calendar;
+  }
+
+  static RecapBook _recapBook(Map<String, dynamic> book) => RecapBook(
+        id: _asInt(book['id']),
+        title: book['title']?.toString() ?? '',
+        author: book['author']?.toString() ?? '',
+        rating: _asDouble(book['rating']),
+        coverPath: book['cover_path'] as String?,
+        coverShape: _asIntOrNull(book['cover_shape']),
+        pages: _asInt(book['page_count']),
+      );
 
   /// Every month that has something in it, newest first, with the current month
   /// always present so the page is never empty for someone reading right now.
@@ -307,6 +384,12 @@ class _MonthTotals {
   final Map<int, int> minutesByBook = {};
   final List<RecapBook> booksFinished = [];
 
+  /// Day → book id → (minutes, pages) logged on it.
+  final Map<int, Map<int, (int, int)>> bookTimeByDay = {};
+
+  /// Day → books finished on it.
+  final Map<int, List<RecapBook>> finishedByDay = {};
+
   static _MonthTotals from({
     required List<Map<String, dynamic>> books,
     required List<Map<String, dynamic>> sessions,
@@ -337,6 +420,9 @@ class _MonthTotals {
       final bookId = MonthlyRecap._asInt(session['book_id']);
       totals.minutesByBook[bookId] =
           (totals.minutesByBook[bookId] ?? 0) + minutes;
+      final dayBooks = totals.bookTimeByDay.putIfAbsent(date.day, () => {});
+      final (dayMinutes, dayPages) = dayBooks[bookId] ?? (0, 0);
+      dayBooks[bookId] = (dayMinutes + minutes, dayPages + pages);
     }
 
     // Finished by date, not by shelf: a book can sit on any shelf, but the
@@ -346,18 +432,9 @@ class _MonthTotals {
     for (final book in books) {
       final date = MonthlyRecap._asDate(book['date_finished']);
       if (date == null || date.year != year || date.month != month) continue;
-      finished.add((
-        date,
-        RecapBook(
-          id: MonthlyRecap._asInt(book['id']),
-          title: book['title']?.toString() ?? '',
-          author: book['author']?.toString() ?? '',
-          rating: MonthlyRecap._asDouble(book['rating']),
-          coverPath: book['cover_path'] as String?,
-          coverShape: MonthlyRecap._asIntOrNull(book['cover_shape']),
-          pages: MonthlyRecap._asInt(book['page_count']),
-        )
-      ));
+      final recapBook = MonthlyRecap._recapBook(book);
+      finished.add((date, recapBook));
+      totals.finishedByDay.putIfAbsent(date.day, () => []).add(recapBook);
     }
     finished.sort((a, b) => b.$1.compareTo(a.$1));
     totals.booksFinished.addAll(finished.map((e) => e.$2));
