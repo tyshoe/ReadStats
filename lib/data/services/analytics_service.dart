@@ -137,10 +137,15 @@ class AnalyticsService {
         {'method': method, 'format': _format(bookTypeId)},
       );
 
-  /// [source]: `tracking` or `book_page`.
   /// The reading session appeared on the Lock Screen / Dynamic Island (iOS).
   void liveActivityStarted() => _log('live_activity_started');
 
+  /// A button on the Live Activity was tapped. [action]: `pause`, `resume`
+  /// or `finish`.
+  void liveActivityAction(String action) =>
+      _log('live_activity_action', {'action': action});
+
+  /// [source]: `tracking` or `book_page`.
   void timerStarted({required String source}) =>
       _log('timer_started', {'source': source});
 

@@ -11,6 +11,7 @@ import 'package:read_stats/data/services/cover_service.dart';
 import 'package:read_stats/data/services/goal_achievement_service.dart';
 import 'package:read_stats/data/services/import_export_service.dart';
 import 'package:read_stats/data/services/library_snapshot_service.dart';
+import 'package:read_stats/data/services/live_activity_service.dart';
 import 'package:read_stats/data/services/milestone_service.dart';
 import 'package:read_stats/data/services/notification_service.dart';
 import 'package:read_stats/data/services/reading_timer_service.dart';
@@ -22,6 +23,8 @@ import 'package:read_stats/ui/navigation_menu.dart';
 import 'package:read_stats/ui/pages/onboarding/onboarding_page.dart';
 import 'package:read_stats/ui/pages/profile/milestone_celebration_page.dart';
 import 'package:read_stats/ui/pages/profile/profile_page.dart';
+import 'package:read_stats/ui/pages/series/widgets/next_in_series_sheet.dart';
+import 'package:read_stats/ui/pages/sessions/post_session_page.dart';
 import 'package:read_stats/ui/pages/statistics/monthly_recap_page.dart';
 import 'package:read_stats/ui/pages/statistics/statistics_page.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_page.dart';
@@ -132,6 +135,11 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
     // exists — so the pending value is checked as well as listened to.
     NotificationService.instance.tappedPayload.addListener(
       _handleNotificationTap,
+    );
+    // Finish tapped on the Lock Screen's Live Activity opens the save page;
+    // like a notification tap, it may have launched the app.
+    LiveActivityService.instance.finishRequested.addListener(
+      _handleFinishRequest,
     );
     // Warm the Profile goals and Statistics caches at launch so they are ready
     // before those tabs are ever opened, instead of popping in after
@@ -248,7 +256,51 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
     NotificationService.instance.tappedPayload.removeListener(
       _handleNotificationTap,
     );
+    LiveActivityService.instance.finishRequested.removeListener(
+      _handleFinishRequest,
+    );
     super.dispose();
+  }
+
+  /// Open the save page for the session whose Finish was tapped on the Live
+  /// Activity, as Finish on the Tracking timer does. Waits, like a
+  /// notification tap, until the books are in; every load calls back here.
+  Future<void> _handleFinishRequest() async {
+    final request = LiveActivityService.instance.finishRequested;
+    if (!request.value) return;
+    if (!_booksLoaded || !_hasSeenOnboarding) return;
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null) return;
+
+    // Cleared first, so a rebuild or a second load can't push a second copy.
+    request.value = false;
+    final timer = widget.timerService;
+    final book = _books.where((b) => b['id'] == timer.bookId).firstOrNull;
+    if (book == null || timer.state == TimerState.idle) return;
+
+    final result = await navigator.push<Map<String, dynamic>?>(
+      MaterialPageRoute(
+        builder: (_) => PostSessionPage(
+          book: book,
+          timerService: timer,
+          sessionRepository: widget.sessionRepository,
+          bookRepository: widget.bookRepository,
+          settingsViewModel: _settingsViewModel,
+          onSaved: () {
+            _refreshSessions();
+            _refreshBooks();
+          },
+        ),
+      ),
+    );
+    if (result != null && mounted && navigator.mounted) {
+      await afterFinishingBook(
+        context: navigator.context,
+        book: result,
+        bookRepository: widget.bookRepository,
+        settingsViewModel: _settingsViewModel,
+      );
+    }
   }
 
   /// Open the month a tapped recap notification was announcing.
@@ -441,6 +493,7 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
     _checkMilestones();
     _syncNotificationData();
     _handleNotificationTap();
+    _handleFinishRequest();
   }
 
   Future<void> _addBook(Map<String, dynamic> book) async {
@@ -460,6 +513,7 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
     _checkMilestones();
     _syncNotificationData();
     _handleNotificationTap();
+    _handleFinishRequest();
   }
 
   Future<void> _refreshBooks() async => await _loadBooks();

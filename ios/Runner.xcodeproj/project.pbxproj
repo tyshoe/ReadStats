@@ -19,6 +19,9 @@
 		5A17E00100000000000000B3 /* ReadingTimerLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A17E00100000000000000A2 /* ReadingTimerLiveActivity.swift */; };
 		5A17E00100000000000000B4 /* ReadingTimerExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5A17E00100000000000000A5 /* ReadingTimerExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5A17E00100000000000000B5 /* ReadingTimerActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A17E00100000000000000A6 /* ReadingTimerActivity.swift */; };
+		5A17E00100000000000000B6 /* ReadingTimerIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A17E00100000000000000A7 /* ReadingTimerIntents.swift */; };
+		5A17E00100000000000000B7 /* ReadingTimerIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A17E00100000000000000A7 /* ReadingTimerIntents.swift */; };
+		5A17E00100000000000000B8 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5A17E00100000000000000A8 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -84,6 +87,10 @@
 		5A17E00100000000000000A4 /* ReadingTimer.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = ReadingTimer.xcconfig; sourceTree = "<group>"; };
 		5A17E00100000000000000A5 /* ReadingTimerExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ReadingTimerExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A17E00100000000000000A6 /* ReadingTimerActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingTimerActivity.swift; sourceTree = "<group>"; };
+		5A17E00100000000000000A7 /* ReadingTimerIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingTimerIntents.swift; sourceTree = "<group>"; };
+		5A17E00100000000000000A8 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		5A17E00100000000000000A9 /* ReadingTimer.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ReadingTimer.entitlements; sourceTree = "<group>"; };
+		5A17E00100000000000000AA /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -156,6 +163,7 @@
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				5A17E00100000000000000A6 /* ReadingTimerActivity.swift */,
+				5A17E00100000000000000AA /* Runner.entitlements */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -165,6 +173,9 @@
 			children = (
 				5A17E00100000000000000A1 /* ReadingTimerAttributes.swift */,
 				5A17E00100000000000000A2 /* ReadingTimerLiveActivity.swift */,
+				5A17E00100000000000000A7 /* ReadingTimerIntents.swift */,
+				5A17E00100000000000000A8 /* Assets.xcassets */,
+				5A17E00100000000000000A9 /* ReadingTimer.entitlements */,
 				5A17E00100000000000000A3 /* Info.plist */,
 				5A17E00100000000000000A4 /* ReadingTimer.xcconfig */,
 			);
@@ -296,6 +307,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5A17E00100000000000000B8 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -351,6 +363,7 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				5A17E00100000000000000B5 /* ReadingTimerActivity.swift in Sources */,
+				5A17E00100000000000000B6 /* ReadingTimerIntents.swift in Sources */,
 				5A17E00100000000000000B1 /* ReadingTimerAttributes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -361,6 +374,7 @@
 			files = (
 				5A17E00100000000000000B2 /* ReadingTimerAttributes.swift in Sources */,
 				5A17E00100000000000000B3 /* ReadingTimerLiveActivity.swift in Sources */,
+				5A17E00100000000000000B7 /* ReadingTimerIntents.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -459,11 +473,14 @@
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				INFOPLIST_FILE = Runner/Info.plist;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-weak_framework",
 					ActivityKit,
+					"-weak_framework",
+					AppIntents,
 				);
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -643,11 +660,14 @@
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				INFOPLIST_FILE = Runner/Info.plist;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-weak_framework",
 					ActivityKit,
+					"-weak_framework",
+					AppIntents,
 				);
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -670,11 +690,14 @@
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				INFOPLIST_FILE = Runner/Info.plist;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-weak_framework",
 					ActivityKit,
+					"-weak_framework",
+					AppIntents,
 				);
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -697,6 +720,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				GENERATE_INFOPLIST_FILE = YES;
+				CODE_SIGN_ENTITLEMENTS = ReadingTimer/ReadingTimer.entitlements;
 				INFOPLIST_FILE = ReadingTimer/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = ReadStats;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
@@ -725,6 +749,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				GENERATE_INFOPLIST_FILE = YES;
+				CODE_SIGN_ENTITLEMENTS = ReadingTimer/ReadingTimer.entitlements;
 				INFOPLIST_FILE = ReadingTimer/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = ReadStats;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
@@ -753,6 +778,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				GENERATE_INFOPLIST_FILE = YES;
+				CODE_SIGN_ENTITLEMENTS = ReadingTimer/ReadingTimer.entitlements;
 				INFOPLIST_FILE = ReadingTimer/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = ReadStats;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
