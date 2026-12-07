@@ -137,7 +137,9 @@ class AnalyticsService {
         {'method': method, 'format': _format(bookTypeId)},
       );
 
-  void timerStarted() => _log('timer_started');
+  /// [source]: `tracking` or `book_page`.
+  void timerStarted({required String source}) =>
+      _log('timer_started', {'source': source});
 
   void goalCreated({required String metric, required String period}) {
     _log('goal_created', {'metric': metric, 'period': period});

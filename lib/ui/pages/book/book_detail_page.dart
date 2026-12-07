@@ -17,6 +17,7 @@ import 'package:read_stats/data/repositories/session_repository.dart';
 import 'package:read_stats/data/repositories/tag_repository.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/cover_service.dart';
+import 'package:read_stats/data/services/reading_timer_service.dart';
 import 'package:read_stats/domain/series_progress.dart';
 import 'package:read_stats/ui/pages/book/book_form_page.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_details_section.dart';
@@ -31,6 +32,7 @@ import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
 import 'package:read_stats/ui/pages/library/widgets/bulk_tag_sheet.dart';
 import 'package:read_stats/ui/pages/series/series_page.dart';
 import 'package:read_stats/ui/pages/series/widgets/next_in_series_sheet.dart';
+import 'package:read_stats/ui/pages/sessions/fullscreen_timer_page.dart';
 import 'package:read_stats/ui/pages/sessions/session_form_page.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/rate_book_dialog.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
@@ -146,6 +148,8 @@ class _BookDetailPageState extends State<BookDetailPage> {
     _scroll.addListener(() => _scrolled.value = _scroll.offset > 140);
     DatabaseHelper.booksChanged.addListener(_load);
     DatabaseHelper.sessionsChanged.addListener(_load);
+    _timer.addListener(_onTimer);
+    _timerSeen = (_timer.state, _timer.bookId);
     _load();
   }
 
@@ -153,6 +157,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
   void dispose() {
     DatabaseHelper.booksChanged.removeListener(_load);
     DatabaseHelper.sessionsChanged.removeListener(_load);
+    _timer.removeListener(_onTimer);
     _scroll.dispose();
     _scrolled.dispose();
     super.dispose();
@@ -301,6 +306,56 @@ class _BookDetailPageState extends State<BookDetailPage> {
         ),
       ),
     );
+  }
+
+  // ── Session timer ──────────────────────────────────────────────────────
+  // There's one session at a time. While one runs, no book offers to start
+  // another, and the book being timed shows it on its reading card.
+
+  final _timer = ReadingTimerService.instance;
+
+  /// The timer's state and book as of the last build, so ticks (which
+  /// change neither) don't rebuild the page.
+  (TimerState, int?) _timerSeen = (TimerState.idle, null);
+
+  void _onTimer() {
+    final now = (_timer.state, _timer.bookId);
+    if (now != _timerSeen) setState(() => _timerSeen = now);
+  }
+
+  bool get _sessionRunning => _timer.state != TimerState.idle;
+  bool get _timingThisBook => _sessionRunning && _timer.bookId == _id;
+
+  /// Starts a timed session of this book and hands over to the fullscreen
+  /// timer, as Tracking's Start does. Only offered while no session runs.
+  Future<void> _startReading() async {
+    if (_sessionRunning) return;
+    _timer.start(_id, source: 'book_page');
+    await _openTimer();
+  }
+
+  Future<void> _openTimer() async {
+    final finished = await Navigator.push<Map<String, dynamic>?>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FullscreenTimerPage(
+          book: _book,
+          timerService: ReadingTimerService.instance,
+          sessionRepository: SessionRepository(),
+          bookRepository: widget.bookRepository,
+          settingsViewModel: widget.settingsViewModel,
+          onSessionSaved: widget.refreshCallback,
+        ),
+      ),
+    );
+    if (finished != null && mounted) {
+      await afterFinishingBook(
+        context: context,
+        book: finished,
+        bookRepository: widget.bookRepository,
+        settingsViewModel: widget.settingsViewModel,
+      );
+    }
   }
 
   /// Puts the book on [shelfId]; finishing it offers the next in its series.
@@ -770,12 +825,19 @@ class _BookDetailPageState extends State<BookDetailPage> {
     );
   }
 
-  /// The shelf it's on, and the obvious next thing: log a session while it
-  /// takes them, share it once it's finished.
+  /// The shelf it's on, and the obvious next thing: start reading it (with
+  /// logging a session read away from the app beside that) while it takes
+  /// sessions, share it once it's finished. While a session is running —
+  /// of any book — there's nothing to start, so logging takes the main spot.
   Widget _actions(ThemeData theme) {
-    // "Currently Reading" doesn't fit half a row.
+    final canStart =
+        Shelf.acceptsSessions(_shelfId) && !_sessionRunning;
+    // "Currently Reading" doesn't fit half a row, nor "Want to Read" beside
+    // two buttons; these are the short forms the post-session page uses.
     final shelfName = _shelfId == Shelf.currentlyReading
         ? 'Reading'
+        : _shelfId == Shelf.wantToRead && canStart
+        ? 'To Read'
         : _shelves.firstWhere(
                 (s) => s['id'] == _shelfId,
                 orElse: () => {'name': _book['shelf_name'] ?? 'Shelf'},
@@ -862,31 +924,73 @@ class _BookDetailPageState extends State<BookDetailPage> {
       ),
     );
 
-    final primary = Shelf.acceptsSessions(_shelfId)
-        ? FilledButton.icon(
-            onPressed: () => widget.navigateToAddSessionPage(_book),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(height),
-              shape: shape,
+    final primaryStyle = FilledButton.styleFrom(
+      minimumSize: const Size.fromHeight(height),
+      shape: shape,
+    );
+
+    if (!Shelf.acceptsSessions(_shelfId)) {
+      return Row(
+        children: [
+          Expanded(child: shelf),
+          const SizedBox(width: 10),
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: _share,
+              style: primaryStyle,
+              icon: const Icon(FluentIcons.share_16_filled, size: 18),
+              label: const Text('Share'),
             ),
-            icon: const Icon(FluentIcons.calendar_add_16_filled, size: 18),
-            label: const Text('Log session'),
-          )
-        : FilledButton.icon(
-            onPressed: _share,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(height),
-              shape: shape,
+          ),
+        ],
+      );
+    }
+
+    void logSession() => widget.navigateToAddSessionPage(_book);
+
+    if (!canStart) {
+      return Row(
+        children: [
+          Expanded(child: shelf),
+          const SizedBox(width: 10),
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: logSession,
+              style: primaryStyle,
+              icon: const Icon(FluentIcons.calendar_add_16_filled, size: 18),
+              label: const Text('Log session'),
             ),
-            icon: const Icon(FluentIcons.share_16_filled, size: 18),
-            label: const Text('Share'),
-          );
+          ),
+        ],
+      );
+    }
+
+    // Reading away from the app is logged afterwards; secondary to timing
+    // it, so an icon beside the main button rather than a second label.
+    final logPast = IconButton.filledTonal(
+      onPressed: logSession,
+      tooltip: 'Log a past session',
+      style: IconButton.styleFrom(
+        fixedSize: const Size(height, height),
+        shape: shape,
+      ),
+      icon: const Icon(FluentIcons.calendar_add_16_filled, size: 20),
+    );
+
+    final start = FilledButton.icon(
+      onPressed: _startReading,
+      style: primaryStyle,
+      icon: const Icon(Icons.timer, size: 18),
+      label: const Text('Start reading'),
+    );
 
     return Row(
       children: [
         Expanded(child: shelf),
-        const SizedBox(width: 10),
-        Expanded(child: primary),
+        const SizedBox(width: 8),
+        logPast,
+        const SizedBox(width: 8),
+        Expanded(child: start),
       ],
     );
   }
@@ -911,6 +1015,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
       sessions: _sessions,
       currentPage: _currentPage,
       dateFormat: _dateFormat,
+      onOpenSession: _timingThisBook ? _openTimer : null,
     );
     final series = _series;
     final seriesSection = series != null && _book['series_name'] != null

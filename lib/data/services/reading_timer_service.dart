@@ -22,7 +22,17 @@ enum CountdownEnd {
 //
 // UTC epoch ms is used so timezone changes and DST have no effect on the count.
 // State is persisted to SharedPreferences so the timer survives app kills.
+//
+// There is one session timer for the whole app: [instance], with no public
+// constructor, so a second one can't be made. Two would each think they held
+// the session and overwrite each other's saved state; with one, starting a
+// session anywhere (Tracking, or the book page's Start reading) is the
+// session Tracking's card and mini bar show.
 class ReadingTimerService extends ChangeNotifier {
+  static final ReadingTimerService instance = ReadingTimerService._();
+
+  ReadingTimerService._();
+
   static const _kState = 'timer_state';
   static const _kBookId = 'timer_book_id';
   static const _kStartEpochMs = 'timer_start_epoch_ms';
@@ -189,8 +199,10 @@ class ReadingTimerService extends ChangeNotifier {
     notifyListeners();
   }
 
-  void start(int bookId) {
-    AnalyticsService.instance.timerStarted();
+  /// Starts a new session for [bookId]. [source] says where it was started
+  /// from, for analytics: `tracking` or `book_page`.
+  void start(int bookId, {String source = 'tracking'}) {
+    AnalyticsService.instance.timerStarted(source: source);
     _bookId = bookId;
     _accumulatedMs = 0;
     _countdownMs = null;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/data/models/book_type.dart';
 import 'package:read_stats/data/models/shelf.dart';
+import 'package:read_stats/data/services/reading_timer_service.dart';
 import 'package:read_stats/domain/time_left.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
 import 'package:read_stats/ui/pages/book/widgets/time_left_sheet.dart';
@@ -9,7 +10,8 @@ import 'package:read_stats/ui/pages/book/widgets/time_left_sheet.dart';
 /// One card for the read itself: progress while reading (or when it was
 /// read, once done), then every number that has a value, three to a row.
 /// While reading, the time left opens [showTimeLeftSheet] to explain itself.
-/// Check [isEmpty] before showing it.
+/// While this book is being timed, a row above the progress says so and
+/// opens the timer. Check [isEmpty] before showing it.
 class BookReadingCard extends StatelessWidget {
   final Map<String, dynamic> book;
   final Map<String, dynamic> stats;
@@ -21,6 +23,10 @@ class BookReadingCard extends StatelessWidget {
   final int currentPage;
   final DateFormat dateFormat;
 
+  /// Opens the session timer, given only while this book's session is
+  /// running or paused: the card then leads with that session.
+  final VoidCallback? onOpenSession;
+
   const BookReadingCard({
     super.key,
     required this.book,
@@ -28,6 +34,7 @@ class BookReadingCard extends StatelessWidget {
     required this.sessions,
     required this.currentPage,
     required this.dateFormat,
+    this.onOpenSession,
   });
 
   bool get _isAudio => book['book_type_id'] == BookType.audiobook;
@@ -42,7 +49,7 @@ class BookReadingCard extends StatelessWidget {
         ? _total > 0
         : DetailFormat.parse(book['date_started']) != null ||
               DetailFormat.parse(book['date_finished']) != null;
-    return !hasTop && _statCells().isEmpty;
+    return onOpenSession == null && !hasTop && _statCells().isEmpty;
   }
 
   @override
@@ -55,11 +62,16 @@ class BookReadingCard extends StatelessWidget {
 
     final top = _reading ? _progress(context, theme) : _dates(theme);
     final cells = _statCells();
+    final onOpen = onOpenSession;
 
     return DetailCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (onOpen != null) ...[
+            _SessionUnderway(onTap: onOpen),
+            if (top != null || cells.isNotEmpty) const SizedBox(height: 14),
+          ],
           ?top,
           if (top != null && cells.isNotEmpty)
             Divider(
@@ -252,5 +264,72 @@ class BookReadingCard extends StatelessWidget {
       if (!_isAudio && ppm > 0) ('${(ppm * 60).round()}', 'pages/hr'),
       if (wpm > 0) ('${wpm.round()}', 'words/min'),
     ];
+  }
+}
+
+/// The session being timed for this book, live: running or paused, and for
+/// how long. Tapping it opens the timer, where it's paused, resumed or saved.
+class _SessionUnderway extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _SessionUnderway({required this.onTap});
+
+  static String _clock(Duration d) {
+    final h = d.inHours;
+    final m = (d.inMinutes % 60).toString().padLeft(2, '0');
+    final s = (d.inSeconds % 60).toString().padLeft(2, '0');
+    return h > 0 ? '$h:$m:$s' : '$m:$s';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final timer = ReadingTimerService.instance;
+    return Material(
+      color: cs.primary.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+          // Rebuilds on the timer's tick alone, not the whole card.
+          child: ListenableBuilder(
+            listenable: timer,
+            builder: (context, _) {
+              final paused = timer.state == TimerState.paused;
+              return Row(
+                children: [
+                  Icon(
+                    paused ? Icons.pause_circle : Icons.timer,
+                    size: 20,
+                    color: cs.primary,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      paused ? 'Session paused' : 'Session underway',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    _clock(timer.elapsed),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: cs.primary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right, size: 20, color: cs.primary),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
   }
 }

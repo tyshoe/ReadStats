@@ -48,7 +48,8 @@ void main() async {
   final hasSeenOnboarding = await SettingsViewModel.getHasSeenOnboarding();
   SettingsViewModel.setHasSeenOnboarding();
 
-  final timerService = ReadingTimerService();
+  // The one session timer; every screen that shows or drives it gets this.
+  final timerService = ReadingTimerService.instance;
   await timerService.restore();
 
   // Reminders are re-registered on every launch. Alarms don't survive an app
