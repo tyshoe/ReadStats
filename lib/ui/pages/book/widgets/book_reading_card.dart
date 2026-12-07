@@ -6,6 +6,7 @@ import 'package:read_stats/data/services/reading_timer_service.dart';
 import 'package:read_stats/domain/time_left.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
 import 'package:read_stats/ui/pages/book/widgets/time_left_sheet.dart';
+import 'package:read_stats/ui/widgets/progress_on_return.dart';
 
 /// One card for the read itself: progress while reading (or when it was
 /// read, once done), then every number that has a value, three to a row.
@@ -72,7 +73,9 @@ class BookReadingCard extends StatelessWidget {
             _SessionUnderway(onTap: onOpen),
             if (top != null || cells.isNotEmpty) const SizedBox(height: 14),
           ],
-          ?top,
+          // Keyed, so the row above coming and going (a session saved as
+          // the progress moves) doesn't rebuild it and lose the fill.
+          if (top != null) KeyedSubtree(key: const ValueKey('top'), child: top),
           if (top != null && cells.isNotEmpty)
             Divider(
               height: 24,
@@ -143,11 +146,16 @@ class BookReadingCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
           children: [
-            Text(
-              '${(fraction * 100).round()}%',
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: cs.primary,
+            // The figure counts up with the bar after a session.
+            ProgressOnReturn(
+              value: fraction,
+              builder: (context, v) => Text(
+                '${(v * 100).round()}%',
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: cs.primary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
             ),
             const SizedBox(width: 8),
@@ -176,10 +184,13 @@ class BookReadingCard extends StatelessWidget {
         const SizedBox(height: 8),
         ClipRRect(
           borderRadius: BorderRadius.circular(6),
-          child: LinearProgressIndicator(
+          child: ProgressOnReturn(
             value: fraction,
-            minHeight: 8,
-            backgroundColor: cs.surfaceContainerHighest,
+            builder: (context, v) => LinearProgressIndicator(
+              value: v,
+              minHeight: 8,
+              backgroundColor: cs.surfaceContainerHighest,
+            ),
           ),
         ),
         if (since != null) ...[
@@ -188,13 +199,16 @@ class BookReadingCard extends StatelessWidget {
         ],
       ],
     );
-    if (estimate == null) return block;
+    // Wrapped either way, so a first estimate arriving doesn't change the
+    // tree around the bar and reset its fill.
     return Semantics(
-      button: true,
-      hint: 'Shows how the time left is worked out',
+      button: estimate != null,
+      hint: estimate != null ? 'Shows how the time left is worked out' : null,
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
-        onTap: () => showTimeLeftSheet(context, estimate),
+        onTap: estimate == null
+            ? null
+            : () => showTimeLeftSheet(context, estimate),
         child: block,
       ),
     );

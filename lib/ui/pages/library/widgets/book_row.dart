@@ -52,10 +52,13 @@ class BookRow extends StatelessWidget {
               if (coverPath != null) ...[
                 // Fixed width, height from the shape — a square cover is
                 // shorter than a portrait one rather than cropped to match.
-                BookCover(
-                  path: coverPath,
-                  shape: book['cover_shape'] as int?,
-                  width: _coverWidth,
+                BookCoverHero(
+                  bookId: book['id'] as int?,
+                  child: BookCover(
+                    path: coverPath,
+                    shape: book['cover_shape'] as int?,
+                    width: _coverWidth,
+                  ),
                 ),
                 const SizedBox(width: 12),
               ],

@@ -664,25 +664,30 @@ class _BookDetailPageState extends State<BookDetailPage> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.4),
-                          blurRadius: 18,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
+                  // The cover tapped in the Library flies into this one,
+                  // shadow and all.
+                  BookCoverHero(
+                    bookId: onArt ? _id : null,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.4),
+                            blurRadius: 18,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: onArt
+                          ? BookCover(
+                              path: cover,
+                              shape: _book['cover_shape'] as int?,
+                              width: _coverWidth,
+                              borderRadius: 8,
+                            )
+                          : _coverPlaceholder(theme, coverHeight),
                     ),
-                    child: onArt
-                        ? BookCover(
-                            path: cover,
-                            shape: _book['cover_shape'] as int?,
-                            width: _coverWidth,
-                            borderRadius: 8,
-                          )
-                        : _coverPlaceholder(theme, coverHeight),
                   ),
                   const SizedBox(width: 16),
                   Expanded(

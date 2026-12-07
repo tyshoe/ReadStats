@@ -212,16 +212,22 @@ class _UpNextTile extends StatelessWidget {
             SizedBox(
               width: width,
               height: width * 1.5,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: cover != null && cover.isNotEmpty
-                    ? BookCoverFill(
-                        path: cover,
-                        shape: book['cover_shape'] as int?,
-                        fallback: placeholder,
-                      )
-                    : placeholder,
-              ),
+              child: cover != null && cover.isNotEmpty
+                  ? BookCoverHero(
+                      bookId: book['id'] as int?,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: BookCoverFill(
+                          path: cover,
+                          shape: book['cover_shape'] as int?,
+                          fallback: placeholder,
+                        ),
+                      ),
+                    )
+                  : ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: placeholder,
+                    ),
             ),
             if (_length() case final length?)
               Padding(

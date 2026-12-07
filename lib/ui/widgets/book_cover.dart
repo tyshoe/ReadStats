@@ -3,6 +3,27 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/cover_shape.dart';
 
+/// Lets a book's cover fly from where it was tapped into the book's page,
+/// and back on the way out: the Library's rows, grid and Up next strip wrap
+/// their covers in this, and the book page wraps its own.
+///
+/// The tag is the book's id, so a screen must never show one book's cover
+/// twice through this — Flutter refuses two heroes with one tag on a page.
+/// Without an [bookId] (or a cover) it's just [child].
+class BookCoverHero extends StatelessWidget {
+  final int? bookId;
+  final Widget child;
+
+  const BookCoverHero({super.key, required this.bookId, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final id = bookId;
+    if (id == null) return child;
+    return Hero(tag: 'book-cover-$id', child: child);
+  }
+}
+
 /// A book's cover, drawn in the shape the user framed it in.
 ///
 /// Covers are cropped to their shape on save, so drawing a square cover into a

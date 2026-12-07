@@ -49,10 +49,13 @@ class BookGridItem extends StatelessWidget {
                   // Cover image or text placeholder. A square cover is centred
                   // on a blurred backdrop rather than cropped to the cell.
                   if (hasCover)
-                    BookCoverFill(
-                      path: book['cover_path'] as String,
-                      shape: book['cover_shape'] as int?,
-                      fallback: _textPlaceholder(theme, book),
+                    BookCoverHero(
+                      bookId: book['id'] as int?,
+                      child: BookCoverFill(
+                        path: book['cover_path'] as String,
+                        shape: book['cover_shape'] as int?,
+                        fallback: _textPlaceholder(theme, book),
+                      ),
                     )
                   else
                     _textPlaceholder(theme, book),
