@@ -29,6 +29,13 @@ jobs:
           FIREBASE_ANALYTICS_WITHOUT_ADID: 'true'
         run: flutter build ios --release --no-codesign
 
+      - name: Check the reading timer widget is embedded
+        # The Lock Screen / Dynamic Island timer (ios/ReadingTimer) ships as
+        # an app extension inside the app; fail loudly if it's missing.
+        run: |
+          test -f build/ios/iphoneos/Runner.app/PlugIns/ReadingTimerExtension.appex/ReadingTimerExtension
+          plutil -p build/ios/iphoneos/Runner.app/PlugIns/ReadingTimerExtension.appex/Info.plist
+
       - name: Create Folder
         run: |
           pwd

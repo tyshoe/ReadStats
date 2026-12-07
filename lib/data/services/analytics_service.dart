@@ -138,6 +138,9 @@ class AnalyticsService {
       );
 
   /// [source]: `tracking` or `book_page`.
+  /// The reading session appeared on the Lock Screen / Dynamic Island (iOS).
+  void liveActivityStarted() => _log('live_activity_started');
+
   void timerStarted({required String source}) =>
       _log('timer_started', {'source': source});
 

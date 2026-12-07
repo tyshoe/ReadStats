@@ -6,6 +6,7 @@ import UserNotifications
 @main
 @objc class AppDelegate: FlutterAppDelegate {
   private var backupFolder: BackupFolderChannel?
+  private var readingTimerActivity: ReadingTimerActivityChannel?
 
   override func application(
     _ application: UIApplication,
@@ -17,6 +18,9 @@ import UserNotifications
     GeneratedPluginRegistrant.register(with: self)
     if let registrar = self.registrar(forPlugin: "BackupFolderChannel") {
       backupFolder = BackupFolderChannel(messenger: registrar.messenger())
+    }
+    if let registrar = self.registrar(forPlugin: "ReadingTimerActivityChannel") {
+      readingTimerActivity = ReadingTimerActivityChannel(messenger: registrar.messenger())
     }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }

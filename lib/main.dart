@@ -10,6 +10,7 @@ import 'package:read_stats/data/repositories/tag_repository.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/import_export_service.dart';
 import 'package:read_stats/data/services/library_snapshot_service.dart';
+import 'package:read_stats/data/services/live_activity_service.dart';
 import 'package:read_stats/data/services/notification_prefs_store.dart';
 import 'package:read_stats/data/services/notification_service.dart';
 import 'package:read_stats/data/services/rating_service.dart';
@@ -51,6 +52,8 @@ void main() async {
   // The one session timer; every screen that shows or drives it gets this.
   final timerService = ReadingTimerService.instance;
   await timerService.restore();
+  // The session on the Lock Screen and in the Dynamic Island (iOS only).
+  LiveActivityService.instance.attach(timerService);
 
   // Reminders are re-registered on every launch. Alarms don't survive an app
   // update, a force stop, or a timezone change, and none of those tell the app

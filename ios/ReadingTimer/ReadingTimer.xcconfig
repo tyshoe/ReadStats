@@ -1,0 +1,3 @@
+// The widget extension's version must match the app's, which Flutter writes
+// here (FLUTTER_BUILD_NAME, FLUTTER_BUILD_NUMBER) on every build.
+#include "../Flutter/Generated.xcconfig"
