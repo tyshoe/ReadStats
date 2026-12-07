@@ -557,7 +557,7 @@ class ImportExportService {
         // Legacy export: a lone CSV from the old per-type export. Detect
         // which table it holds from the header row (no images back then).
         onProgress?.call(const ImportProgress('Importing…'));
-        return _importLegacyCsv(await File(path).readAsString());
+        return await _importLegacyCsv(await File(path).readAsString());
       }
       return await restoreBackupFile(path, onProgress: onProgress);
     } catch (e) {

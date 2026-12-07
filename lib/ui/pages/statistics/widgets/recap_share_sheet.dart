@@ -69,7 +69,7 @@ Future<void> showRecapShareSheet({
     try {
       final bytes = await captureKey(key);
       if (bytes == null) return false;
-      return saveImageToGallery(
+      return await saveImageToGallery(
         bytes,
         name: 'recap_${recap.key}_${DateTime.now().millisecondsSinceEpoch}',
       );
