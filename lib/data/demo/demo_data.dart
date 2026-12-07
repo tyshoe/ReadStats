@@ -93,6 +93,10 @@ import 'package:read_stats/data/models/tag.dart';
 ///   priced book in three also has a purchase date, a week to a few months
 ///   before it was added, so both the dated and the fall-back-to-added paths
 ///   are exercised.
+/// * Time left on the current reads, for the book page's estimate and the
+///   sheet that explains it: three print books and an audiobook part-way
+///   through, and on the third print book one session logged with pages but
+///   no time, so the sheet's "isn't counted in your pace" note shows.
 /// * Planner entries.
 class DemoData {
   DemoData._();
@@ -814,6 +818,9 @@ class _Generator {
         readDays.addAll([yesterday, today]);
       }
       final logged = _logPrint(books.length + 1, (t.pages * shares[i]).round(), readDays);
+      // One sitting logged as pages alone, so the time-left sheet has a
+      // session to leave out of the pace.
+      if (i == 2 && logged.length >= 3) _dropTime(books.length + 1, logged[1]);
       _addBook(t, Shelf.currentlyReading,
           added: _addedBefore(logged.first), started: logged.first);
     }
@@ -997,6 +1004,24 @@ class _Generator {
         notes: s.notes,
       );
     }
+  }
+
+  /// Takes the time off [bookId]'s session at [at], as logging pages without
+  /// a time leaves it.
+  void _dropTime(int bookId, DateTime at) {
+    final date = at.toIso8601String();
+    final i = sessions.indexWhere((s) => s.bookId == bookId && s.date == date);
+    if (i < 0) return;
+    final s = sessions[i];
+    sessions[i] = Session(
+      bookId: s.bookId,
+      pagesRead: s.pagesRead,
+      startPage: s.startPage,
+      endPage: s.endPage,
+      durationMinutes: null,
+      date: s.date,
+      notes: s.notes,
+    );
   }
 
   /// The page each print book has been read to, so sessions carry the pages

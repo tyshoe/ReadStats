@@ -2,14 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/data/models/book_type.dart';
 import 'package:read_stats/data/models/shelf.dart';
+import 'package:read_stats/domain/time_left.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
+import 'package:read_stats/ui/pages/book/widgets/time_left_sheet.dart';
 
 /// One card for the read itself: progress while reading (or when it was
 /// read, once done), then every number that has a value, three to a row.
+/// While reading, the time left opens [showTimeLeftSheet] to explain itself.
 /// Check [isEmpty] before showing it.
 class BookReadingCard extends StatelessWidget {
   final Map<String, dynamic> book;
   final Map<String, dynamic> stats;
+
+  /// The book's sessions rows, for the time-left estimate.
+  final List<Map<String, dynamic>> sessions;
 
   /// The page the last session ended on, or 0.
   final int currentPage;
@@ -19,6 +25,7 @@ class BookReadingCard extends StatelessWidget {
     super.key,
     required this.book,
     required this.stats,
+    required this.sessions,
     required this.currentPage,
     required this.dateFormat,
   });
@@ -46,7 +53,7 @@ class BookReadingCard extends StatelessWidget {
       color: cs.onSurfaceVariant,
     );
 
-    final top = _reading ? _progress(theme) : _dates(theme);
+    final top = _reading ? _progress(context, theme) : _dates(theme);
     final cells = _statCells();
 
     return DetailCard(
@@ -91,8 +98,9 @@ class BookReadingCard extends StatelessWidget {
     );
   }
 
-  /// Big percentage, the bar, and where they are in it.
-  Widget? _progress(ThemeData theme) {
+  /// Big percentage, the bar, and where they are in it. With an estimate,
+  /// the whole block opens the sheet that explains it.
+  Widget? _progress(BuildContext context, ThemeData theme) {
     final cs = theme.colorScheme;
     final total = _total;
     if (total <= 0) return null;
@@ -101,15 +109,7 @@ class BookReadingCard extends StatelessWidget {
         : (stats['total_pages'] as num?)?.toInt() ?? 0;
     final fraction = (done / total).clamp(0.0, 1.0);
 
-    String? left;
-    if (_isAudio) {
-      if (done < total) left = '${DetailFormat.time(total - done)} left';
-    } else {
-      final ppm = (stats['pages_per_minute'] as num?)?.toDouble() ?? 0;
-      if (ppm > 0 && done < total) {
-        left = '${DetailFormat.time(((total - done) / ppm).round())} left';
-      }
-    }
+    final estimate = TimeLeftEstimate.of(book, sessions);
 
     final where = _isAudio
         ? '${DetailFormat.time(done)} of ${DetailFormat.time(total)}'
@@ -124,7 +124,7 @@ class BookReadingCard extends StatelessWidget {
       color: cs.onSurfaceVariant,
     );
 
-    return Column(
+    final block = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
@@ -149,13 +149,16 @@ class BookReadingCard extends StatelessWidget {
                 ),
               ),
             ),
-            if (left != null)
+            if (estimate != null) ...[
               Text(
-                left,
+                '${DetailFormat.time(estimate.minutesLeft)} left',
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
               ),
+              const SizedBox(width: 4),
+              Icon(Icons.info, size: 16, color: cs.onSurfaceVariant),
+            ],
           ],
         ),
         const SizedBox(height: 8),
@@ -172,6 +175,16 @@ class BookReadingCard extends StatelessWidget {
           Text(since, style: muted),
         ],
       ],
+    );
+    if (estimate == null) return block;
+    return Semantics(
+      button: true,
+      hint: 'Shows how the time left is worked out',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => showTimeLeftSheet(context, estimate),
+        child: block,
+      ),
     );
   }
 

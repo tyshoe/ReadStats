@@ -9,7 +9,12 @@ extension StatsQueries on DatabaseHelper {
       COUNT(sessions.id) AS session_count, 
       SUM(sessions.pages_read) AS total_pages,
       SUM(sessions.duration_minutes) AS total_time,  -- Converts time to duration_minutes
-      SUM(sessions.pages_read) * 1.0 / SUM(sessions.duration_minutes) AS pages_per_minute,
+      -- Only sessions with both pages and a time set the pace, as in
+      -- TimeLeftEstimate: either one alone would skew it.
+      SUM(CASE WHEN sessions.pages_read > 0 AND sessions.duration_minutes > 0
+               THEN sessions.pages_read END) * 1.0
+        / SUM(CASE WHEN sessions.pages_read > 0 AND sessions.duration_minutes > 0
+                   THEN sessions.duration_minutes END) AS pages_per_minute,
       CASE 
         WHEN books.page_count IS NOT NULL AND books.page_count > 0 
         THEN (books.word_count * (SUM(sessions.pages_read) * 1.0 / books.page_count)) * 1.0 / SUM(sessions.duration_minutes)

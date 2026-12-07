@@ -185,6 +185,10 @@ class AnalyticsService {
 
   void recapOpened() => _log('recap_opened');
 
+  /// The reader opened the explanation of a book's time left.
+  void timeLeftExplained({required bool audio}) =>
+      _log('time_left_explained', {'format': audio ? 'audio' : 'print'});
+
   /// [content]: `book_card`, `recap`, `recap_calendar`, `wrapped` or
   /// `library_list`.
   void shared(String content) => _log('content_shared', {'content': content});

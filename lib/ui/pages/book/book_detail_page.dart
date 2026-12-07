@@ -908,6 +908,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
     final readingCard = BookReadingCard(
       book: _book,
       stats: _stats,
+      sessions: _sessions,
       currentPage: _currentPage,
       dateFormat: _dateFormat,
     );
