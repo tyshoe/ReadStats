@@ -7,6 +7,7 @@ import 'package:read_stats/ui/pages/series/widgets/next_in_series_sheet.dart';
 import 'package:read_stats/ui/pages/sessions/fullscreen_timer_page.dart';
 import 'package:read_stats/ui/pages/sessions/post_session_page.dart';
 import 'package:read_stats/ui/pages/sessions/session_book_options.dart';
+import 'package:read_stats/ui/pages/sessions/widgets/resume_sheen.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_page_progress.dart';
@@ -253,11 +254,13 @@ class _ReadingTimerWidgetState extends State<ReadingTimerWidget>
                 ? null
                 : _handleStart,
             icon: const Icon(Icons.play_arrow, size: 20),
-            label: const Text('Start Reading'),
+            label: const Text('Start reading'),
             style: FilledButton.styleFrom(
               backgroundColor: accent,
               disabledBackgroundColor: accent.withAlpha(80),
-              minimumSize: const Size.fromHeight(48),
+              // The height of the Pause/Finish row it turns into, so the card
+              // doesn't jump when a session starts.
+              minimumSize: const Size.fromHeight(52),
               textStyle: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -413,36 +416,30 @@ class _ReadingTimerWidgetState extends State<ReadingTimerWidget>
             countdownStatus,
           ],
           const SizedBox(height: 14),
-          if (isRunning)
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: widget.timerService.pause,
-                icon: const Icon(Icons.pause, size: 20),
-                label: const Text('Pause'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: accent,
-                  minimumSize: const Size.fromHeight(52),
-                  textStyle: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            )
-          else
-            Row(
+          // Fixed places in both states: the left button toggles Pause and
+          // Resume, Finish stays on the right — one tap to end a session,
+          // and nothing jumps when the timer pauses.
+          Row(
               children: [
                 Expanded(
                   flex: 1,
-                  child: FilledButton.icon(
-                    onPressed: widget.timerService.resume,
-                    icon: const Icon(Icons.play_arrow, size: 20),
-                    label: const Text('Resume'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: accent,
-                      minimumSize: const Size.fromHeight(52),
-                      textStyle: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
+                  child: ResumeSheen(
+                    active: !isRunning,
+                    child: FilledButton.icon(
+                      onPressed: isRunning
+                          ? widget.timerService.pause
+                          : widget.timerService.resume,
+                      icon: Icon(
+                        isRunning ? Icons.pause : Icons.play_arrow,
+                        size: 20,
+                      ),
+                      label: Text(isRunning ? 'Pause' : 'Resume'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: accent,
+                        minimumSize: const Size.fromHeight(52),
+                        textStyle: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),

@@ -11,6 +11,7 @@ import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/reading_timer_service.dart';
 import 'package:read_stats/ui/pages/sessions/post_session_page.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/countdown_sheet.dart';
+import 'package:read_stats/ui/pages/sessions/widgets/resume_sheen.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 
 /// Immersive version of the inline reading timer. Pops with the finished book
@@ -537,39 +538,34 @@ class _FullscreenTimerPageState extends State<FullscreenTimerPage>
     );
   }
 
-  // Same buttons as the inline timer, just taller: Pause on its own while
-  // running, Resume + Finish once paused.
+  // Same buttons as the inline timer, just taller. The two never move: the
+  // left one toggles Pause and Resume, and Finish stays on the right in both
+  // states, so a session ends in one tap and a thumb learns where each is.
   Widget _buildControls(ThemeData theme, Color accent, bool isRunning) {
     final textStyle =
         theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 64),
-      child: isRunning
-          ? SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: widget.timerService.pause,
-                icon: const Icon(Icons.pause, size: 24),
-                label: const Text('Pause'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: accent,
-                  minimumSize: const Size.fromHeight(60),
-                  textStyle: textStyle,
-                ),
-              ),
-            )
-          : Row(
+      child: Row(
               children: [
                 Expanded(
-                  child: FilledButton.icon(
-                    onPressed: widget.timerService.resume,
-                    icon: const Icon(Icons.play_arrow, size: 24),
-                    label: const Text('Resume'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: accent,
-                      minimumSize: const Size.fromHeight(60),
-                      textStyle: textStyle,
+                  child: ResumeSheen(
+                    active: !isRunning,
+                    child: FilledButton.icon(
+                      onPressed: isRunning
+                          ? widget.timerService.pause
+                          : widget.timerService.resume,
+                      icon: Icon(
+                        isRunning ? Icons.pause : Icons.play_arrow,
+                        size: 24,
+                      ),
+                      label: Text(isRunning ? 'Pause' : 'Resume'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: accent,
+                        minimumSize: const Size.fromHeight(60),
+                        textStyle: textStyle,
+                      ),
                     ),
                   ),
                 ),

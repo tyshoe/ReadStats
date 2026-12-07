@@ -980,7 +980,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
     final start = FilledButton.icon(
       onPressed: _startReading,
       style: primaryStyle,
-      icon: const Icon(Icons.timer, size: 18),
+      icon: const Icon(Icons.play_arrow, size: 18),
       label: const Text('Start reading'),
     );
 
