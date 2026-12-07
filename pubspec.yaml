@@ -58,6 +58,11 @@ dev_dependencies:
   flutter_lints: ^6.0.0
 
 flutter:
+  # Build iOS with CocoaPods. Under Swift Package Manager (on by default since
+  # Flutter 3.50) firebase-ios-sdk 13 and GoogleSignIn 9 need incompatible
+  # gtm-session-fetcher versions, and the Podfile's Firebase pin only applies to pods.
+  config:
+    enable-swift-package-manager: false
   uses-material-design: true
   assets:
     - assets/images/

@@ -58,6 +58,13 @@ android {
             signingConfig = signingConfigs.release
         }
     }
+
+    // Lint in Android Gradle plugin 9 crashes on JDK 17 (it calls the Java 21
+    // List.removeLast()) while checking plugin code such as camera_android_camerax.
+    // Skip the lint pass release builds run; flutter analyze still checks the app.
+    lint {
+        checkReleaseBuilds = false
+    }
 }
 
 flutter {
