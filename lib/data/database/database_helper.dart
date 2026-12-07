@@ -45,6 +45,11 @@ class DatabaseHelper {
   /// Same contract as [booksChanged], for the sessions table.
   static final TableChangeNotifier sessionsChanged = TableChangeNotifier();
 
+  /// Same contract again, for the planner_books table: adds, removals and
+  /// reorders. Finishing a book also drops it from the planner, but that is
+  /// a book write, so it fires [booksChanged] instead.
+  static final TableChangeNotifier plannerChanged = TableChangeNotifier();
+
   factory DatabaseHelper() {
     return _instance;
   }

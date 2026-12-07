@@ -17,11 +17,13 @@ extension PlannerQueries on DatabaseHelper {
         await db.rawQuery('SELECT MAX(sort_order) as max_order FROM planner_books');
     final maxOrder = result.first['max_order'] as int?;
     final sortOrder = maxOrder == null ? 0 : maxOrder + 1;
-    return await db.insert('planner_books', {
+    final id = await db.insert('planner_books', {
       'book_id': plannerBook['book_id'],
       'sort_order': sortOrder,
       'date_added': plannerBook['date_added'],
     });
+    DatabaseHelper.plannerChanged.notify();
+    return id;
   }
 
   Future<List<Map<String, dynamic>>> getPlannerBooks() async {
@@ -38,7 +40,10 @@ extension PlannerQueries on DatabaseHelper {
 
   Future<int> deletePlannerBook(int id) async {
     final db = await database;
-    return await db.delete('planner_books', where: 'id = ?', whereArgs: [id]);
+    final count =
+        await db.delete('planner_books', where: 'id = ?', whereArgs: [id]);
+    DatabaseHelper.plannerChanged.notify();
+    return count;
   }
 
   Future<void> updatePlannerSortOrders(List<Map<String, dynamic>> books) async {
@@ -53,5 +58,6 @@ extension PlannerQueries on DatabaseHelper {
       );
     }
     await batch.commit(noResult: true);
+    DatabaseHelper.plannerChanged.notify();
   }
 }

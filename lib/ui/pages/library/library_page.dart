@@ -22,6 +22,7 @@ import 'package:read_stats/ui/pages/library/widgets/planner_banner.dart';
 import 'package:read_stats/ui/pages/library/widgets/random_book_picker.dart';
 import 'package:read_stats/ui/pages/library/widgets/selection_actions.dart';
 import 'package:read_stats/ui/pages/library/widgets/shelf_chips.dart';
+import 'package:read_stats/ui/pages/library/widgets/up_next_section.dart';
 import 'package:read_stats/ui/pages/planner/planner_page.dart';
 import 'package:read_stats/ui/pages/series/series_page.dart';
 import 'package:read_stats/ui/pages/series/widgets/bulk_series_sheet.dart';
@@ -385,6 +386,26 @@ class _LibraryPageState extends State<LibraryPage> {
       context,
       MaterialPageRoute(
         builder: (_) => const PlannerPage(),
+      ),
+    );
+  }
+
+  /// The planner's queue, closing the Currently Reading shelf: what comes
+  /// after these books. Left out while searching or selecting, when the list
+  /// is being worked through rather than read. The bottom padding clears the
+  /// add button.
+  Widget? _upNext(BuildContext context) {
+    if (_selectedShelfId != Shelf.currentlyReading ||
+        _isSearching ||
+        _selectionMode) {
+      return null;
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 88),
+      child: UpNextSection(
+        books: widget.books,
+        onOpenBook: (book) => _openBookPage(context, book),
+        onOpenPlanner: _navigateToPlannerPage,
       ),
     );
   }
@@ -954,14 +975,24 @@ class _LibraryPageState extends State<LibraryPage> {
                       ),
                       Expanded(
                         child: _filteredBooks.isEmpty
-                            ? NoMatchingBooks(
-                                searching: _isSearching,
-                                shelfEmpty: _selectedShelfId != null &&
-                                    !_isSearching &&
-                                    !_hasActiveFilters,
+                            ? Column(
+                                children: [
+                                  Expanded(
+                                    child: NoMatchingBooks(
+                                      searching: _isSearching,
+                                      shelfEmpty: _selectedShelfId != null &&
+                                          !_isSearching &&
+                                          !_hasActiveFilters,
+                                    ),
+                                  ),
+                                  // Nothing being read: what's queued is
+                                  // the obvious next step.
+                                  ?_upNext(context),
+                                ],
                               )
                             : Builder(builder: (context) {
                           final items = _libraryItems();
+                          final upNext = _upNext(context);
                           // Each series in full — the strip and counts cover
                           // the whole series, not just what's on screen.
                           final allBySeries =
@@ -972,10 +1003,13 @@ class _LibraryPageState extends State<LibraryPage> {
                                   placeholders: _placeholders[id] ?? const []);
                           return Scrollbar(
                           child: _libraryBookView == "grid"
-                              ? GridView.builder(
+                              ? CustomScrollView(
+                            slivers: [
+                            SliverPadding(
                             // Tiles have no margin, so the cell is exactly
                             // the 2:3 cover shape and covers aren't cropped.
                             padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
+                            sliver: SliverGrid.builder(
                             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 3,
                               childAspectRatio: 2 / 3,
@@ -1018,10 +1052,19 @@ class _LibraryPageState extends State<LibraryPage> {
                                 ),
                               );
                             },
+                            ),
+                            ),
+                            if (upNext != null)
+                              SliverPadding(
+                                padding: const EdgeInsets.symmetric(horizontal: 4),
+                                sliver: SliverToBoxAdapter(child: upNext),
+                              ),
+                            ],
                           )
                               : ListView.builder(
-                            itemCount: items.length,
+                            itemCount: items.length + (upNext != null ? 1 : 0),
                             itemBuilder: (context, index) {
+                              if (index == items.length) return upNext;
                               final item = items[index];
                               if (item is _SeriesGroup) {
                                 final id = item.seriesId;

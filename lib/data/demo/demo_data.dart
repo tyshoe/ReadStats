@@ -97,7 +97,9 @@ import 'package:read_stats/data/models/tag.dart';
 ///   sheet that explains it: three print books and an audiobook part-way
 ///   through, and on the third print book one session logged with pages but
 ///   no time, so the sheet's "isn't counted in your pace" note shows.
-/// * Planner entries.
+/// * Planner entries: three Want to Read books queued, behind a current read
+///   that was queued first and has since been started — so the Currently
+///   Reading shelf's "Up next" shows the three and leaves the started one out.
 class DemoData {
   DemoData._();
 
@@ -823,6 +825,12 @@ class _Generator {
       if (i == 2 && logged.length >= 3) _dropTime(books.length + 1, logged[1]);
       _addBook(t, Shelf.currentlyReading,
           added: _addedBefore(logged.first), started: logged.first);
+      if (i == 1) {
+        _plannedThenStarted = (
+          id: books.last.id!,
+          added: logged.first.subtract(const Duration(days: 3)),
+        );
+      }
     }
 
     final t = _audioCurrent;
@@ -851,8 +859,16 @@ class _Generator {
     }
   }
 
+  /// A current read that was queued in the planner before it was started.
+  ({int id, DateTime added})? _plannedThenStarted;
+
   List<Map<String, dynamic>> _buildWantToRead() {
-    final planner = <Map<String, dynamic>>[];
+    final planner = <Map<String, dynamic>>[
+      // First in the queue but already being read, so Library's "Up next"
+      // under Currently Reading has a started book to leave out.
+      if (_plannedThenStarted case final p?)
+        {'book_id': p.id, 'date_added': p.added.toIso8601String()},
+    ];
     for (var i = 0; i < _wantToRead.length; i++) {
       final added = _at(today.subtract(Duration(days: 8 + rng.nextInt(190))), 21, rng.nextInt(50));
       _addBook(_wantToRead[i], Shelf.wantToRead, added: added);
