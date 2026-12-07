@@ -82,9 +82,11 @@ class ReadingTimerService extends ChangeNotifier {
         : DateTime.fromMillisecondsSinceEpoch(epochMs);
   }
 
-  int get _rawElapsedMs {
+  int get _rawElapsedMs => _rawElapsedMsAt(DateTime.now().millisecondsSinceEpoch);
+
+  int _rawElapsedMsAt(int nowMs) {
     if (_state == TimerState.running && _startEpochMs != null) {
-      final delta = DateTime.now().millisecondsSinceEpoch - _startEpochMs!;
+      final delta = nowMs - _startEpochMs!;
       return _accumulatedMs + delta.clamp(0, 604800000);
     }
     return _accumulatedMs;
@@ -104,8 +106,10 @@ class ReadingTimerService extends ChangeNotifier {
   /// situation a sleep countdown exists for. Clamping on read means a tick
   /// that lands late (or on the next cold start, hours later) still reports
   /// the session as ending precisely when the countdown ran out.
-  Duration get elapsed {
-    final raw = _rawElapsedMs;
+  Duration get elapsed => _elapsedAt(DateTime.now().millisecondsSinceEpoch);
+
+  Duration _elapsedAt(int nowMs) {
+    final raw = _rawElapsedMsAt(nowMs);
     final cap = _sleepCapMs;
     return Duration(milliseconds: cap != null && raw > cap ? cap : raw);
   }
@@ -217,9 +221,16 @@ class ReadingTimerService extends ChangeNotifier {
     notifyListeners();
   }
 
-  void pause() {
+  /// Pauses the session. [at] is when the pause was asked for, if earlier
+  /// than now — a tap on the Live Activity that reaches the app a moment
+  /// later still stops the clock on the second it was tapped.
+  void pause({DateTime? at}) {
+    if (_applySleepCap()) {
+      _persist();
+      notifyListeners();
+    }
     if (_state != TimerState.running) return;
-    _accumulatedMs = elapsed.inMilliseconds;
+    _accumulatedMs = _elapsedAt(_tapMs(at)).inMilliseconds;
     _startEpochMs = null;
     _state = TimerState.paused;
     _ticker?.cancel();
@@ -228,14 +239,27 @@ class ReadingTimerService extends ChangeNotifier {
     notifyListeners();
   }
 
-  void resume() {
+  /// Resumes the session, counting from [at] when given (see [pause]).
+  void resume({DateTime? at}) {
+    // A sleep countdown may have run out while the app was asleep and no tick
+    // has settled it yet; it's paused, so it can resume.
+    _applySleepCap();
     if (_state != TimerState.paused) return;
     _pausedBySleep = false;
-    _startEpochMs = DateTime.now().millisecondsSinceEpoch;
+    _startEpochMs = _tapMs(at);
     _state = TimerState.running;
     _startTicker();
     _persist();
     notifyListeners();
+  }
+
+  /// [at] in epoch ms, never in the future nor before the current running
+  /// span began.
+  int _tapMs(DateTime? at) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (at == null) return now;
+    final floor = _startEpochMs ?? 0;
+    return at.millisecondsSinceEpoch.clamp(floor, now);
   }
 
   /// Stops the timer and returns the total elapsed duration.
