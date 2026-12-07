@@ -12,6 +12,7 @@ import 'package:read_stats/ui/pages/series/widgets/next_in_series_sheet.dart';
 import 'package:read_stats/ui/pages/sessions/session_book_options.dart';
 import 'package:read_stats/ui/pages/sessions/session_form_page.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/goals_tab.dart';
+import 'package:read_stats/ui/pages/sessions/widgets/mini_timer_bar.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/reading_timer_widget.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/session_calendar.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
@@ -56,9 +57,17 @@ class _SessionsPageState extends State<SessionsPage>
   int _monthStepDirection = 1;
   final GlobalKey _monthLabelKey = GlobalKey();
 
+  /// The session list's scroll, and the timer card at the top of it: once the
+  /// card has scrolled out of view, a running session shows as a slim bar
+  /// pinned above the list instead.
+  final ScrollController _sessionsScroll = ScrollController();
+  final GlobalKey _timerKey = GlobalKey();
+  bool _timerOutOfView = false;
+
   @override
   void initState() {
     super.initState();
+    _sessionsScroll.addListener(_onSessionsScroll);
     _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(() => setState(() {}));
     _initializeBookMap();
@@ -87,9 +96,26 @@ class _SessionsPageState extends State<SessionsPage>
 
   @override
   void dispose() {
+    _sessionsScroll.dispose();
     _tabController.dispose();
     widget.settingsViewModel.defaultDateFormatNotifier.removeListener(_formatListener);
     super.dispose();
+  }
+
+  void _onSessionsScroll() {
+    final cardHeight = _timerKey.currentContext?.size?.height ?? 150;
+    final outOfView = _sessionsScroll.offset > cardHeight - 24;
+    if (outOfView != _timerOutOfView) {
+      setState(() => _timerOutOfView = outOfView);
+    }
+  }
+
+  void _scrollToTimer() {
+    _sessionsScroll.animateTo(
+      0,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   void _initializeBookMap() {
@@ -559,21 +585,48 @@ class _SessionsPageState extends State<SessionsPage>
 
     final sessionCards = groupedSessions.values.firstOrNull?.map(_buildSessionCard).toList() ?? [];
 
+    final timer = ReadingTimerWidget(
+      key: _timerKey,
+      timerService: widget.timerService,
+      books: widget.books,
+      defaultBook: _lastUsedBook(),
+      sessionRepository: widget.sessionRepository,
+      bookRepository: widget.bookRepository,
+      settingsViewModel: widget.settingsViewModel,
+      onSessionSaved: () {
+        widget.refreshSessions();
+        widget.refreshBooks();
+      },
+    );
+
+    // With no sessions there is nothing to browse, so the timer simply sits
+    // above the message. Otherwise it is the list's first item and scrolls
+    // away with it, so it is never in the way of reading back through sessions.
     final sessionsContent = widget.sessions.isEmpty
-        ? Center(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Text(
-                _getMessageToDisplay(),
-                style: theme.textTheme.bodyLarge,
-                textAlign: TextAlign.center,
+        ? Column(
+            children: [
+              timer,
+              Expanded(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Text(
+                      _getMessageToDisplay(),
+                      style: theme.textTheme.bodyLarge,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
               ),
-            ),
+            ],
           )
         : Scrollbar(
+            controller: _sessionsScroll,
             child: ListView(
+              controller: _sessionsScroll,
               padding: const EdgeInsets.fromLTRB(0, 0, 0, 88),
               children: [
+                timer,
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: SizedBox(height: 36, child: _buildMonthNavigator()),
@@ -656,22 +709,43 @@ class _SessionsPageState extends State<SessionsPage>
 
     return Column(
       children: [
-        ReadingTimerWidget(
-          timerService: widget.timerService,
-          books: widget.books,
-          defaultBook: _lastUsedBook(),
-          sessionRepository: widget.sessionRepository,
-          bookRepository: widget.bookRepository,
-          settingsViewModel: widget.settingsViewModel,
-          onSessionSaved: () {
-            widget.refreshSessions();
-            widget.refreshBooks();
-          },
-        ),
         Expanded(
           child: Stack(
             children: [
               sessionsContent,
+              // The running session, kept in reach while the full card is
+              // scrolled away. Idle, there is nothing to keep in reach.
+              Positioned(
+                left: 12,
+                right: 12,
+                top: 8,
+                child: ListenableBuilder(
+                  listenable: widget.timerService,
+                  builder: (context, _) {
+                    final visible = _timerOutOfView &&
+                        widget.sessions.isNotEmpty &&
+                        widget.timerService.state != TimerState.idle;
+                    return IgnorePointer(
+                      ignoring: !visible,
+                      child: AnimatedSlide(
+                        offset: visible ? Offset.zero : const Offset(0, -1.4),
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        child: AnimatedOpacity(
+                          opacity: visible ? 1 : 0,
+                          duration: const Duration(milliseconds: 180),
+                          child: MiniTimerBar(
+                            timerService: widget.timerService,
+                            book: _bookMap[widget.timerService.bookId],
+                            accent: accentColor,
+                            onTap: _scrollToTimer,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
               if (widget.books.isNotEmpty)
                 Positioned(
                   right: 16,

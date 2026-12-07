@@ -37,7 +37,14 @@ class ReadingTimerWidget extends StatefulWidget {
   State<ReadingTimerWidget> createState() => _ReadingTimerWidgetState();
 }
 
-class _ReadingTimerWidgetState extends State<ReadingTimerWidget> {
+class _ReadingTimerWidgetState extends State<ReadingTimerWidget>
+    with AutomaticKeepAliveClientMixin {
+  /// The card is the first item of the session list, which disposes items
+  /// that scroll far enough away. Kept alive so a book picked but not yet
+  /// started isn't forgotten while the reader browses.
+  @override
+  bool get wantKeepAlive => true;
+
   Map<String, dynamic>? _selectedBook;
 
   @override
@@ -188,6 +195,7 @@ class _ReadingTimerWidgetState extends State<ReadingTimerWidget> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return ListenableBuilder(
       listenable: widget.timerService,
       builder: (context, _) {
