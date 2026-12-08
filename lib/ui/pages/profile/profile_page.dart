@@ -16,9 +16,12 @@ import 'package:read_stats/domain/seasons.dart';
 import 'package:read_stats/ui/pages/profile/achievements_page.dart';
 import 'package:read_stats/ui/pages/profile/activity_page.dart';
 import 'package:read_stats/ui/pages/profile/spending_page.dart';
+import 'package:read_stats/ui/pages/profile/top_books_page.dart';
 import 'package:read_stats/ui/pages/profile/widgets/achievements_card.dart';
 import 'package:read_stats/ui/pages/profile/widgets/preset_avatar_option.dart';
 import 'package:read_stats/ui/pages/profile/widgets/profile_hero_stat.dart';
+import 'package:read_stats/ui/pages/profile/widgets/top_books_card.dart';
+import 'package:read_stats/ui/pages/profile/widgets/top_books_layout_sheet.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/image_editor_page.dart';
 
@@ -34,6 +37,9 @@ class ProfilePage extends StatefulWidget {
   /// Open the full Settings page (gear in the app bar).
   final void Function(BuildContext context) onOpenSettings;
 
+  /// Switch to Tracking's Goals tab, where goals are set and changed.
+  final VoidCallback onOpenGoals;
+
   const ProfilePage({
     super.key,
     required this.books,
@@ -41,6 +47,7 @@ class ProfilePage extends StatefulWidget {
     required this.settingsViewModel,
     required this.goalRepository,
     required this.onOpenSettings,
+    required this.onOpenGoals,
   });
 
   @override
@@ -434,6 +441,26 @@ class _ProfilePageState extends State<ProfilePage> {
             onOpen: () => _openAchievements(accent),
             onMedalTap: _showMedal,
           ),
+          // A showcase that changes a few times a year: below the goals that
+          // move daily, beside the medals as the reader's own trophy case.
+          TopBooksCard(
+            books: widget.books,
+            accent: accent,
+            onOpen: (key) => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => TopBooksPage(
+                  books: widget.books,
+                  settingsViewModel: widget.settingsViewModel,
+                  initialKey: key,
+                ),
+              ),
+            ),
+            onLayout: (key) => showTopBooksLayoutSheet(
+              context: context,
+              accent: accent,
+              listKey: key,
+            ),
+          ),
           _buildActivity(theme, accent),
         ],
       ),
@@ -695,7 +722,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Widget _buildGoals(ThemeData theme, Color accent) {
     // Hide entirely until loaded to avoid a flash; goal management lives in
-    // Tracking — this is a read-only progress mirror.
+    // Tracking — this is a progress mirror, its heading the way there.
     if (!_goalsLoaded) return const SizedBox.shrink();
 
     return Padding(
@@ -703,19 +730,39 @@ class _ProfilePageState extends State<ProfilePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Goals',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
+          // Like Achievements' "See all": the heading opens where goals live.
+          GestureDetector(
+            onTap: widget.onOpenGoals,
+            behavior: HitTestBehavior.opaque,
+            child: Row(
+              children: [
+                Text(
+                  'Goals',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  _goals.isEmpty ? 'Set a goal' : 'Manage',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: accent,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 12),
           if (_goals.isEmpty)
             Card(
               margin: EdgeInsets.zero,
+              clipBehavior: Clip.antiAlias,
               shape:
                   RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              child: Padding(
+              child: InkWell(
+                onTap: widget.onOpenGoals,
+                child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Row(
                   children: [
@@ -731,6 +778,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                     ),
                   ],
+                ),
                 ),
               ),
             )

@@ -346,6 +346,28 @@ class YearWrapped {
   List<WrappedBook> get ratedBooks =>
       finished.where((b) => b.isRated).toList(growable: false);
 
+  /// The rated finishes by whole stars, 5 down to 1, for the by-rating
+  /// slide: a 4.5 sits with the fours, anything under one star with the
+  /// ones. Half ratings first in each, then the latest finished. Sections
+  /// with nothing in them are left out.
+  List<({int stars, List<WrappedBook> books})> get ratingSections {
+    final byStars = <int, List<WrappedBook>>{};
+    for (final b in ratedBooks) {
+      byStars.putIfAbsent(b.rating.floor().clamp(1, 5), () => []).add(b);
+    }
+    int order(WrappedBook a, WrappedBook b) {
+      final half = (b.rating % 1).compareTo(a.rating % 1);
+      if (half != 0) return half;
+      final ta = a.finishedAt, tb = b.finishedAt;
+      return ta == null || tb == null ? 0 : tb.compareTo(ta);
+    }
+
+    return [
+      for (var s = 5; s >= 1; s--)
+        if (byStars[s] case final books?) (stars: s, books: books..sort(order)),
+    ];
+  }
+
   double get averageRating {
     final rated = ratedBooks;
     if (rated.isEmpty) return 0;

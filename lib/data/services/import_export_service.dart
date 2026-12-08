@@ -27,6 +27,7 @@ import 'package:read_stats/data/repositories/tag_repository.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/cover_service.dart';
 import 'package:read_stats/data/services/recap_store.dart';
+import 'package:read_stats/data/services/top_books_store.dart';
 import 'package:read_stats/data/utils/date_utils.dart';
 import 'package:read_stats/data/utils/series_title.dart';
 import 'package:share_plus/share_plus.dart';
@@ -156,6 +157,7 @@ class ImportExportService {
       await goalRepository.deleteAllGoals();
       // By book id, so they would point at whatever books come next.
       await RecapStore.instance.replaceBookOfYearPicks(const {});
+      await TopBooksStore.instance.replaceAll(const {});
       await AnalyticsService.instance.setDemoLibrary(false);
       return const ImportExportResult(success: true, message: 'All data deleted.');
     } catch (e) {
@@ -224,6 +226,7 @@ class ImportExportService {
       for (final entry in demo.planner) {
         await PlannerRepository().addPlannerRow(entry);
       }
+      await TopBooksStore.instance.replaceAll(demo.topBooks);
       await SeriesRepository()
           .restorePlaceholders(demo.seriesPlaceholders);
 
@@ -336,6 +339,12 @@ class ImportExportService {
       ['year', 'book_id'],
       for (final e in RecapStore.instance.bookOfYearPicks.entries)
         [e.key.toString(), e.value.toString()],
+    ]);
+    addCsv('top_books_data', [
+      ['list', 'rank', 'book_id'],
+      for (final e in TopBooksStore.instance.lists.value.entries)
+        for (final (i, id) in e.value.indexed)
+          [e.key, (i + 1).toString(), id.toString()],
     ]);
     return (csvs: csvs, books: books.length, sessions: sessions.length);
   }
@@ -680,6 +689,15 @@ class ImportExportService {
                 case (final int year, final int id))
               year: id,
       });
+      // The same, for the ranked lists: by book id, replaced even when the
+      // backup has none. Rows come out in rank order.
+      final topBooks = <String, List<int>>{};
+      for (final row in csvRows('top_books_data')) {
+        if (row.length < 3) continue;
+        final id = int.tryParse(row[2].toString());
+        if (id != null) topBooks.putIfAbsent(row[0].toString(), () => []).add(id);
+      }
+      await TopBooksStore.instance.replaceAll(topBooks);
 
       if (kDebugMode) {
         print('Restore: done in ${clock.elapsedMilliseconds} ms');

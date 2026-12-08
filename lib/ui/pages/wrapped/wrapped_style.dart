@@ -44,6 +44,10 @@ class WrappedPalette {
   static const bookOfYear = WrappedPalette(
       [Color(0xFF110A02), Color(0xFF55380A), Color(0xFFC98A0B)],
       Color(0xFFFFE08A));
+  /// Wine and starlight, after the gold of the book of the year.
+  static const byRating = WrappedPalette(
+      [Color(0xFF16040C), Color(0xFF5E1230), Color(0xFFB8324F)],
+      Color(0xFFFFD166));
   static const people = WrappedPalette(
       [Color(0xFF021B1A), Color(0xFF0D5257), Color(0xFF1C9AA0)],
       Color(0xFF9BFFE0));
@@ -94,6 +98,7 @@ class WrappedPalette {
         WrappedSlide.timing => timing,
         WrappedSlide.bigBooks => bigBooks,
         WrappedSlide.bookOfYear => bookOfYear,
+        WrappedSlide.byRating => byRating,
         WrappedSlide.people => people,
         WrappedSlide.formats => formats,
         WrappedSlide.personality => w.personality == null

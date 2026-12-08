@@ -60,12 +60,10 @@ class RecapStore {
   /// Every year's chosen book, for a backup.
   Map<int, int> get bookOfYearPicks => Map.unmodifiable(_bookOfYearPicks);
 
-  /// Names [bookId] [year]'s book of the year.
-  Future<void> setBookOfYearPick(int year, int bookId) =>
-      replaceBookOfYearPicks({..._bookOfYearPicks, year: bookId});
-
   /// Replaces every year's choice at once — a restore's, or none when the
-  /// books they pointed at are gone.
+  /// books they pointed at are gone. Kept in step with each year's #1 in
+  /// TopBooksStore, which is where a pick is made: name one through
+  /// TopBooksStore.setBookOfYear.
   Future<void> replaceBookOfYearPicks(Map<int, int> picks) async {
     final prefs = await SharedPreferences.getInstance();
     if (picks.isEmpty) {

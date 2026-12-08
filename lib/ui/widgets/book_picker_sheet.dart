@@ -16,6 +16,9 @@ import 'package:read_stats/ui/widgets/book_type.dart';
 /// from there — so its UI takes over the screen instead of stacking on the
 /// sheet. The sheet's own Future completes with null in that case.
 ///
+/// Set [showRating] to put each book's rating and favourite heart before its
+/// author — for picks made on how much the reader liked the book.
+///
 /// Supply [groupOf] to split the list under headings — a label and an icon
 /// for each book. A heading is shown wherever the label changes, so [books]
 /// should already be sorted by it.
@@ -28,6 +31,7 @@ Future<Map<String, dynamic>?> showBookPickerSheet({
   Future<bool> Function(Map<String, dynamic>)? onSelect,
   void Function(List<Map<String, dynamic>>)? onRandomPick,
   BookGroup? Function(Map<String, dynamic>)? groupOf,
+  bool showRating = false,
 }) {
   return showModalBottomSheet<Map<String, dynamic>>(
     context: context,
@@ -44,6 +48,7 @@ Future<Map<String, dynamic>?> showBookPickerSheet({
       onSelect: onSelect,
       onRandomPick: onRandomPick,
       groupOf: groupOf,
+      showRating: showRating,
     ),
   );
 }
@@ -62,6 +67,7 @@ class _BookPickerSheet extends StatefulWidget {
   final Future<bool> Function(Map<String, dynamic>)? onSelect;
   final void Function(List<Map<String, dynamic>>)? onRandomPick;
   final BookGroup? Function(Map<String, dynamic>)? groupOf;
+  final bool showRating;
 
   const _BookPickerSheet({
     required this.books,
@@ -71,6 +77,7 @@ class _BookPickerSheet extends StatefulWidget {
     this.onSelect,
     this.onRandomPick,
     this.groupOf,
+    this.showRating = false,
   });
 
   @override
@@ -159,6 +166,53 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
 
   /// The shelf's icon and name in the accent colour, so it stands apart from
   /// the book rows without competing with them.
+  /// "★ 4.5 · ♥ · by Author": the rating as a number, the heart when it's a
+  /// favourite, then the author.
+  Widget _ratedSubtitle(
+    ThemeData theme,
+    Map<String, dynamic> book,
+    String? author,
+  ) {
+    final rating = book['rating'] as num?;
+    final favorite = book['is_favorite'] == 1 || book['is_favorite'] == true;
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return Row(
+      children: [
+        if (rating != null) ...[
+          const Icon(Icons.star, size: 14, color: Colors.amber),
+          const SizedBox(width: 2),
+          Text(
+            rating == rating.roundToDouble()
+                ? rating.toInt().toString()
+                : rating.toStringAsFixed(1),
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ] else
+          Text(
+            'Not rated',
+            style: theme.textTheme.bodySmall?.copyWith(color: muted),
+          ),
+        if (favorite) ...[
+          const SizedBox(width: 6),
+          const Icon(Icons.favorite, size: 14, color: Colors.red),
+        ],
+        if (author?.isNotEmpty == true) ...[
+          Text(' · ', style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+          Flexible(
+            child: Text(
+              author!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(color: muted),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
   Widget _groupHeader(ThemeData theme, _GroupHeader header) {
     final accent = theme.colorScheme.primary;
     return Padding(
@@ -317,7 +371,9 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          subtitle: author?.isNotEmpty == true
+                          subtitle: widget.showRating
+                              ? _ratedSubtitle(theme, book, author)
+                              : author?.isNotEmpty == true
                               ? Text(
                                   'by $author',
                                   maxLines: 1,

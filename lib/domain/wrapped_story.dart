@@ -12,6 +12,7 @@ enum WrappedSlide {
   timing,
   bigBooks,
   bookOfYear,
+  byRating,
   people,
   formats,
   personality,
@@ -24,6 +25,7 @@ enum WrappedSlide {
         WrappedSlide.intro ||
         WrappedSlide.numbers ||
         WrappedSlide.bookOfYear ||
+        WrappedSlide.byRating ||
         WrappedSlide.personality ||
         WrappedSlide.discoveries ||
         WrappedSlide.finale =>
@@ -40,6 +42,7 @@ enum WrappedSlide {
         WrappedSlide.timing => 'When you read',
         WrappedSlide.bigBooks => 'Big books',
         WrappedSlide.bookOfYear => 'Top book',
+        WrappedSlide.byRating => 'By rating',
         WrappedSlide.people => 'Authors',
         WrappedSlide.formats => 'Formats',
         WrappedSlide.personality => 'Personality',
@@ -111,6 +114,10 @@ class WrappedStory {
           (w.mostTimeBook != null && w.booksRead.length >= 2))
         WrappedSlide.bigBooks,
       if (w.finished.isNotEmpty) WrappedSlide.bookOfYear,
+      // The rest of the year after its best: worth a slide once there are a
+      // few ratings across more than one star.
+      if (w.ratedBooks.length >= 3 && w.ratingSections.length >= 2)
+        WrappedSlide.byRating,
       if (w.topAuthor != null || w.topNarrator != null) WrappedSlide.people,
       if (w.booksFinished >= 3 && w.formatCounts.length >= 2)
         WrappedSlide.formats,

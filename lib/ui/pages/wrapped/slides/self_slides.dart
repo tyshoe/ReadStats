@@ -1,3 +1,4 @@
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:read_stats/domain/wrapped_story.dart';
 import 'package:read_stats/domain/year_wrapped.dart';
@@ -229,7 +230,7 @@ class FinaleSlide extends StatelessWidget {
               Expanded(
                 child: FilledButton.icon(
                   onPressed: env.onShare,
-                  icon: const Icon(Icons.ios_share, size: 18),
+                  icon: const Icon(FluentIcons.share_16_filled, size: 18),
                   label: const Text('Share'),
                   style: FilledButton.styleFrom(
                     backgroundColor: Colors.white,

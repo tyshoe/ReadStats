@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/domain/wrapped_story.dart';
 import 'package:read_stats/domain/year_wrapped.dart';
 import 'package:read_stats/ui/pages/wrapped/slides/book_slides.dart';
+import 'package:read_stats/ui/pages/wrapped/slides/by_rating_slide.dart';
 import 'package:read_stats/ui/pages/wrapped/slides/self_slides.dart';
 import 'package:read_stats/ui/pages/wrapped/slides/year_slides.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_style.dart';
@@ -100,6 +101,7 @@ class WrappedSlideView extends StatelessWidget {
         WrappedSlide.timing => TimingSlide(env: env, palette: palette),
         WrappedSlide.bigBooks => BigBooksSlide(env: env, palette: palette),
         WrappedSlide.bookOfYear => BookOfYearSlide(env: env, palette: palette),
+        WrappedSlide.byRating => ByRatingSlide(env: env, palette: palette),
         WrappedSlide.people => PeopleSlide(env: env, palette: palette),
         WrappedSlide.formats => FormatsSlide(env: env, palette: palette),
         WrappedSlide.personality =>

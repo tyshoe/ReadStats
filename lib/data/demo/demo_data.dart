@@ -7,6 +7,7 @@ import 'package:read_stats/data/models/goal.dart';
 import 'package:read_stats/data/models/session.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/data/models/tag.dart';
+import 'package:read_stats/data/services/top_books_store.dart';
 
 /// A sample library for exploring and testing the app without real data:
 /// Settings → Data → Load Demo Data, or the demo option during onboarding.
@@ -52,7 +53,9 @@ import 'package:read_stats/data/models/tag.dart';
 ///   the book page's "Read more" — favourites, tags with colours. One book
 ///   given up on is rated 0 stars (The Count of Monte Cristo), and some
 ///   finished ones aren't rated at all, so the Library's rating filter has
-///   a 0★ that's distinct from "No rating".
+///   a 0★ that's distinct from "No rating". Ratings are drawn from 2.5
+///   to 5, halves included, so Wrapped's By rating slide has several
+///   sections and halves to mark.
 /// * ISBNs on three books in four (made up, valid check digits), so the book
 ///   page's Details shows the row and its absence.
 /// * Series: Sherlock Holmes #1 and #3 (a gap at #2 on purpose), plus #2
@@ -112,6 +115,10 @@ import 'package:read_stats/data/models/tag.dart';
 /// * Planner entries: three Want to Read books queued, behind a current read
 ///   that was queued first and has since been started — so the Currently
 ///   Reading shelf's "Up next" shows the three and leaves the started one out.
+/// * Top books: this year's and last year's five best finishes (favourites,
+///   then rating) and seven of all time, so Profile's Top books card has a
+///   featured #1 on both chips, and the ranking page has years to switch
+///   between and, with the default five on the card, two faded past it.
 class DemoData {
   DemoData._();
 
@@ -134,6 +141,9 @@ class DemoDataset {
   /// `book_id` and `date_added` for each planner entry, in order.
   final List<Map<String, dynamic>> planner;
 
+  /// Ranked book ids by TopBooksStore key, best first.
+  final Map<String, List<int>> topBooks;
+
   /// Numbers held for books not in the library, in the backup-row shape
   /// (`series_name`, `position`, `title`).
   final List<Map<String, dynamic>> seriesPlaceholders;
@@ -150,6 +160,7 @@ class DemoDataset {
     required this.goals,
     required this.goalTargets,
     required this.planner,
+    required this.topBooks,
     required this.seriesPlaceholders,
     required this.coverUrls,
   });
@@ -812,6 +823,7 @@ class _Generator {
       goals: goals,
       goalTargets: targets,
       planner: planner,
+      topBooks: _topBooks(),
       seriesPlaceholders: const [
         {
           'series_name': "The d'Artagnan Romances",
@@ -822,6 +834,29 @@ class _Generator {
       ],
       coverUrls: coverUrls,
     );
+  }
+
+  /// This year's and last year's best finishes and the best of all time:
+  /// favourites first, then by rating.
+  Map<String, List<int>> _topBooks() {
+    List<int> best(Iterable<Book> pool, int n) {
+      final list = pool.where((b) => b.rating != null).toList()
+        ..sort((a, b) {
+          final fav = (b.isFavorite ? 1 : 0) - (a.isFavorite ? 1 : 0);
+          return fav != 0 ? fav : b.rating!.compareTo(a.rating!);
+        });
+      return [for (final b in list.take(n)) b.id!];
+    }
+
+    final finished = books.where(
+        (b) => b.shelfId == Shelf.finished && b.dateFinished != null);
+    Iterable<Book> inYear(int year) => finished
+        .where((b) => DateTime.parse(b.dateFinished!).year == year);
+    return {
+      TopBooksStore.yearKey(today.year): best(inYear(today.year), 5),
+      TopBooksStore.yearKey(today.year - 1): best(inYear(today.year - 1), 5),
+      TopBooksStore.allTime: best(finished, 7),
+    };
   }
 
   // ── Tracks ─────────────────────────────────────────────────────────────────

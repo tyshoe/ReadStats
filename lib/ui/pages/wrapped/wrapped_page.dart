@@ -1,7 +1,9 @@
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/recap_store.dart';
+import 'package:read_stats/data/services/top_books_store.dart';
 import 'package:read_stats/domain/wrapped_story.dart';
 import 'package:read_stats/domain/year_wrapped.dart';
 import 'package:read_stats/ui/pages/wrapped/slides/wrapped_slide_view.dart';
@@ -272,7 +274,8 @@ class _WrappedPageState extends State<WrappedPage>
     if (picked == null || !mounted) return;
 
     final id = picked['id'] as int;
-    await RecapStore.instance.setBookOfYearPick(widget.year, id);
+    // Also its #1 in the year's top books.
+    await TopBooksStore.instance.setBookOfYear(widget.year, id);
     AnalyticsService.instance.wrappedBookChosen();
     if (!mounted) return;
     setState(() => _story = _buildStoryData());
@@ -512,7 +515,7 @@ class _ShareButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.ios_share, size: 18, color: Colors.black),
+              const Icon(FluentIcons.share_16_filled, size: 18, color: Colors.black),
               const SizedBox(width: 6),
               Text('Share',
                   style: WrappedType.caption(context, alpha: 1).copyWith(

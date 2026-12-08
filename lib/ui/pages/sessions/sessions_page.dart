@@ -30,6 +30,9 @@ class SessionsPage extends StatefulWidget {
   final GoalRepository goalRepository;
   final ReadingTimerService timerService;
 
+  /// The tab to open on: 0 Sessions, 1 Goals.
+  final int initialTab;
+
   const SessionsPage({
     super.key,
     required this.books,
@@ -41,6 +44,7 @@ class SessionsPage extends StatefulWidget {
     required this.bookRepository,
     required this.goalRepository,
     required this.timerService,
+    this.initialTab = 0,
   });
 
   @override
@@ -68,7 +72,11 @@ class _SessionsPageState extends State<SessionsPage>
   void initState() {
     super.initState();
     _sessionsScroll.addListener(_onSessionsScroll);
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: widget.initialTab,
+    );
     _tabController.addListener(() => setState(() {}));
     _initializeBookMap();
     final now = DateTime.now();

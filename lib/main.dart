@@ -16,6 +16,7 @@ import 'package:read_stats/data/services/notification_service.dart';
 import 'package:read_stats/data/services/rating_service.dart';
 import 'package:read_stats/data/services/reading_timer_service.dart';
 import 'package:read_stats/data/services/recap_store.dart';
+import 'package:read_stats/data/services/top_books_store.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 
 void main() async {
@@ -61,6 +62,8 @@ void main() async {
   await NotificationPrefsStore.instance.load();
   // Which monthly recap has already been read, for the mark on the Stats tab.
   await RecapStore.instance.load();
+  // The reader's ranked top books, for Profile.
+  await TopBooksStore.instance.load();
   NotificationService.instance.configure(goalRepository: goalRepository);
   await NotificationService.instance.init();
   // Arms the reminders that need no data. The ones that quote live numbers

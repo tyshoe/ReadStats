@@ -57,6 +57,10 @@ class NavigationMenu extends StatefulWidget {
 class _NavigationMenuState extends State<NavigationMenu> {
   late int _activeTabIndex;
 
+  /// Which of Tracking's tabs it opens on next: Goals when Profile sends the
+  /// reader there, else Sessions.
+  int _trackingTab = 0;
+
   @override
   void initState() {
     super.initState();
@@ -94,6 +98,7 @@ class _NavigationMenuState extends State<NavigationMenu> {
                     if (index != _activeTabIndex) _logTab(index);
                     setState(() {
                       _activeTabIndex = index;
+                      _trackingTab = 0;
                     });
                   },
                   option: AnimatedBarOptions(
@@ -166,6 +171,7 @@ class _NavigationMenuState extends State<NavigationMenu> {
           bookRepository: widget.bookRepository,
           goalRepository: widget.goalRepository,
           timerService: widget.timerService,
+          initialTab: _trackingTab,
         );
       case 2:
         return StatisticsPage(
@@ -182,6 +188,13 @@ class _NavigationMenuState extends State<NavigationMenu> {
           sessions: widget.sessions,
           settingsViewModel: widget.settingsViewModel,
           goalRepository: widget.goalRepository,
+          onOpenGoals: () {
+            _logTab(1);
+            setState(() {
+              _activeTabIndex = 1;
+              _trackingTab = 1;
+            });
+          },
           onOpenSettings: (ctx) {
             AnalyticsService.instance.screen('settings');
             Navigator.of(ctx).push(

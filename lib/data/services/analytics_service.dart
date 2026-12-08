@@ -229,6 +229,11 @@ class AnalyticsService {
     'count': kinds.length,
   });
 
+  /// A top books list ranked: [list] `year` or `all_time`, [count] how many
+  /// books it now holds. Counted once per list as the ranking page closes.
+  void topBooksRanked({required String list, required int count}) =>
+      _log('top_books_ranked', {'list': list, 'count': count});
+
   /// The offer to number a series by release date answered: `fixed` or
   /// `kept`.
   void seriesRenumbered(String choice) =>
