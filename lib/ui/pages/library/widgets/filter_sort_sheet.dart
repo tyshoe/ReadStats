@@ -14,8 +14,12 @@ class SortFilterOptions {
   final String tagFilterMode;
   final bool isReviewed;
 
-  /// Books in a series shown as one series row. A view choice, set under the
-  /// sort rather than among the filters, so Clear all leaves it.
+  /// 'rows' or 'grid'. A layout choice, like [groupSeries]: Clear all
+  /// leaves it.
+  final String view;
+
+  /// Books in a series shown as one series row. A layout choice, set beside
+  /// rows or grid rather than among the filters, so Clear all leaves it.
   final bool groupSeries;
 
   /// Only books that belong to a series.
@@ -39,6 +43,7 @@ class SortFilterOptions {
     this.tags = const [],
     this.tagFilterMode = 'any',
     this.isReviewed = false,
+    this.view = 'rows',
     this.groupSeries = true,
     this.seriesOnly = false,
     this.coverFilter = 'all',
@@ -46,6 +51,21 @@ class SortFilterOptions {
     this.pages = MeasureRange.any,
     this.listening = MeasureRange.any,
   });
+
+  /// The kinds of filter narrowing the list, in fixed words — what
+  /// [AnalyticsService.libraryFiltered] sends, never the values.
+  List<String> get activeKinds => [
+    if (isFavorite) 'favorites',
+    if (isReviewed) 'reviewed',
+    if (seriesOnly) 'series',
+    if (bookTypes.isNotEmpty) 'format',
+    if (finishedYears.isNotEmpty) 'finished_year',
+    if (tags.isNotEmpty) 'tags',
+    if (rating.isActive) 'rating',
+    if (pages.isActive) 'pages',
+    if (listening.isActive) 'listening',
+    if (coverFilter != 'all') 'cover',
+  ];
 
   /// How many separate filters are narrowing the list.
   int get activeFilterCount => [
@@ -61,12 +81,13 @@ class SortFilterOptions {
     listening.isActive,
   ].where((on) => on).length;
 
-  /// Every filter off; the sort and the series grouping kept.
+  /// Every filter off; the sort and the layout kept.
   SortFilterOptions cleared() => SortFilterOptions(
     sortOption: sortOption,
     isAscending: isAscending,
     bookTypes: const [],
     isFavorite: false,
+    view: view,
     groupSeries: groupSeries,
   );
 
@@ -79,6 +100,7 @@ class SortFilterOptions {
     List<String>? tags,
     String? tagFilterMode,
     bool? isReviewed,
+    String? view,
     bool? groupSeries,
     bool? seriesOnly,
     String? coverFilter,
@@ -95,6 +117,7 @@ class SortFilterOptions {
       tags: tags ?? this.tags,
       tagFilterMode: tagFilterMode ?? this.tagFilterMode,
       isReviewed: isReviewed ?? this.isReviewed,
+      view: view ?? this.view,
       groupSeries: groupSeries ?? this.groupSeries,
       seriesOnly: seriesOnly ?? this.seriesOnly,
       coverFilter: coverFilter ?? this.coverFilter,
@@ -426,6 +449,21 @@ class _SortFilterViewState extends State<_SortFilterView> {
 
   /// Whether every tag is on show, rather than the most-used few.
   bool _allTags = false;
+
+  /// Whether the filters are all unfolded — the reader's choice, kept
+  /// between openings — and the ones folded or unfolded against it since,
+  /// by title.
+  late bool _expandAll =
+      widget.settingsViewModel.libraryFiltersExpandedNotifier.value;
+  final Set<String> _flipped = {};
+
+  void _toggleAll() {
+    setState(() {
+      _expandAll = !_expandAll;
+      _flipped.clear();
+    });
+    widget.settingsViewModel.setLibraryFiltersExpanded(_expandAll);
+  }
   String _tagQuery = '';
 
   static const _bookTypes = ['Paperback', 'Hardback', 'eBook', 'Audiobook'];
@@ -481,10 +519,19 @@ class _SortFilterViewState extends State<_SortFilterView> {
   /// No lines between sections — as on Statistics, the headings and the
   /// space above them do the dividing: 36 points between one section's
   /// controls and the next heading, against 8 to 10 inside a section.
-  Widget _section(String title, List<Widget> body, {String? value}) {
+  ///
+  /// [trailing] is an action on the heading's right, in place of [value].
+  Widget _section(
+    String title,
+    List<Widget> body, {
+    String? value,
+    Widget? trailing,
+  }) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
+      // A heading with nothing under it (the folded filters') sits just
+      // over the rows that follow.
+      padding: EdgeInsets.fromLTRB(16, 24, 16, body.isEmpty ? 0 : 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -509,15 +556,87 @@ class _SortFilterViewState extends State<_SortFilterView> {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                ?trailing,
               ],
             ),
           ),
-          const SizedBox(height: 10),
+          if (body.isNotEmpty) const SizedBox(height: 10),
           ...body,
         ],
       ),
     );
   }
+
+  /// A filter, folded to one row until opened: its name, what it's set to
+  /// (in the accent, as the sliders read out), and a chevron. Folded, the
+  /// filters read as a short list of what can narrow the books, and only
+  /// the one being set takes room.
+  Widget _filter(String title, List<Widget> body, {String? value}) {
+    final theme = Theme.of(context);
+    final open = _expandAll != _flipped.contains(title);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InkWell(
+          onTap: () => setState(() {
+            if (!_flipped.remove(title)) _flipped.add(title);
+          }),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+            child: Row(
+              children: [
+                Text(title, style: theme.textTheme.bodyLarge),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    value ?? '',
+                    textAlign: TextAlign.end,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: _colors.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                AnimatedRotation(
+                  turns: open ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: Icon(
+                    Icons.expand_more,
+                    color: _colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: open
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: body,
+                  ),
+                )
+              : const SizedBox(width: double.infinity),
+        ),
+      ],
+    );
+  }
+
+  /// A folded filter's readout: the picks themselves when there are one or
+  /// two, else how many.
+  static String? _picked(List<String> picks, String noun) => switch (picks) {
+    [] => null,
+    [_] || [_, _] => picks.join(', '),
+    _ => '${picks.length} $noun',
+  };
 
   Widget _chips(List<Widget> children) =>
       Wrap(spacing: 8, runSpacing: 8, children: children);
@@ -760,7 +879,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
     const height = sliderTop + 2 * _haloRadius;
     const labelY = (sliderTop + _haloRadius) / height * 2 - 1;
 
-    return _section(m.title, value: m.readout(r), [
+    return _filter(m.title, value: m.readout(r), [
       Opacity(
         opacity: r.missing ? 0.4 : 1,
         child: SizedBox(
@@ -868,10 +987,45 @@ class _SortFilterViewState extends State<_SortFilterView> {
     );
   }
 
-  /// Whether a series shows as one row. A view choice rather than a filter:
-  /// it sits with the sort, in the same filled box as the sort controls, so
-  /// the section reads as two blocks — how the list is ordered, and how it's
-  /// grouped — and Clear all leaves it.
+  /// Rows or grid, filled like the box under it.
+  Widget _layoutRow() {
+    final theme = Theme.of(context);
+    return SizedBox(
+      width: double.infinity,
+      child: SegmentedButton<String>(
+        segments: const [
+          ButtonSegment(
+            value: 'rows',
+            icon: Icon(Icons.view_agenda),
+            label: Text('Rows'),
+          ),
+          ButtonSegment(
+            value: 'grid',
+            icon: Icon(Icons.grid_view),
+            label: Text('Grid'),
+          ),
+        ],
+        selected: {_o.view},
+        onSelectionChanged: (s) => _set(_o.copyWith(view: s.first)),
+        showSelectedIcon: false,
+        style: SegmentedButton.styleFrom(
+          backgroundColor: _colors.surfaceContainerHighest,
+          foregroundColor: _colors.onSurfaceVariant,
+          selectedBackgroundColor: _colors.primaryContainer,
+          selectedForegroundColor: _colors.onPrimaryContainer,
+          side: BorderSide.none,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: theme.textTheme.bodyMedium,
+        ),
+      ),
+    );
+  }
+
+  /// Whether a series shows as one row. A layout choice rather than a
+  /// filter: it sits under rows or grid, in the same filled box as the other
+  /// controls, and Clear all leaves it.
   Widget _groupSeriesRow() {
     final theme = Theme.of(context);
     void toggle() => _set(_o.copyWith(groupSeries: !_o.groupSeries));
@@ -1105,18 +1259,30 @@ class _SortFilterViewState extends State<_SortFilterView> {
         widget.availableYears.isNotEmpty &&
         (_readShelf || _o.finishedYears.isNotEmpty);
 
-    // Most relevant first: how the list runs and groups, the quick special
-    // picks and when the book was finished, then what the book is (format,
-    // tags), the three measures together (rating, pages, listening time),
-    // and covers — tidying more than browsing — last.
+    // How the list is laid out and runs, then the filters most reached
+    // for — the quick picks, format and finish year, each one row of chips —
+    // open, and the rest folded under More filters: tags and the three
+    // measures, which take the room, and covers, tidying more than browsing.
     final sections = [
-      _section('Sort by', [
-        _sortRow(),
+      _section('Layout', [
+        _layoutRow(),
         // The same gap as between the sort menu and its direction button.
         const SizedBox(height: 8),
         _groupSeriesRow(),
       ]),
+      _section('Sort by', [_sortRow()]),
       _section('Show only', _showOnlyBody()),
+      _section('Format', [
+        _chips([
+          for (final type in _bookTypes)
+            _chip(
+              type,
+              selected: _o.bookTypes.contains(type),
+              onTap: () =>
+                  _set(_o.copyWith(bookTypes: _toggled(_o.bookTypes, type))),
+            ),
+        ]),
+      ]),
       if (showYears)
         _section('Finished in', [
           _chips([
@@ -1130,18 +1296,34 @@ class _SortFilterViewState extends State<_SortFilterView> {
               ),
           ]),
         ]),
-      _section('Format', [
-        _chips([
-          for (final type in _bookTypes)
-            _chip(
-              type,
-              selected: _o.bookTypes.contains(type),
-              onTap: () =>
-                  _set(_o.copyWith(bookTypes: _toggled(_o.bookTypes, type))),
+      // The heading alone, over the folded rows, with the one switch that
+      // folds or unfolds them all.
+      _section(
+        'More filters',
+        const [],
+        trailing: TextButton(
+          onPressed: _toggleAll,
+          style: TextButton.styleFrom(
+            foregroundColor: _colors.primary,
+            textStyle: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w600,
             ),
-        ]),
-      ]),
-      if (widget.availableTags.isNotEmpty) _section('Tags', _tagBody()),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            minimumSize: const Size(0, 20),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.compact,
+          ),
+          child: Text(_expandAll ? 'Collapse all' : 'Expand all'),
+        ),
+      ),
+      if (widget.availableTags.isNotEmpty)
+        _filter(
+          'Tags',
+          _tagBody(),
+          value: _o.tagFilterMode == 'exclude'
+              ? _picked([for (final t in _o.tags) 'Not $t'], 'tags left out')
+              : _picked(_o.tags, 'tags'),
+        ),
       if (showRating)
         _measureSection(
           ratingMeasure,
@@ -1163,7 +1345,15 @@ class _SortFilterViewState extends State<_SortFilterView> {
           lengthPool,
           (r) => _set(_o.copyWith(listening: r)),
         ),
-      _section('Cover', _coverBody()),
+      _filter(
+        'Cover',
+        _coverBody(),
+        value: switch (_o.coverFilter) {
+          'with' => 'Has cover',
+          'without' => 'No cover',
+          _ => null,
+        },
+      ),
     ];
 
     return Padding(
@@ -1199,7 +1389,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Sort & Filter',
+                          'View',
                           style: theme.textTheme.titleLarge,
                         ),
                         const SizedBox(height: 2),

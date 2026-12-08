@@ -52,6 +52,10 @@ class SettingsViewModel {
   // currency every amount is in. Loaded like the profile.
   final ValueNotifier<bool> spendingEnabledNotifier = ValueNotifier(false);
   final ValueNotifier<String> currencyNotifier = ValueNotifier('USD');
+  // Whether the Library's View sheet opens with More filters unfolded.
+  // Loaded like the profile.
+  final ValueNotifier<bool> libraryFiltersExpandedNotifier =
+      ValueNotifier(false);
 
   SettingsViewModel({
     required ThemeMode themeMode,
@@ -118,6 +122,14 @@ class SettingsViewModel {
     spendingEnabledNotifier.value = prefs.getBool('spendingEnabled') ?? false;
     currencyNotifier.value =
         prefs.getString('spendingCurrency') ?? Money.deviceDefault();
+    libraryFiltersExpandedNotifier.value =
+        prefs.getBool('libraryFiltersExpanded') ?? false;
+  }
+
+  Future<void> setLibraryFiltersExpanded(bool expanded) async {
+    libraryFiltersExpandedNotifier.value = expanded;
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('libraryFiltersExpanded', expanded);
   }
 
   Future<void> setSpendingEnabled(bool enabled) async {

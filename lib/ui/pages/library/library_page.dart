@@ -20,15 +20,14 @@ import 'package:read_stats/ui/pages/library/widgets/filter_sort_sheet.dart';
 import 'package:read_stats/ui/pages/library/widgets/library_empty_states.dart';
 import 'package:read_stats/ui/pages/library/widgets/library_menu.dart';
 import 'package:read_stats/ui/pages/library/widgets/planner_banner.dart';
-import 'package:read_stats/ui/pages/library/widgets/random_book_picker.dart';
 import 'package:read_stats/ui/pages/library/widgets/selection_actions.dart';
 import 'package:read_stats/ui/pages/library/widgets/shelf_chips.dart';
 import 'package:read_stats/ui/pages/library/widgets/up_next_section.dart';
 import 'package:read_stats/ui/pages/planner/planner_page.dart';
-import 'package:read_stats/ui/pages/series/series_list_page.dart';
 import 'package:read_stats/ui/pages/series/series_page.dart';
 import 'package:read_stats/ui/pages/series/widgets/bulk_series_sheet.dart';
 import 'package:read_stats/ui/pages/series/widgets/next_in_series_sheet.dart';
+import 'package:read_stats/ui/pages/series/widgets/series_detect_sheet.dart';
 import 'package:read_stats/ui/pages/series/widgets/series_row.dart';
 import 'package:read_stats/ui/pages/sessions/session_form_page.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
@@ -397,17 +396,17 @@ class _LibraryPageState extends State<LibraryPage> {
     });
   }
 
-  /// Every series in one list — the way in to series, beside the Library's
-  /// own grouping of them.
-  void _openSeriesList() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => SeriesListPage(
-          settingsViewModel: widget.settingsViewModel,
-          onOpenBook: _openBookPage,
-        ),
-      ),
+  /// Offers to link books whose titles name a series, after review.
+  Future<void> _findSeriesInTitles() async {
+    if (booksWithSeriesInTitle(widget.books).isEmpty) {
+      AppSnackbar.show('No series found in your book titles');
+      return;
+    }
+    final linked =
+        await showSeriesDetectSheet(context: context, books: widget.books);
+    if (linked == null || linked == 0 || !mounted) return;
+    AppSnackbar.show(
+      'Linked $linked ${linked == 1 ? 'book' : 'books'} to series',
     );
   }
 
@@ -606,6 +605,7 @@ class _LibraryPageState extends State<LibraryPage> {
         tags: _selectedTags,
         tagFilterMode: _selectedTagFilterMode,
         isReviewed: _isReviewed,
+        view: _libraryBookView,
         groupSeries: _groupSeries,
         seriesOnly: _seriesOnly,
         coverFilter: _coverFilter,
@@ -662,6 +662,7 @@ class _LibraryPageState extends State<LibraryPage> {
       _listening = options.listening;
     });
     _searchBooks();
+    if (options.view != _libraryBookView) _toggleView(options.view);
     final settings = widget.settingsViewModel;
     settings.setLibraryBookTypeFilter(_selectedBookTypes);
     settings.setLibraryIsFavorite(_isFavorite);
@@ -757,7 +758,16 @@ class _LibraryPageState extends State<LibraryPage> {
     SortFilterPopup.show(
       context: context,
       currentOptions: _currentOptions,
-      onOptionsChange: _applyOptions,
+      onOptionsChange: (options) {
+        // Counted when the filters in force change to a set that has some,
+        // for which filters are worth keeping at the top of the sheet.
+        final before = _currentOptions.activeKinds.join(',');
+        _applyOptions(options);
+        final kinds = options.activeKinds;
+        if (kinds.isNotEmpty && kinds.join(',') != before) {
+          AnalyticsService.instance.libraryFiltered(kinds);
+        }
+      },
       availableYears: LibraryFilter.finishedYearsOf(widget.books),
       settingsViewModel: widget.settingsViewModel,
       availableTags: _tagsByUse,
@@ -780,40 +790,6 @@ class _LibraryPageState extends State<LibraryPage> {
         print('Error loading tags: $e');
       }
     }
-  }
-
-  Future<void> _showRandomBook() async {
-    if (_filteredBooks.isEmpty) return;
-
-    final picked = await showDialog<Map<String, dynamic>>(
-      context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.92),
-      builder: (_) => RandomBookPicker(
-        books: _filteredBooks,
-        scopeLabel: _randomScopeLabel(),
-      ),
-    );
-    if (picked != null && mounted) {
-      _openBookPage(context, picked);
-    }
-  }
-
-  /// Names the pool the random pick is drawn from (current shelf, or all
-  /// books) plus its size, so the picker makes its scope explicit.
-  String _randomScopeLabel() {
-    final count = _filteredBooks.length;
-    final noun = count == 1 ? 'book' : 'books';
-
-    String scope = 'All books';
-    if (_selectedShelfId != null) {
-      final shelf = _shelves.firstWhere(
-        (s) => s['id'] == _selectedShelfId,
-        orElse: () => const {},
-      );
-      final name = shelf['name'] as String?;
-      if (name != null && name.isNotEmpty) scope = name;
-    }
-    return '$scope · $count $noun';
   }
 
   Future<void> _shareLibraryAsText() async {
@@ -899,32 +875,27 @@ class _LibraryPageState extends State<LibraryPage> {
         actions: _selectionMode
             ? null
             : [
-          if (!_isSearching)
-            IconButton(
-              icon: const Icon(Icons.collections_bookmark),
-              tooltip: 'Series',
-              onPressed: _openSeriesList,
-            ),
           IconButton(
             icon: Icon(_isSearching ? Icons.close : Icons.search),
+            tooltip: _isSearching ? 'Close search' : 'Search',
             onPressed: _toggleSearch,
           ),
+          // Layout, sort and filters: how the books are shown.
           IconButton(
             icon: Badge(
               isLabelVisible: _hasActiveFilters,
               smallSize: 8,
               backgroundColor: theme.colorScheme.primary,
-              child: const Icon(Icons.filter_list),
+              child: const Icon(Icons.tune),
             ),
+            tooltip: 'View',
             onPressed: _showSortFilterModal,
           ),
           LibraryMenu(
-            view: _libraryBookView,
             onSelected: (action) => switch (action) {
-              LibraryMenuAction.random => _showRandomBook(),
+              LibraryMenuAction.planner => _navigateToPlannerPage(),
               LibraryMenuAction.shareText => _shareLibraryAsText(),
-              LibraryMenuAction.viewRows => _toggleView('rows'),
-              LibraryMenuAction.viewGrid => _toggleView('grid'),
+              LibraryMenuAction.findSeries => _findSeriesInTitles(),
             },
           ),
         ],

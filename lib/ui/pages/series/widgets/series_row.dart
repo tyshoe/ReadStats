@@ -7,7 +7,7 @@ import 'package:read_stats/ui/widgets/book_cover.dart';
 /// A series in the Library list: its covers stacked, its strip, and how far
 /// along the reader is. Expands to the books that passed the Library's
 /// filters, each a compact row — or, without [onToggle], only opens the
-/// series, as on the Series list.
+/// series.
 class SeriesRow extends StatelessWidget {
   /// The whole series, for the strip and the counts.
   final SeriesProgress progress;

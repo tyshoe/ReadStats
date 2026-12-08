@@ -220,6 +220,15 @@ class AnalyticsService {
   void seriesSorted(String order) =>
       _log('series_sorted', {'order': order});
 
+  /// The Library's View sheet applied with filters on that weren't before.
+  /// [kinds] are fixed words — `favorites`, `reviewed`, `series`, `format`,
+  /// `finished_year`, `tags`, `rating`, `pages`, `listening`, `cover` —
+  /// never the formats, years, tags or ranges chosen.
+  void libraryFiltered(List<String> kinds) => _log('library_filtered', {
+    'filters': kinds.join(','),
+    'count': kinds.length,
+  });
+
   /// The offer to number a series by release date answered: `fixed` or
   /// `kept`.
   void seriesRenumbered(String choice) =>
