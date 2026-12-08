@@ -31,6 +31,10 @@ class Book {
   /// either can be missing even when the edition is known.
   String? editionPublisher;
   int? editionYear;
+  /// The year the book first came out, in any edition — what a series'
+  /// release order is checked against. Open Library's guess unless the
+  /// reader corrected it.
+  int? firstPublished;
   /// Who reads the audiobook. Null for every other format, and kept rather
   /// than cleared if the format changes, so a mistapped format loses nothing.
   String? narrator;
@@ -38,6 +42,9 @@ class Book {
   /// novella can sit at 1.5. Both null for standalones.
   int? seriesId;
   double? seriesPosition;
+  /// Where the book falls in the story, when that isn't [seriesPosition] — a
+  /// prequel written later. Null follows the number.
+  double? seriesTimeline;
   /// What the reader paid for this copy, in their own currency. Optional,
   /// and only entered by those who track their spending.
   double? pricePaid;
@@ -73,9 +80,11 @@ class Book {
     this.openLibraryEditionKey,
     this.editionPublisher,
     this.editionYear,
+    this.firstPublished,
     this.narrator,
     this.seriesId,
     this.seriesPosition,
+    this.seriesTimeline,
     this.pricePaid,
     this.datePurchased,
     this.shelfName,
@@ -107,9 +116,11 @@ class Book {
       'open_library_edition_key': openLibraryEditionKey,
       'edition_publisher': editionPublisher,
       'edition_year': editionYear,
+      'first_published': firstPublished,
       'narrator': narrator,
       'series_id': seriesId,
       'series_position': seriesPosition,
+      'series_timeline': seriesTimeline,
       'price_paid': pricePaid,
       'date_purchased': datePurchased,
       // tags stored separately in book_tags
@@ -140,9 +151,11 @@ class Book {
       openLibraryEditionKey: map['open_library_edition_key'] as String?,
       editionPublisher: map['edition_publisher'] as String?,
       editionYear: map['edition_year'] as int?,
+      firstPublished: map['first_published'] as int?,
       narrator: map['narrator'] as String?,
       seriesId: map['series_id'] as int?,
       seriesPosition: (map['series_position'] as num?)?.toDouble(),
+      seriesTimeline: (map['series_timeline'] as num?)?.toDouble(),
       pricePaid: (map['price_paid'] as num?)?.toDouble(),
       datePurchased: map['date_purchased'] as String?,
       shelfName: map['shelf_name'] as String?,

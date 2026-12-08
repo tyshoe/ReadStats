@@ -318,13 +318,19 @@ class ImportExportService {
     addCsv('goals_data', _goalsCsvRows(goals));
     addCsv('goal_target_changes_data', _goalTargetsCsvRows(goalTargets));
     addCsv('series_placeholders_data', [
-      ['series_name', 'position', 'title'],
+      ['series_name', 'position', 'title', 'timeline'],
       for (final r in await SeriesRepository().allPlaceholderRows())
         [
           r['series_name'].toString(),
           r['position'].toString(),
           (r['title'] as String?) ?? '',
+          r['timeline']?.toString() ?? '',
         ],
+    ]);
+    addCsv('series_orders_data', [
+      ['series_name', 'reading_order'],
+      for (final r in await SeriesRepository().readingOrderRows())
+        [r['series_name'].toString(), r['reading_order'].toString()],
     ]);
     addCsv('wrapped_picks_data', [
       ['year', 'book_id'],
@@ -370,7 +376,8 @@ class ImportExportService {
         'duration_minutes', 'shelf_id', 'cover_path', 'open_library_key',
         'cover_shape', 'narrator', 'series_name', 'series_position',
         'price_paid', 'date_purchased', 'open_library_edition_key',
-        'edition_publisher', 'edition_year',
+        'edition_publisher', 'edition_year', 'first_published',
+        'series_timeline',
       ],
       ...books.map((b) => [
         b.id.toString(),
@@ -405,6 +412,8 @@ class ImportExportService {
         b.openLibraryEditionKey ?? '',
         b.editionPublisher ?? '',
         b.editionYear?.toString() ?? '',
+        b.firstPublished?.toString() ?? '',
+        b.seriesTimeline?.toString() ?? '',
       ]),
     ];
   }
@@ -648,6 +657,17 @@ class ImportExportService {
               'series_name': row[0].toString(),
               'position': double.tryParse(row[1].toString()),
               'title': row.length > 2 ? row[2].toString() : null,
+              'timeline':
+                  row.length > 3 ? double.tryParse(row[3].toString()) : null,
+            },
+      ]);
+      // Absent from backups made before series had a reading order.
+      await SeriesRepository().restoreReadingOrders([
+        for (final row in csvRows('series_orders_data'))
+          if (row.length >= 2)
+            {
+              'series_name': row[0].toString(),
+              'reading_order': int.tryParse(row[1].toString()),
             },
       ]);
       // Book ids survive a restore, so the picks point at the same books.
@@ -858,6 +878,11 @@ class ImportExportService {
           editionPublisher: row.length > 25 ? _nullableString(row[25]) : null,
           editionYear:
               row.length > 26 ? int.tryParse(row[26].toString()) : null,
+          // Absent from backups made before series had two orders.
+          firstPublished:
+              row.length > 27 ? int.tryParse(row[27].toString()) : null,
+          seriesTimeline:
+              row.length > 28 ? double.tryParse(row[28].toString()) : null,
         ));
       } catch (e) {
         if (kDebugMode) print('Skipping book row: $e');

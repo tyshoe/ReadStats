@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 /// What the library's overflow menu can do.
-enum LibraryMenuAction { random, shareText, findSeries, viewRows, viewGrid }
+enum LibraryMenuAction { random, shareText, viewRows, viewGrid }
 
-/// The library's overflow menu: random book, share, find series, and the
-/// rows/grid switch with the current view ticked. Grouping series lives in
-/// the Sort & Filter sheet, beside the sort.
+/// The library's overflow menu: random book, share, and the rows/grid switch
+/// with the current view ticked. Grouping series lives in the Sort & Filter
+/// sheet, beside the sort; finding series in titles, on the Series list.
 class LibraryMenu extends StatelessWidget {
   /// 'rows' or 'grid'.
   final String view;
@@ -31,10 +31,6 @@ class LibraryMenu extends StatelessWidget {
         const PopupMenuItem(
           value: LibraryMenuAction.shareText,
           child: Text('Share as text'),
-        ),
-        const PopupMenuItem(
-          value: LibraryMenuAction.findSeries,
-          child: Text('Find series in titles'),
         ),
         const PopupMenuDivider(),
         PopupMenuItem(

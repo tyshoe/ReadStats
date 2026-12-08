@@ -24,6 +24,7 @@ import 'package:read_stats/ui/pages/book/widgets/book_tags_field.dart';
 import 'package:read_stats/ui/pages/book/widgets/duplicate_book_dialog.dart';
 import 'package:read_stats/ui/pages/book/widgets/edition_row.dart';
 import 'package:read_stats/ui/pages/book/widgets/field_fill_notes.dart';
+import 'package:read_stats/ui/pages/book/widgets/first_published_field.dart';
 import 'package:read_stats/ui/pages/book/widgets/form_date_field.dart';
 import 'package:read_stats/ui/pages/book/widgets/isbn_field.dart';
 import 'package:read_stats/ui/pages/book/widgets/price_paid_fields.dart';
@@ -104,6 +105,8 @@ class _BookFormPageState extends State<BookFormPage> {
   final TextEditingController _seriesController = TextEditingController();
   final TextEditingController _seriesPositionController =
       TextEditingController();
+  final TextEditingController _firstPublishedController =
+      TextEditingController();
   final FocusNode _seriesFocus = FocusNode();
   List<String> _seriesNames = const [];
   final DateTime _dateToday = DateTime.now();
@@ -155,6 +158,8 @@ class _BookFormPageState extends State<BookFormPage> {
   String? _filledSeriesPosition;
   int _seriesRequest = 0;
 
+  late final _yearFill = FirstPublishedFiller(_firstPublishedController);
+
   @override
   void initState() {
     super.initState();
@@ -203,6 +208,9 @@ class _BookFormPageState extends State<BookFormPage> {
           DateTime.tryParse(d['date_purchased']?.toString() ?? '');
       _seriesController.text = d['series_name'] ?? '';
       _seriesPositionController.text = _formatSeriesPosition(d['series_position']);
+      if (d['first_published'] case final int year) {
+        _firstPublishedController.text = '$year';
+      }
       _selectedTagIds = {...?widget.initialTagIds};
       final shape = d['cover_shape'] as int?;
       if (shape != null) {
@@ -248,6 +256,8 @@ class _BookFormPageState extends State<BookFormPage> {
       _seriesController.text = widget.book!['series_name'] ?? '';
       _seriesPositionController.text =
           _formatSeriesPosition(widget.book!['series_position']);
+      _firstPublishedController.text =
+          widget.book!['first_published']?.toString() ?? '';
       _isbnController.text = widget.book!['isbn'] ?? '';
       _userReviewController.text = widget.book!['user_review'] ?? '';
       _dateStarted = widget.book!['date_started'] != null
@@ -309,6 +319,8 @@ class _BookFormPageState extends State<BookFormPage> {
     _pricePaidController.dispose();
     _seriesController.dispose();
     _seriesPositionController.dispose();
+    _yearFill.reset(); // A lookup still out lands nowhere.
+    _firstPublishedController.dispose();
     _seriesFocus.dispose();
     _cover.dispose();
     super.dispose();
@@ -387,6 +399,13 @@ class _BookFormPageState extends State<BookFormPage> {
         "id": widget.book!['id'],
       "series_id": seriesId,
       "series_position": seriesPosition,
+      // Its place in the story is the Series page's to set; it stays while
+      // the book stays in the same series.
+      "series_timeline":
+          widget.isEditing && seriesId == widget.book!['series_id']
+              ? widget.book!['series_timeline']
+              : null,
+      "first_published": FirstPublishedField.yearOf(_firstPublishedController),
       // Carried for return mode (batch scan), which re-opens the form from
       // this map; the database ignores it.
       if (widget.isReturnMode && seriesName.isNotEmpty)
@@ -592,7 +611,9 @@ class _BookFormPageState extends State<BookFormPage> {
     _pricePaidController.clear();
     _seriesController.clear();
     _seriesPositionController.clear();
+    _firstPublishedController.clear();
     _seriesRequest++;
+    _yearFill.reset();
     _authorRequest++;
     _filledSeriesName = null;
     _filledSeriesPosition = null;
@@ -622,11 +643,13 @@ class _BookFormPageState extends State<BookFormPage> {
       _pageCountController.text = result.pageCount.toString();
     }
     if (result.isbn != null) _isbnController.text = result.isbn!;
+    _yearFill.guess(result.firstPublishYear);
     _edition = result.edition;
     final type = result.edition?.bookTypeId;
     if (type != null) _selectedBookType = type - 1;
     _fillAudio(result.edition);
     _fillSeries(result.edition, result.workKey);
+    _yearFill.fetch(result.workKey);
     final cover = result.coverUrl ?? result.thumbnailUrl;
     if (cover != null && !widget.coverSettled) _cover.loadFromUrl(cover);
   }
@@ -781,6 +804,7 @@ class _BookFormPageState extends State<BookFormPage> {
       }
       _fillAudio(edition, track: true);
       _fillSeries(edition, _workKey, track: true);
+      _yearFill.fetch(_workKey);
       _fillAuthor(_workKey);
       final type = edition.bookTypeId;
       if (type != null) _fillFormat(type - 1);
@@ -808,7 +832,9 @@ class _BookFormPageState extends State<BookFormPage> {
     if (_pageCountController.text.isEmpty && result.pageCount != null) {
       _pageCountController.text = result.pageCount.toString();
     }
+    _yearFill.guess(result.firstPublishYear);
     _fillSeries(result.edition, result.workKey);
+    _yearFill.fetch(result.workKey);
     setState(() {
       // The scanned ISBN is this edition, unless the reader has typed on.
       final found = result.edition;
@@ -933,6 +959,8 @@ class _BookFormPageState extends State<BookFormPage> {
                     ),
                     _note(_seriesController),
                     _note(_seriesPositionController),
+                    const SizedBox(height: 16),
+                    FirstPublishedField(controller: _firstPublishedController),
 
                     const Divider(height: 32),
 

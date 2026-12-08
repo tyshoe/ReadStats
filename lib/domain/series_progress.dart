@@ -1,3 +1,4 @@
+import 'package:read_stats/data/models/series_order.dart';
 import 'package:read_stats/data/models/shelf.dart';
 
 /// Where one number of a series stands for the reader.
@@ -15,6 +16,31 @@ class SeriesSlot {
   final Map<String, dynamic>? placeholder;
 
   const SeriesSlot(this.position, this.books, this.state, {this.placeholder});
+
+  /// Where this number falls in the story: the earliest place any of its
+  /// books (or its placeholder) was given, else its number. A number with
+  /// nothing at it goes last — where its book falls in the story isn't known.
+  double get timeline {
+    if (books.isEmpty && placeholder == null) return double.infinity;
+    double? earliest;
+    for (final b in books) {
+      final t = (b['series_timeline'] as num?)?.toDouble();
+      if (t != null && (earliest == null || t < earliest)) earliest = t;
+    }
+    return earliest ??
+        (placeholder?['timeline'] as num?)?.toDouble() ??
+        position;
+  }
+
+  /// The year the book here first came out, where any copy records it.
+  int? get firstPublished {
+    int? earliest;
+    for (final b in books) {
+      final y = b['first_published'] as int?;
+      if (y != null && (earliest == null || y < earliest)) earliest = y;
+    }
+    return earliest;
+  }
 
   bool get isMissing => books.isEmpty;
 
@@ -36,19 +62,29 @@ class SeriesSlot {
 class SeriesProgress {
   final int seriesId;
   final String name;
+
+  /// The order [slots] are in, which "Up next" follows.
+  final SeriesOrder order;
+
+  /// Every number, in [order].
   final List<SeriesSlot> slots;
 
   /// Books with no number. Counted, but not placed in the strip.
   final List<Map<String, dynamic>> unnumbered;
 
-  SeriesProgress._(this.seriesId, this.name, this.slots, this.unnumbered);
+  SeriesProgress._(
+      this.seriesId, this.name, this.order, this.slots, this.unnumbered);
 
   /// [placeholders] are rows of `series_placeholders`: numbers held for
   /// books not in the library. They count toward the series, unread.
+  ///
+  /// In [SeriesOrder.timeline], numbers go by [SeriesSlot.timeline]; one
+  /// with no place of its own sits where its number does.
   factory SeriesProgress.from(
     int seriesId,
     List<Map<String, dynamic>> books, {
     List<Map<String, dynamic>> placeholders = const [],
+    SeriesOrder order = SeriesOrder.release,
   }) {
     final name = books
             .map((b) => b['series_name'] as String?)
@@ -87,7 +123,100 @@ class SeriesProgress {
       for (final p in ordered)
         _slot(p, byPosition[p] ?? const [], planned[p]),
     ];
-    return SeriesProgress._(seriesId, name, slots, unnumbered);
+    if (order == SeriesOrder.timeline) {
+      slots.sort((a, b) {
+        final byTimeline = a.timeline.compareTo(b.timeline);
+        return byTimeline != 0 ? byTimeline : a.position.compareTo(b.position);
+      });
+    }
+    return SeriesProgress._(seriesId, name, order, slots, unnumbered);
+  }
+
+  /// Orders two books of one series the way [order] reads them: by number
+  /// or by place in the story, unnumbered last — for lists built straight
+  /// from book rows, like the Library's series groups.
+  static int compareBooks(
+      Map<String, dynamic> a, Map<String, dynamic> b, SeriesOrder order) {
+    final byKey = orderKey(a, order).compareTo(orderKey(b, order));
+    if (byKey != 0) return byKey;
+    return ((a['series_position'] as num?) ?? double.infinity)
+        .compareTo((b['series_position'] as num?) ?? double.infinity);
+  }
+
+  /// Where a book row falls in [order]: its number, or its place in the
+  /// story (its number when it has none). Unnumbered books come last.
+  static double orderKey(Map<String, dynamic> book, SeriesOrder order) {
+    final position = (book['series_position'] as num?)?.toDouble();
+    if (position == null) return double.infinity;
+    if (order == SeriesOrder.release) return position;
+    return (book['series_timeline'] as num?)?.toDouble() ?? position;
+  }
+
+  /// Every number, lowest first, whatever [order] is.
+  List<SeriesSlot> get byNumber =>
+      [...slots]..sort((a, b) => a.position.compareTo(b.position));
+
+  /// Whether any book or placeholder has been given a place in the story of
+  /// its own, so the timeline no longer simply follows the numbers.
+  bool get hasTimeline => slots.any((s) =>
+      s.books.any((b) => b['series_timeline'] != null) ||
+      s.placeholder?['timeline'] != null);
+
+  /// When the numbers look like story order rather than release order — a
+  /// prequel written later numbered #0, say — the renumbering that fixes it:
+  /// new numbers by the year each book first came out, with the old numbers
+  /// kept as the timeline. Null when there's nothing to fix or not enough to
+  /// go on:
+  ///
+  /// * the reader has already set a timeline of their own;
+  /// * a number is missing with nothing holding it (where would it go?);
+  /// * an owned book has no year;
+  /// * a placeholder sits between owned books — it may be out already, and
+  ///   a placeholder has no year to place it by.
+  ///
+  /// Placeholders follow the owned books, in their order, as books not out
+  /// yet do. Unnumbered books aren't touched.
+  SeriesRenumber? get releaseFix {
+    if (hasTimeline) return null;
+    final numbered = byNumber;
+    final owned = [for (final s in numbered) if (!s.isMissing) s];
+    final planned = [for (final s in numbered) if (s.isPlanned) s];
+    if (owned.length < 2) return null;
+    if (numbered.any((s) => s.isMissing && !s.isPlanned)) return null;
+    if (owned.any((s) => s.firstPublished == null)) return null;
+    if (planned.isNotEmpty &&
+        planned.first.position < owned.last.position) {
+      return null;
+    }
+
+    var outOfOrder = false;
+    for (var i = 1; i < owned.length; i++) {
+      if (owned[i].firstPublished! < owned[i - 1].firstPublished!) {
+        outOfOrder = true;
+        break;
+      }
+    }
+    if (!outOfOrder) return null;
+
+    final released = [...owned]..sort((a, b) {
+        final byYear = a.firstPublished!.compareTo(b.firstPublished!);
+        return byYear != 0 ? byYear : a.position.compareTo(b.position);
+      });
+    final books = <int, ({double position, double timeline})>{};
+    final placeholders = <int, ({double position, double timeline})>{};
+    var number = 0.0;
+    for (final s in released) {
+      number++;
+      for (final b in s.books) {
+        books[b['id'] as int] = (position: number, timeline: s.position);
+      }
+    }
+    for (final s in planned) {
+      number++;
+      placeholders[s.placeholder!['id'] as int] =
+          (position: number, timeline: s.position);
+    }
+    return SeriesRenumber(books, placeholders);
   }
 
   static SeriesSlot _slot(double position, List<Map<String, dynamic>> books,
@@ -151,11 +280,12 @@ class SeriesProgress {
   /// The number a new book most likely takes: the first open gap, or one
   /// past the end.
   double get nextFreeNumber {
-    for (final s in slots) {
+    final numbered = byNumber;
+    for (final s in numbered) {
       if (s.isMissing && !s.isPlanned) return s.position;
     }
-    if (slots.isEmpty) return 1;
-    return slots.last.position.floorToDouble() + 1;
+    if (numbered.isEmpty) return 1;
+    return numbered.last.position.floorToDouble() + 1;
   }
 
   /// The most common author, for a series written by one person.
@@ -188,4 +318,14 @@ class SeriesProgress {
     }
     return map;
   }
+}
+
+/// New numbers for a series, and the places in its timeline that keep the
+/// order it had — by book id and placeholder id. See
+/// [SeriesProgress.releaseFix].
+class SeriesRenumber {
+  final Map<int, ({double position, double timeline})> books;
+  final Map<int, ({double position, double timeline})> placeholders;
+
+  const SeriesRenumber(this.books, this.placeholders);
 }

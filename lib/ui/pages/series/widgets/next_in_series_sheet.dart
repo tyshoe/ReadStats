@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:read_stats/data/models/series_order.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/data/repositories/book_repository.dart';
 import 'package:read_stats/data/repositories/planner_repository.dart';
 import 'package:read_stats/data/repositories/series_repository.dart';
 import 'package:read_stats/data/services/cover_service.dart';
 import 'package:read_stats/data/utils/series_title.dart';
+import 'package:read_stats/domain/series_progress.dart';
 import 'package:read_stats/ui/pages/book_search/book_search_sheet.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/rate_book_dialog.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
@@ -90,21 +92,30 @@ bool _isUnread(Map<String, dynamic> b) {
 double? _position(Map<String, dynamic> b) =>
     (b['series_position'] as num?)?.toDouble();
 
-/// Walks forward from the finished book: a missing whole number before the
-/// next owned book is the gap to fill; otherwise the first unread book ahead.
-/// Read out of order? Falls back to any unread book in the series.
-_Suggestion? _suggest(Map<String, dynamic> finished, List<Map<String, dynamic>> books) {
-  final others = books.where((b) => b['id'] != finished['id']).toList();
+/// Walks forward from the finished book in the series' reading [order]: in
+/// release order a missing whole number before the next owned book is the
+/// gap to fill; otherwise the first unread book ahead. (A timeline has no
+/// gaps to find — a book not owned has no place in it.) Read out of order?
+/// Falls back to the first unread book in the series.
+_Suggestion? _suggest(Map<String, dynamic> finished,
+    List<Map<String, dynamic>> books, SeriesOrder order) {
+  final others = books.where((b) => b['id'] != finished['id']).toList()
+    ..sort((a, b) => SeriesProgress.compareBooks(a, b, order));
   final from = _position(finished);
 
   if (from != null) {
+    final here = SeriesProgress.orderKey(finished, order);
     var cursor = from;
-    final ahead = others.where((b) => (_position(b) ?? -1) > from).toList()
-      ..sort((a, b) => _position(a)!.compareTo(_position(b)!));
+    final ahead = others.where((b) {
+      final key = SeriesProgress.orderKey(b, order);
+      return key != double.infinity && key > here;
+    });
     for (final b in ahead) {
       final p = _position(b)!;
       // A whole number skipped between where we are and this book.
-      if (p >= cursor.floor() + 2) return _MissingNumber(cursor.floor() + 1.0);
+      if (order == SeriesOrder.release && p >= cursor.floor() + 2) {
+        return _MissingNumber(cursor.floor() + 1.0);
+      }
       if (_isUnread(b)) return _NextBook(b);
       cursor = p;
     }
@@ -131,8 +142,10 @@ Future<void> showNextInSeries({
   final seriesId = finished?['series_id'] as int?;
   if (finished == null || seriesId == null) return;
 
-  final books = await SeriesRepository().booksIn(seriesId);
-  final suggestion = _suggest(finished, books);
+  final seriesRepo = SeriesRepository();
+  final books = await seriesRepo.booksIn(seriesId);
+  final suggestion =
+      _suggest(finished, books, await seriesRepo.readingOrder(seriesId));
   if (suggestion == null) return;
 
   Map<String, dynamic>? next;

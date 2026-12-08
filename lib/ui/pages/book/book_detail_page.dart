@@ -209,7 +209,9 @@ class _BookDetailPageState extends State<BookDetailPage> {
                 row['cover_path'] as String,
               ),
           },
-      ], placeholders: await seriesRepo.placeholdersIn(seriesId));
+      ],
+          placeholders: await seriesRepo.placeholdersIn(seriesId),
+          order: await seriesRepo.readingOrder(seriesId));
     }
 
     if (!mounted) return;

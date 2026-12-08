@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Effective Date:** June 28, 2026
-**Last Updated:** November 22, 2026
+**Last Updated:** December 7, 2026
 
 ReadStats ("Application", "we", "us") was created by **Tyler Shoemake** ("Service Provider") as a free app. This Privacy Policy explains what information the Application handles, how it is used, and the choices you have. The Application is provided **AS IS**.
 
@@ -64,7 +64,7 @@ ReadStats connects to the following third-party services. We do not control thes
 
 | Service | Purpose | What is sent |
 |---|---|---|
-| **Open Library** (operated by the [Internet Archive](https://archive.org/about/terms.php)) | Search for books, look up books by ISBN, and download book cover images | Your search terms, ISBNs you scan or enter, and the cover images requested — plus standard request data such as your IP address |
+| **Open Library** (operated by the [Internet Archive](https://archive.org/about/terms.php)) | Search for books, look up books by ISBN, download book cover images, and look up the year books in a series first came out | Your search terms, ISBNs you scan or enter, the cover images requested, and — for books in a series that have no first-published year — that book's Open Library ID, or its title and author if it has none — plus standard request data such as your IP address |
 | **Google Fonts** (operated by [Google](https://policies.google.com/privacy)) | Download and cache the fonts used to display the app | Standard request data such as your IP address |
 | **Google Drive** (operated by [Google](https://policies.google.com/privacy)) | Only if you choose Google Drive for **Automatic Backup**: save backups of your library to your own Google Drive and restore them | Your full backup (books, sessions, tags, goals, notes, reviews and cover images), saved to a "ReadStats Backups" folder in your Drive, plus your Google account email to show which account is connected |
 | **GitHub** (operated by [GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)) | Download the app-wide totals (readers, books tracked, hours read) shown at the top of Settings | Nothing about you or your library — only standard request data such as your IP address |
@@ -72,7 +72,7 @@ ReadStats connects to the following third-party services. We do not control thes
 
 Google Drive is contacted only while Automatic Backup is set to Google Drive: once a day when your library has changed, when you tap Back up now, and when you restore.
 
-Open Library and Google Fonts requests happen only when the relevant feature is used (for example, searching for a book, scanning a barcode, choosing a cover, or loading a font). The GitHub request happens when Settings is opened (at most once every few minutes). The totals it downloads are added up from the anonymous library counts above, so readers who turn sharing off are not counted in them. The information sent is limited to what is needed to fulfill the request. We do not send your personal reading library, sessions, or statistics to these services.
+Open Library and Google Fonts requests happen only when the relevant feature is used (for example, searching for a book, scanning a barcode, choosing a cover, or loading a font), with one exception: when a book in a series has no first-published year, the app looks it up on Open Library in the background, once per book each time the app is opened, so the series can be put in release order. Only that one book's Open Library ID — or its title and author — is sent; nothing else from your library. The GitHub request happens when Settings is opened (at most once every few minutes). The totals it downloads are added up from the anonymous library counts above, so readers who turn sharing off are not counted in them. The information sent is limited to what is needed to fulfill the request. We do not send your personal reading library, sessions, or statistics to these services.
 
 ---
 

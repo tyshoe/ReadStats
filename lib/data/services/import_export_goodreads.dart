@@ -94,6 +94,12 @@ extension _GoodreadsImport on ImportExportService {
           dateFinished: isCompleted ? dateRead : null,
           isbn: getString(r, 'ISBN13'),
           userReview: getString(r, 'My Review'),
+          // The work's year, not the edition's ("Year Published").
+          firstPublished: switch (
+              int.tryParse(getString(r, 'Original Publication Year') ?? '')) {
+            final year? when year > 0 => year,
+            _ => null,
+          },
         ));
       } catch (e) {
         if (kDebugMode) print('Skipping Goodreads row: $e');

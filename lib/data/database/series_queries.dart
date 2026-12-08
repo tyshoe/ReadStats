@@ -21,11 +21,17 @@ extension SeriesQueries on DatabaseHelper {
 
   /// Holds [position] in [seriesId], replacing any placeholder already there.
   Future<void> saveSeriesPlaceholder(
-      int seriesId, double position, String? title) async {
+      int seriesId, double position, String? title,
+      {double? timeline}) async {
     final db = await database;
     await db.insert(
       'series_placeholders',
-      {'series_id': seriesId, 'position': position, 'title': title},
+      {
+        'series_id': seriesId,
+        'position': position,
+        'title': title,
+        'timeline': timeline,
+      },
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
     DatabaseHelper.booksChanged.notify();
@@ -151,7 +157,9 @@ extension SeriesQueries on DatabaseHelper {
   }
 
   /// Links books to series in one go: each entry's `title` (if given),
-  /// `series_id` and `series_position`, by book `id`.
+  /// `series_id` and `series_position`, by book `id`, and `series_timeline`
+  /// where the entry has one. A book leaving its series leaves its place in
+  /// that series' timeline too.
   Future<void> linkBooksToSeries(List<Map<String, dynamic>> updates) async {
     final db = await database;
     final batch = db.batch();
@@ -162,12 +170,97 @@ extension SeriesQueries on DatabaseHelper {
           if (u['title'] != null) 'title': u['title'],
           'series_id': u['series_id'],
           'series_position': u['series_position'],
+          if (u.containsKey('series_timeline') || u['series_id'] == null)
+            'series_timeline': u['series_timeline'],
         },
         where: 'id = ?',
         whereArgs: [u['id']],
       );
     }
     await batch.commit(noResult: true);
+    DatabaseHelper.booksChanged.notify();
+  }
+
+  /// The order [seriesId] is read in, a `SeriesOrder` id.
+  Future<int> getSeriesReadingOrder(int seriesId) async {
+    final db = await database;
+    final rows = await db.query('series',
+        columns: ['reading_order'],
+        where: 'id = ?',
+        whereArgs: [seriesId],
+        limit: 1);
+    return rows.isEmpty ? 0 : (rows.first['reading_order'] as int? ?? 0);
+  }
+
+  /// Every series not read in release order: `id`, `name`, `reading_order`
+  /// — for the Library's series rows and backups.
+  Future<List<Map<String, dynamic>>> getSeriesReadingOrders() async {
+    final db = await database;
+    return db.query('series',
+        columns: ['id', 'name', 'reading_order'],
+        where: 'reading_order != 0');
+  }
+
+  /// Notifies [DatabaseHelper.booksChanged], which the Library's series rows
+  /// and the backup watch.
+  Future<void> setSeriesReadingOrder(int seriesId, int order) async {
+    final db = await database;
+    await db.update('series', {'reading_order': order},
+        where: 'id = ?', whereArgs: [seriesId]);
+    DatabaseHelper.booksChanged.notify();
+  }
+
+  /// Places books and placeholders in the story's timeline, by id. Null puts
+  /// one back to following its number.
+  Future<void> setSeriesTimeline({
+    Map<int, double?> books = const {},
+    Map<int, double?> placeholders = const {},
+  }) async {
+    final db = await database;
+    final batch = db.batch();
+    for (final e in books.entries) {
+      batch.update('books', {'series_timeline': e.value},
+          where: 'id = ?', whereArgs: [e.key]);
+    }
+    for (final e in placeholders.entries) {
+      batch.update('series_placeholders', {'timeline': e.value},
+          where: 'id = ?', whereArgs: [e.key]);
+    }
+    await batch.commit(noResult: true);
+    DatabaseHelper.booksChanged.notify();
+  }
+
+  /// New numbers and timeline places for a whole series in one go, by id —
+  /// see `SeriesProgress.releaseFix`. Placeholders step aside first, as in
+  /// [repositionSeriesPlaceholders], so the one-per-number rule allows swaps.
+  Future<void> renumberSeries({
+    required Map<int, ({double position, double timeline})> books,
+    required Map<int, ({double position, double timeline})> placeholders,
+  }) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      for (final e in books.entries) {
+        await txn.update(
+            'books',
+            {
+              'series_position': e.value.position,
+              'series_timeline': e.value.timeline,
+            },
+            where: 'id = ?',
+            whereArgs: [e.key]);
+      }
+      for (final id in placeholders.keys) {
+        await txn.update('series_placeholders', {'position': -id},
+            where: 'id = ?', whereArgs: [id]);
+      }
+      for (final e in placeholders.entries) {
+        await txn.update(
+            'series_placeholders',
+            {'position': e.value.position, 'timeline': e.value.timeline},
+            where: 'id = ?',
+            whereArgs: [e.key]);
+      }
+    });
     DatabaseHelper.booksChanged.notify();
   }
 }

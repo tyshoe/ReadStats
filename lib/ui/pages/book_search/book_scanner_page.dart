@@ -14,6 +14,7 @@ import 'package:read_stats/data/repositories/tag_repository.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
 import 'package:read_stats/data/services/cover_service.dart';
+import 'package:read_stats/data/services/published_year_service.dart';
 import 'package:read_stats/ui/pages/book/book_form_page.dart';
 import 'package:read_stats/ui/pages/book/book_tag_editor_page.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
@@ -250,6 +251,8 @@ class _BookScannerPageState extends State<BookScannerPage> {
     final tagRepo = TagRepository();
     final now = DateTime.now().toIso8601String();
     var added = 0;
+    // Works of the books saved with search's year, to be put right after.
+    final yearsToRefine = <int, String>{};
 
     // Resolve covers first. These were pre-fetched during scanning, so this is
     // usually instant — the save stays fast and books show covers immediately.
@@ -298,6 +301,7 @@ class _BookScannerPageState extends State<BookScannerPage> {
           openLibraryEditionKey: scanned?.key,
           editionPublisher: scanned?.publisher,
           editionYear: scanned?.year,
+          firstPublished: r.firstPublishYear,
           coverShape: CoverShape.defaultFor(item.bookTypeId),
           durationMinutes:
               item.bookTypeId == BookType.audiobook ? r.edition?.durationMinutes : null,
@@ -310,6 +314,9 @@ class _BookScannerPageState extends State<BookScannerPage> {
         // Joins a series the reader already has under any spelling of it.
         await seriesRepo.resolveNames([book]);
         final id = await _bookRepo.addBook(book);
+        if (item.editedData == null && r.workKey != null) {
+          yearsToRefine[id] = r.workKey!;
+        }
         AnalyticsService.instance
             .bookAdded(method: 'scan', bookTypeId: item.bookTypeId);
         if (book.shelfId == Shelf.finished) {
@@ -328,6 +335,9 @@ class _BookScannerPageState extends State<BookScannerPage> {
       }
     }
 
+    // Not waited for: the books are saved, and their years land a moment
+    // later. A book edited before saving already had its year settled there.
+    PublishedYearService.instance.refine(yearsToRefine);
     onSaved(); // books appear immediately, covers included
     navigator.popUntil((route) => route.isFirst); // all the way to the library
     AppSnackbar.show(added == 1 ? 'Added 1 book' : 'Added $added books');
@@ -568,6 +578,7 @@ class _ReviewSheetState extends State<_ReviewSheet> {
                 item.editedData?['open_library_edition_key'],
             'edition_publisher': item.editedData?['edition_publisher'],
             'edition_year': item.editedData?['edition_year'],
+            'first_published': item.editedData?['first_published'],
           },
           onSubmitData: (data, cover, tagIds) {
             item.editedData = data;

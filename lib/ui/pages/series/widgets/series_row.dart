@@ -6,7 +6,8 @@ import 'package:read_stats/ui/widgets/book_cover.dart';
 
 /// A series in the Library list: its covers stacked, its strip, and how far
 /// along the reader is. Expands to the books that passed the Library's
-/// filters, each a compact row.
+/// filters, each a compact row — or, without [onToggle], only opens the
+/// series, as on the Series list.
 class SeriesRow extends StatelessWidget {
   /// The whole series, for the strip and the counts.
   final SeriesProgress progress;
@@ -16,7 +17,9 @@ class SeriesRow extends StatelessWidget {
   final List<Map<String, dynamic>> books;
 
   final bool expanded;
-  final VoidCallback onToggle;
+
+  /// Shows or hides [books]. Null leaves the expand arrow off.
+  final VoidCallback? onToggle;
 
   /// Opens the Series page.
   final VoidCallback onOpen;
@@ -33,7 +36,7 @@ class SeriesRow extends StatelessWidget {
     required this.progress,
     required this.books,
     required this.expanded,
-    required this.onToggle,
+    this.onToggle,
     required this.onOpen,
     required this.onBookTap,
     required this.isSelected,
@@ -66,7 +69,8 @@ class SeriesRow extends StatelessWidget {
             onTap: onOpen,
             onLongPress: onLongPress,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+              padding:
+                  EdgeInsets.fromLTRB(12, 12, onToggle == null ? 12 : 4, 12),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -117,15 +121,16 @@ class SeriesRow extends StatelessWidget {
                       ],
                     ),
                   ),
-                  IconButton(
-                    onPressed: onToggle,
-                    tooltip: expanded ? 'Hide books' : 'Show books',
-                    icon: AnimatedRotation(
-                      turns: expanded ? 0.5 : 0,
-                      duration: const Duration(milliseconds: 200),
-                      child: const Icon(Icons.expand_more),
+                  if (onToggle != null)
+                    IconButton(
+                      onPressed: onToggle,
+                      tooltip: expanded ? 'Hide books' : 'Show books',
+                      icon: AnimatedRotation(
+                        turns: expanded ? 0.5 : 0,
+                        duration: const Duration(milliseconds: 200),
+                        child: const Icon(Icons.expand_more),
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),

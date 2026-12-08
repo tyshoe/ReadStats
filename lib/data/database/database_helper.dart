@@ -26,7 +26,7 @@ class DatabaseHelper {
 
   static Database? _database;
 
-  static const int _databaseVersion = 17;
+  static const int _databaseVersion = 18;
 
   /// Fires after any write that changes what [getBooks] returns, so the
   /// app-level book list can reload itself.
@@ -139,6 +139,8 @@ class DatabaseHelper {
         open_library_edition_key TEXT,
         edition_publisher TEXT,
         edition_year INTEGER,
+        first_published INTEGER,
+        series_timeline REAL,
         FOREIGN KEY(book_type_id) REFERENCES book_types(id),
         FOREIGN KEY(shelf_id) REFERENCES shelves(id)
       )
@@ -500,6 +502,33 @@ class DatabaseHelper {
         await db.execute('ALTER TABLE books ADD COLUMN edition_year INTEGER');
       }
     }
+
+    if (oldVersion < 18) {
+      // Series in two orders: the year a book first came out (any edition,
+      // unlike edition_year), and its place in the story's timeline where
+      // that isn't its number. Both start empty — the timeline follows the
+      // numbers until the reader changes it — and every series is read in
+      // release order until the reader picks the other.
+      Future<Set<Object?>> columns(String table) async => {
+            for (final c in await db.rawQuery('PRAGMA table_info($table)'))
+              c['name'],
+          };
+      final books = await columns('books');
+      if (!books.contains('first_published')) {
+        await db.execute('ALTER TABLE books ADD COLUMN first_published INTEGER');
+      }
+      if (!books.contains('series_timeline')) {
+        await db.execute('ALTER TABLE books ADD COLUMN series_timeline REAL');
+      }
+      if (!(await columns('series_placeholders')).contains('timeline')) {
+        await db.execute(
+            'ALTER TABLE series_placeholders ADD COLUMN timeline REAL');
+      }
+      if (!(await columns('series')).contains('reading_order')) {
+        await db.execute('ALTER TABLE series ADD COLUMN reading_order '
+            'INTEGER NOT NULL DEFAULT 0');
+      }
+    }
   }
 
   /// Lookup indexes for the columns queries join, filter and sort on. Without
@@ -528,10 +557,13 @@ class DatabaseHelper {
   }
 
   /// Names are unique ignoring case, so "caraval" and "Caraval" are one series.
+  /// `reading_order` is the order the reader follows it in, a `SeriesOrder`
+  /// id: release (the numbers) or the story's timeline.
   static const _createSeriesTable = '''
     CREATE TABLE series(
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL UNIQUE COLLATE NOCASE
+      name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      reading_order INTEGER NOT NULL DEFAULT 0
     )
   ''';
 
@@ -544,6 +576,7 @@ class DatabaseHelper {
       series_id INTEGER NOT NULL REFERENCES series(id) ON DELETE CASCADE,
       position REAL NOT NULL,
       title TEXT,
+      timeline REAL,
       UNIQUE(series_id, position)
     )
   ''';

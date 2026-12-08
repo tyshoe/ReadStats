@@ -70,6 +70,18 @@ import 'package:read_stats/data/models/tag.dart';
 ///   only an audiobook (#2, a gap at #1), so it counts time listened alone.
 /// * Series placeholders: d'Artagnan #3 with a title and Anne #5 without,
 ///   so the Series page shows planned books in the strip and the list.
+/// * Series orders: the year each book first came out on every title but
+///   three ancient ones (shown under the Series page's titles, and what its
+///   "Newest first" sorts by — those three test the no-year path), and The
+///   Leatherstocking Tales, all five on Want to Read and numbered in story
+///   order though they came out almost the other way round, so the Series
+///   page offers "Number by release" — which sets a timeline that differs
+///   from release order, for the sort menu's two reading orders, the
+///   timeline drag and "Next in series" in timeline order. Anne of Green
+///   Gables has ratings for "Highest rated".
+/// * Years looked up in the background: The Deerslayer is left without one,
+///   so opening its series fetches it from Open Library (1841), and only
+///   then is "Number by release" offered. Offline, the offer waits.
 /// * Real covers (downloaded from Open Library on load, drawn ones as the
 ///   offline fallback) with Open Library work and edition keys, behind the
 ///   detail page's "View on Open Library" link (two with a work but no
@@ -280,6 +292,24 @@ const _lengthUnknown = [
   _Title('Moby-Dick', 'Herman Melville', 0, _paperback, ['Adventure', 'Classic']),
   _Title('Sense and Sensibility', 'Jane Austen', 0, _audiobook, ['Romance', 'Classic'],
       narrator: 'Eleanor Hale'),
+];
+
+/// Cooper's five, numbered in story order the way most lists number them —
+/// though they came out nearly the other way round (The Pioneers, 1823,
+/// first; The Deerslayer, 1841, last). So the Series page offers to number
+/// them by release date and keep this order as the timeline, after which
+/// the two orders differ.
+const _leatherstocking = [
+  _Title('The Deerslayer', 'James Fenimore Cooper', 534, _paperback, ['Adventure', 'Classic'],
+      series: 'The Leatherstocking Tales', position: 1),
+  _Title('The Last of the Mohicans', 'James Fenimore Cooper', 418, _paperback, ['Adventure', 'Classic'],
+      series: 'The Leatherstocking Tales', position: 2),
+  _Title('The Pathfinder', 'James Fenimore Cooper', 498, _ebook, ['Adventure'],
+      series: 'The Leatherstocking Tales', position: 3),
+  _Title('The Pioneers', 'James Fenimore Cooper', 477, _paperback, ['Adventure'],
+      series: 'The Leatherstocking Tales', position: 4),
+  _Title('The Prairie', 'James Fenimore Cooper', 453, _ebook, ['Adventure'],
+      series: 'The Leatherstocking Tales', position: 5),
 ];
 
 /// For each title: Open Library cover id, work key, the edition that cover
@@ -627,6 +657,76 @@ const _openLibrary = <String, (int, String, String?, String?, int?)>{
     'Books on Tape, Inc.',
     1984,
   ),
+  'The Deerslayer': (8237593, '/works/OL77950W', '/books/OL24397205M', null, null),
+  'The Last of the Mohicans': (
+    8236937,
+    '/works/OL77958W',
+    '/books/OL7165874M',
+    null,
+    null,
+  ),
+  'The Pathfinder': (8980913, '/works/OL78009W', '/books/OL2054881M', null, null),
+  'The Pioneers': (9000512, '/works/OL77997W', null, null, null),
+  'The Prairie': (5578106, '/works/OL77970W', '/books/OL7051229M', null, null),
+};
+
+/// The year each title first came out, as the book form's "First published"
+/// holds it — what a series' release order and "Newest first" go by. Left
+/// out for the ancient ones (Meditations, The Odyssey, The Art of War), as
+/// some books have no year, and for The Deerslayer, which the Series page
+/// looks up when its series is opened.
+const _firstPublished = <String, int>{
+  'Pride and Prejudice': 1813,
+  'The Time Machine': 1895,
+  'Dracula': 1897,
+  'The Hound of the Baskervilles': 1902,
+  'Frankenstein': 1818,
+  'Great Expectations': 1861,
+  'Jane Eyre': 1847,
+  'Treasure Island': 1883,
+  'The War of the Worlds': 1898,
+  'Middlemarch': 1871,
+  'The Moonstone': 1868,
+  'The Picture of Dorian Gray': 1890,
+  'Walden': 1854,
+  'Twenty Thousand Leagues Under the Seas': 1870,
+  'Crime and Punishment': 1866,
+  'The Turn of the Screw': 1898,
+  'A Study in Scarlet': 1887,
+  'Anne of Green Gables': 1908,
+  'Little Women': 1868,
+  'The Great Gatsby': 1925,
+  'The Woman in White': 1859,
+  'Anne of Avonlea': 1909,
+  'Persuasion': 1817,
+  'Adventures of Huckleberry Finn': 1884,
+  'Around the World in Eighty Days': 1872,
+  'Strange Case of Dr Jekyll and Mr Hyde': 1886,
+  'The Call of the Wild': 1903,
+  'Narrative of the Life of Frederick Douglass': 1845,
+  'The Scarlet Letter': 1850,
+  'Heart of Darkness': 1899,
+  'The Secret Garden': 1911,
+  'The Wind in the Willows': 1908,
+  'The Brothers Karamazov': 1880,
+  'Emma': 1815,
+  'Anne of the Island': 1915,
+  'The Three Musketeers': 1844,
+  'The Count of Monte Cristo': 1844,
+  'Don Quixote': 1605,
+  'Anna Karenina': 1878,
+  'Wuthering Heights': 1847,
+  'The Souls of Black Folk': 1903,
+  'The Mysterious Affair at Styles': 1920,
+  'The Sign of the Four (Sherlock Holmes #2)': 1890,
+  'Twenty Years After': 1845,
+  "Anne's House of Dreams": 1917,
+  'Moby-Dick': 1851,
+  'Sense and Sensibility': 1811,
+  'The Last of the Mohicans': 1826,
+  'The Pathfinder': 1840,
+  'The Pioneers': 1823,
+  'The Prairie': 1827,
 };
 
 const _reviews = [
@@ -698,6 +798,7 @@ class _Generator {
     // Last, so every book and random draw above comes out as it always has.
     _buildFirstYear();
     _buildLengthUnknown();
+    _buildLeatherstocking();
 
     sessions.sort((a, b) => a.date.compareTo(b.date));
     final (goals, targets) = _buildGoals();
@@ -802,6 +903,16 @@ class _Generator {
     for (final (i, t) in _lengthUnknown.indexed) {
       _addBook(t, Shelf.wantToRead,
           added: _at(today.subtract(Duration(days: 4 + i * 5)), 20, 10 + i * 7));
+    }
+  }
+
+  /// The Leatherstocking Tales, added together one evening — see
+  /// [_leatherstocking]. Built last and without random draws, like
+  /// [_buildLengthUnknown].
+  void _buildLeatherstocking() {
+    final added = _at(today.subtract(const Duration(days: 33)), 19, 40);
+    for (final (i, t) in _leatherstocking.indexed) {
+      _addBook(t, Shelf.wantToRead, added: added.add(Duration(minutes: i)));
     }
   }
 
@@ -1181,6 +1292,7 @@ class _Generator {
       openLibraryEditionKey: openLibrary?.$3,
       editionPublisher: openLibrary?.$4,
       editionYear: openLibrary?.$5,
+      firstPublished: _firstPublished[t.title],
       coverShape: t.isAudio
           ? CoverShape.square
           : CoverShape.portrait,

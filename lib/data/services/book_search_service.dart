@@ -733,6 +733,102 @@ class BookSearchService {
     return name == null ? null : (name: name, position: position);
   }
 
+  /// The year the work [workKey] first came out, from its editions' dates:
+  /// the earliest year at least two editions agree on.
+  ///
+  /// Search's `first_publish_year` is simply the earliest date on any
+  /// edition, so one mistyped record pulls it years early — Dark Age (2019)
+  /// shows as 2015, Light Bringer (2023) as 2022 — and a series then looks
+  /// out of release order. Agreement outvotes the stray record. A work with
+  /// no year two editions share (a new book with one edition) takes its
+  /// earliest. Null when there are no dates, or on any failure — a nicety,
+  /// never an error.
+  static Future<int?> firstPublishedYear(String? workKey) async {
+    final id =
+        workKey == null ? null : RegExp(r'OL\d+W').firstMatch(workKey)?.group(0);
+    if (id == null) return null;
+    try {
+      // Up to a thousand editions: a classic has hundreds.
+      final json = await _getJson('$_worksBase/$id/editions.json?limit=1000');
+      final entries = json?['entries'];
+      return agreedYear([
+        for (final e in entries is List ? entries : const [])
+          if (e is Map && e['publish_date'] is String) e['publish_date'] as String,
+      ]);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The Open Library work a book with no link most likely is: one whose
+  /// title is [title] (ignoring case, punctuation and a leading "The") by an
+  /// author sharing [author]'s surname, and of those the one with the most
+  /// editions — the original rather than a translation, a box set or a
+  /// one-edition duplicate. Null when nothing matches that closely, or on any
+  /// failure.
+  static Future<String?> findWorkKey(String title, String author) async {
+    final wanted = _matchTitle(title);
+    final surname = author.split(',').first.trim().split(' ').last.toLowerCase();
+    if (wanted.isEmpty || surname.isEmpty) return null;
+    try {
+      final url = Uri.parse(_searchBase).replace(queryParameters: {
+        'title': title,
+        'author': author.split(',').first.trim(),
+        'fields': 'key,title,author_name,edition_count',
+        'limit': '20',
+      });
+      final docs = (await _getJson(url.toString()))?['docs'];
+      String? best;
+      var mostEditions = 0;
+      for (final d in docs is List ? docs : const []) {
+        if (d is! Map) continue;
+        final authors = d['author_name'];
+        final key = d['key'];
+        final editions = (d['edition_count'] as num?)?.toInt() ?? 0;
+        if (key is! String ||
+            _matchTitle(d['title']?.toString() ?? '') != wanted ||
+            authors is! List ||
+            !authors.any((a) => a.toString().toLowerCase().contains(surname))) {
+          continue;
+        }
+        if (best == null || editions > mostEditions) {
+          best = key;
+          mostEditions = editions;
+        }
+      }
+      return best;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// [title] for comparing: lower case, letters and digits only, without a
+  /// leading "The" — Open Library files "The Godhead Complex" as
+  /// "Godhead Complex".
+  static String _matchTitle(String title) => title
+      .toLowerCase()
+      .replaceFirst(RegExp(r'^\s*the\s+'), '')
+      .replaceAll(RegExp(r'[^a-z0-9]'), '');
+
+  /// The earliest year at least two of [dates] fall in, else the earliest
+  /// year among them — see [firstPublishedYear]. Dates are as Open Library
+  /// writes them ("July 30, 2019", "2019-07-30", "25.07.2023", "2012?");
+  /// years past next year are typos and left out.
+  static int? agreedYear(Iterable<String> dates) {
+    final latest = DateTime.now().year + 1;
+    final counts = <int, int>{};
+    for (final d in dates) {
+      final match = RegExp(r'(?<!\d)(1[4-9]\d\d|20\d\d)(?!\d)').firstMatch(d);
+      final year = match == null ? null : int.parse(match.group(1)!);
+      if (year != null && year <= latest) {
+        counts[year] = (counts[year] ?? 0) + 1;
+      }
+    }
+    if (counts.isEmpty) return null;
+    final years = counts.keys.toList()..sort();
+    return years.firstWhere((y) => counts[y]! >= 2, orElse: () => years.first);
+  }
+
   /// The JSON object at [url], or null if there is nothing there (404).
   static Future<Map<String, dynamic>?> _getJson(String url) async {
     final http.Response response;

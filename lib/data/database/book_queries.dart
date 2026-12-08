@@ -138,6 +138,20 @@ extension BookQueries on DatabaseHelper {
     return result;
   }
 
+  /// Sets the year several books first came out, by book id, with one
+  /// change notice for them all.
+  Future<void> updateFirstPublished(Map<int, int> yearsById) async {
+    if (yearsById.isEmpty) return;
+    final db = await database;
+    final batch = db.batch();
+    for (final e in yearsById.entries) {
+      batch.update('books', {'first_published': e.value},
+          where: 'id = ?', whereArgs: [e.key]);
+    }
+    await batch.commit(noResult: true);
+    DatabaseHelper.booksChanged.notify();
+  }
+
   Future<int> deleteBook(int id) async {
     final db = await database;
     final result = await db.delete(

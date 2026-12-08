@@ -205,6 +205,16 @@ class AnalyticsService {
 
   void onboardingFinished() => _log('onboarding_finished');
 
+  /// A series page's books put in another order: `release`, `timeline`,
+  /// `rating` or `newest`.
+  void seriesSorted(String order) =>
+      _log('series_sorted', {'order': order});
+
+  /// The offer to number a series by release date answered: `fixed` or
+  /// `kept`.
+  void seriesRenumbered(String choice) =>
+      _log('series_renumbered', {'choice': choice});
+
   // ── User properties ───────────────────────────────────────────────────────
 
   void _setProperty(String name, String value) {

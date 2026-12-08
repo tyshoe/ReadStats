@@ -1,5 +1,6 @@
 import 'package:read_stats/data/database/database_helper.dart';
 import 'package:read_stats/data/models/book.dart';
+import 'package:read_stats/data/models/series_order.dart';
 
 class SeriesRepository {
   final DatabaseHelper _db;
@@ -60,7 +61,7 @@ class SeriesRepository {
       _db.deleteSeriesPlaceholders(ids);
 
   /// Placeholders from a backup or the demo, by series name — ids are local.
-  /// Rows: `series_name`, `position`, `title`.
+  /// Rows: `series_name`, `position`, `title`, and `timeline` if it has one.
   Future<int> restorePlaceholders(List<Map<String, dynamic>> rows) async {
     var count = 0;
     for (final r in rows) {
@@ -68,11 +69,57 @@ class SeriesRepository {
       final position = (r['position'] as num?)?.toDouble();
       if (name == null || name.isEmpty || position == null) continue;
       await _db.saveSeriesPlaceholder(
-          await idFor(name), position, _clean(r['title'] as String?));
+          await idFor(name), position, _clean(r['title'] as String?),
+          timeline: (r['timeline'] as num?)?.toDouble());
       count++;
     }
     return count;
   }
+
+  /// The order the reader follows [seriesId] in.
+  Future<SeriesOrder> readingOrder(int seriesId) async =>
+      SeriesOrder.fromId(await _db.getSeriesReadingOrder(seriesId));
+
+  Future<void> setReadingOrder(int seriesId, SeriesOrder order) =>
+      _db.setSeriesReadingOrder(seriesId, order.id);
+
+  /// Every series' order by id — missing ones are read in release order.
+  Future<Map<int, SeriesOrder>> readingOrders() async => {
+        for (final r in await _db.getSeriesReadingOrders())
+          r['id'] as int: SeriesOrder.fromId(r['reading_order'] as int?),
+      };
+
+  /// Series not read in release order, by name — for backups.
+  /// Rows: `series_name`, `reading_order`.
+  Future<List<Map<String, dynamic>>> readingOrderRows() async => [
+        for (final r in await _db.getSeriesReadingOrders())
+          {'series_name': r['name'], 'reading_order': r['reading_order']},
+      ];
+
+  /// Orders from a backup or the demo, by series name.
+  Future<void> restoreReadingOrders(List<Map<String, dynamic>> rows) async {
+    for (final r in rows) {
+      final name = (r['series_name'] as String?)?.trim();
+      if (name == null || name.isEmpty) continue;
+      await setReadingOrder(await idFor(name),
+          SeriesOrder.fromId((r['reading_order'] as num?)?.toInt()));
+    }
+  }
+
+  /// Places in the story's timeline, by book and placeholder id.
+  Future<void> setTimeline({
+    Map<int, double?> books = const {},
+    Map<int, double?> placeholders = const {},
+  }) =>
+      _db.setSeriesTimeline(books: books, placeholders: placeholders);
+
+  /// New numbers and timeline places at once — see
+  /// [DatabaseHelper.renumberSeries].
+  Future<void> renumber({
+    required Map<int, ({double position, double timeline})> books,
+    required Map<int, ({double position, double timeline})> placeholders,
+  }) =>
+      _db.renumberSeries(books: books, placeholders: placeholders);
 
   static String? _clean(String? title) {
     final t = title?.trim();

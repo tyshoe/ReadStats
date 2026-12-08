@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:read_stats/data/models/series_order.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/data/repositories/book_repository.dart';
 import 'package:read_stats/data/repositories/series_repository.dart';
@@ -24,10 +25,10 @@ import 'package:read_stats/ui/pages/library/widgets/selection_actions.dart';
 import 'package:read_stats/ui/pages/library/widgets/shelf_chips.dart';
 import 'package:read_stats/ui/pages/library/widgets/up_next_section.dart';
 import 'package:read_stats/ui/pages/planner/planner_page.dart';
+import 'package:read_stats/ui/pages/series/series_list_page.dart';
 import 'package:read_stats/ui/pages/series/series_page.dart';
 import 'package:read_stats/ui/pages/series/widgets/bulk_series_sheet.dart';
 import 'package:read_stats/ui/pages/series/widgets/next_in_series_sheet.dart';
-import 'package:read_stats/ui/pages/series/widgets/series_detect_sheet.dart';
 import 'package:read_stats/ui/pages/series/widgets/series_row.dart';
 import 'package:read_stats/ui/pages/sessions/session_form_page.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
@@ -91,10 +92,25 @@ class _LibraryPageState extends State<LibraryPage> {
   /// Placeholders by series, for the series rows' strips and counts.
   Map<int, List<Map<String, dynamic>>> _placeholders = const {};
 
+  /// Series not read in release order, and the order they are.
+  Map<int, SeriesOrder> _seriesOrders = const {};
+
+  /// Placeholders and reading orders, which both announce their changes as
+  /// book changes.
   Future<void> _loadPlaceholders() async {
-    final map = await SeriesRepository().allPlaceholders();
-    if (mounted) setState(() => _placeholders = map);
+    final repo = SeriesRepository();
+    final map = await repo.allPlaceholders();
+    final orders = await repo.readingOrders();
+    if (mounted) {
+      setState(() {
+        _placeholders = map;
+        _seriesOrders = orders;
+      });
+    }
   }
+
+  SeriesOrder _orderOf(int seriesId) =>
+      _seriesOrders[seriesId] ?? SeriesOrder.release;
   double _filterDividerOpacity = 0;
 
   // Fade a hairline in under the pinned filter band once the book list scrolls
@@ -251,8 +267,8 @@ class _LibraryPageState extends State<LibraryPage> {
       if (group == null || group.length < minSize) {
         items.add(b);
       } else if (placed.add(id!)) {
-        group.sort((a, c) => ((a['series_position'] as num?) ?? 1e9)
-            .compareTo((c['series_position'] as num?) ?? 1e9));
+        group.sort(
+            (a, c) => SeriesProgress.compareBooks(a, c, _orderOf(id)));
         items.add(_SeriesGroup(id, group));
       }
     }
@@ -379,6 +395,20 @@ class _LibraryPageState extends State<LibraryPage> {
       _filteredBooks = LibraryFilter.sort(
           matches, _selectedSortOption, _isAscending, _pinnedBookIds);
     });
+  }
+
+  /// Every series in one list — the way in to series, beside the Library's
+  /// own grouping of them.
+  void _openSeriesList() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SeriesListPage(
+          settingsViewModel: widget.settingsViewModel,
+          onOpenBook: _openBookPage,
+        ),
+      ),
+    );
   }
 
   void _navigateToPlannerPage() {
@@ -786,21 +816,6 @@ class _LibraryPageState extends State<LibraryPage> {
     return '$scope · $count $noun';
   }
 
-  /// Offers to link books whose titles name a series, after review. The
-  /// library reloads itself when the links are written.
-  Future<void> _findSeriesInTitles() async {
-    if (booksWithSeriesInTitle(widget.books).isEmpty) {
-      AppSnackbar.show('No series found in your book titles');
-      return;
-    }
-    final linked = await showSeriesDetectSheet(
-      context: context,
-      books: widget.books,
-    );
-    if (linked == null || linked == 0 || !mounted) return;
-    AppSnackbar.show('Linked $linked ${linked == 1 ? 'book' : 'books'} to series');
-  }
-
   Future<void> _shareLibraryAsText() async {
     if (_filteredBooks.isEmpty) {
       AppSnackbar.show('No books to share');
@@ -884,6 +899,12 @@ class _LibraryPageState extends State<LibraryPage> {
         actions: _selectionMode
             ? null
             : [
+          if (!_isSearching)
+            IconButton(
+              icon: const Icon(Icons.collections_bookmark),
+              tooltip: 'Series',
+              onPressed: _openSeriesList,
+            ),
           IconButton(
             icon: Icon(_isSearching ? Icons.close : Icons.search),
             onPressed: _toggleSearch,
@@ -902,7 +923,6 @@ class _LibraryPageState extends State<LibraryPage> {
             onSelected: (action) => switch (action) {
               LibraryMenuAction.random => _showRandomBook(),
               LibraryMenuAction.shareText => _shareLibraryAsText(),
-              LibraryMenuAction.findSeries => _findSeriesInTitles(),
               LibraryMenuAction.viewRows => _toggleView('rows'),
               LibraryMenuAction.viewGrid => _toggleView('grid'),
             },
@@ -1000,7 +1020,8 @@ class _LibraryPageState extends State<LibraryPage> {
                           SeriesProgress seriesProgress(int id) =>
                               SeriesProgress.from(
                                   id, allBySeries[id] ?? const [],
-                                  placeholders: _placeholders[id] ?? const []);
+                                  placeholders: _placeholders[id] ?? const [],
+                                  order: _orderOf(id));
                           return Scrollbar(
                           child: _libraryBookView == "grid"
                               ? CustomScrollView(

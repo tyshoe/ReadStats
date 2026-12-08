@@ -14,6 +14,7 @@ import 'package:read_stats/data/services/library_snapshot_service.dart';
 import 'package:read_stats/data/services/live_activity_service.dart';
 import 'package:read_stats/data/services/milestone_service.dart';
 import 'package:read_stats/data/services/notification_service.dart';
+import 'package:read_stats/data/services/published_year_service.dart';
 import 'package:read_stats/data/services/reading_timer_service.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
 import 'package:read_stats/domain/reading_stats.dart';
@@ -484,6 +485,11 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
     _booksLoaded = true;
     AnalyticsService.instance.setLibrary(_books);
     LibrarySnapshotService.instance.updateBooks(_books);
+    // Years for series books that have none — imports, older books, ones
+    // typed in — so release order has something to go on. Quietly, once a
+    // run per book; the books reload when any arrive.
+    PublishedYearService.instance
+        .fillMissing(_books.where((b) => b['series_id'] != null));
     // Goals have no change stream of their own, but restores and demo loads
     // reload the books too; the goal sheet and Goals tab report the rest.
     widget.goalRepository.getGoals().then(

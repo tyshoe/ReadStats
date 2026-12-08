@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:read_stats/data/database/database_helper.dart';
+import 'package:read_stats/data/models/series_order.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/data/repositories/book_repository.dart';
 import 'package:read_stats/data/repositories/planner_repository.dart';
@@ -10,6 +11,8 @@ import 'package:read_stats/data/utils/series_title.dart';
 import 'package:read_stats/domain/series_progress.dart';
 import 'package:read_stats/ui/pages/series/widgets/inline_edit_fields.dart';
 import 'package:read_stats/ui/pages/series/widgets/next_in_series_sheet.dart';
+import 'package:read_stats/ui/pages/series/widgets/series_add_panel.dart';
+import 'package:read_stats/ui/pages/series/widgets/series_order_controls.dart';
 import 'package:read_stats/ui/pages/series/widgets/series_overview.dart';
 import 'package:read_stats/ui/pages/series/widgets/series_strip.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
@@ -77,6 +80,12 @@ class _SeriesPageState extends State<SeriesPage> {
   bool _nextInPlanner = false;
   bool _editing = false;
 
+  /// The order this series is read in, kept for it.
+  SeriesOrder _order = SeriesOrder.release;
+
+  /// A sort of the list for a look only, or null for [_order].
+  SeriesListSort? _listSort;
+
   /// Edit mode's list: every numbered book and placeholder, in order, as the
   /// drag shows it.
   List<_EditItem> _editOrder = const [];
@@ -92,10 +101,14 @@ class _SeriesPageState extends State<SeriesPage> {
     super.initState();
     AnalyticsService.instance.screen('series');
     _load();
+    // Changes made elsewhere — years arriving from the background lookup,
+    // say — show without leaving the page.
+    DatabaseHelper.booksChanged.addListener(_load);
   }
 
   @override
   void dispose() {
+    DatabaseHelper.booksChanged.removeListener(_load);
     _addNumber.dispose();
     _addTitle.dispose();
     super.dispose();
@@ -131,17 +144,79 @@ class _SeriesPageState extends State<SeriesPage> {
       placeholders = await _repo.placeholdersIn(widget.seriesId);
     }
 
+    final order = await _repo.readingOrder(widget.seriesId);
     final progress = SeriesProgress.from(widget.seriesId, books,
-        placeholders: placeholders);
+        placeholders: placeholders, order: order);
     final next = progress.nextUp?.book;
     final inPlanner = next != null &&
         await _planner.isInPlanner(next['id'] as int);
     if (!mounted) return;
     setState(() {
       _progress = progress;
+      _order = order;
       _nextInPlanner = inPlanner;
       _editOrder = _editItems(progress);
     });
+  }
+
+  Future<void> _setOrder(SeriesOrder order) async {
+    AnalyticsService.instance.seriesSorted(order.name);
+    setState(() {
+      _listSort = null;
+      _order = order;
+    });
+    if (order != _progress!.order) {
+      await _repo.setReadingOrder(widget.seriesId, order);
+      await _load();
+    }
+  }
+
+  void _setListSort(SeriesListSort sort) {
+    AnalyticsService.instance.seriesSorted(sort.name);
+    setState(() => _listSort = sort);
+  }
+
+  /// The books the list shows under a [SeriesListSort]: only those the reader
+  /// has, best or newest first, the ones without a rating or year last.
+  List<Map<String, dynamic>> _listSorted(SeriesProgress p) {
+    num? key(Map<String, dynamic> b) => switch (_listSort!) {
+          SeriesListSort.rating => b['rating'] as num?,
+          SeriesListSort.newest => b['first_published'] as num?,
+        };
+    return [...p.books]..sort((a, b) {
+        final ka = key(a), kb = key(b);
+        if (ka == null || kb == null) {
+          return ka == null ? (kb == null ? 0 : 1) : -1;
+        }
+        return kb.compareTo(ka);
+      });
+  }
+
+  Future<void> _fixReleaseOrder(SeriesRenumber fix) async {
+    AnalyticsService.instance.seriesRenumbered('fixed');
+    await _repo.renumber(books: fix.books, placeholders: fix.placeholders);
+    // Read on in the order the list was already in, so nothing moves — only
+    // the numbers change.
+    await _repo.setReadingOrder(widget.seriesId, SeriesOrder.timeline);
+    AppSnackbar.show('Numbered by release date. Release order is in the '
+        'sort menu.');
+    _load();
+  }
+
+  /// The numbers stand as the timeline, which ends the offer to fix them.
+  Future<void> _keepNumbers(SeriesProgress p) async {
+    AnalyticsService.instance.seriesRenumbered('kept');
+    await _repo.setTimeline(
+      books: {
+        for (final s in p.slots)
+          for (final b in s.books) b['id'] as int: s.position,
+      },
+      placeholders: {
+        for (final s in p.slots)
+          if (s.isPlanned) s.placeholder!['id'] as int: s.position,
+      },
+    );
+    _load();
   }
 
   static List<_EditItem> _editItems(SeriesProgress p) => [
@@ -154,12 +229,33 @@ class _SeriesPageState extends State<SeriesPage> {
 
   /// A drag: the numbers stay where they are and the books move between
   /// them, so gaps and in-between numbers (#1.5) survive a reorder.
+  ///
+  /// In timeline order the numbers stay with their books instead, and the
+  /// drag sets each one's place in the story.
   Future<void> _onReorder(int oldIndex, int newIndex) async {
     if (newIndex > oldIndex) newIndex--;
     if (newIndex == oldIndex) return;
     final numbers = [for (final i in _editOrder) i.position];
     final items = [..._editOrder];
     items.insert(newIndex, items.removeAt(oldIndex));
+
+    if (_order == SeriesOrder.timeline) {
+      setState(() => _editOrder = items);
+      await _repo.setTimeline(
+        books: {
+          for (final (i, item) in items.indexed)
+            if (item.book != null) item.book!['id'] as int: i + 1.0,
+        },
+        placeholders: {
+          for (final (i, item) in items.indexed)
+            if (item.placeholder != null)
+              item.placeholder!['id'] as int: i + 1.0,
+        },
+      );
+      _load();
+      return;
+    }
+
     final placed = [
       for (var i = 0; i < items.length; i++) items[i].at(numbers[i]),
     ];
@@ -297,6 +393,8 @@ class _SeriesPageState extends State<SeriesPage> {
         if (named) 'title': parsed.title,
         'series_id': widget.seriesId,
         'series_position': n,
+        // Any place it had was in another series' story.
+        'series_timeline': null,
       },
     ]);
     AppSnackbar.show('${named ? parsed.title : picked['title']} added as '
@@ -362,6 +460,9 @@ class _SeriesPageState extends State<SeriesPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final p = _progress;
+    final fix = _editing ? null : p?.releaseFix;
+    final listSorted =
+        p == null || _editing || _listSort == null ? null : _listSorted(p);
 
     return Scaffold(
       appBar: AppBar(
@@ -381,6 +482,7 @@ class _SeriesPageState extends State<SeriesPage> {
                     onPressed: () => setState(() {
                       _editing = true;
                       _adding = false;
+                      _listSort = null;
                       _editOrder = _editItems(p);
                     }),
                   ),
@@ -429,6 +531,13 @@ class _SeriesPageState extends State<SeriesPage> {
                       const SizedBox(height: 12),
                       SeriesStatsRow(progress: p),
                     ],
+                    if (fix != null) ...[
+                      const SizedBox(height: 16),
+                      SeriesReleaseFixCard(
+                        onFix: () => _fixReleaseOrder(fix),
+                        onKeep: () => _keepNumbers(p),
+                      ),
+                    ],
                     const SizedBox(height: 28),
                     _booksHeading(theme),
                     const SizedBox(height: 4),
@@ -452,6 +561,12 @@ class _SeriesPageState extends State<SeriesPage> {
                                 item.placeholder!, dragIndex: i);
                       },
                     ))
+                  else if (listSorted != null)
+                    _padded(SliverList.list(children: [
+                      for (final b in listSorted)
+                        _bookRow(theme, b,
+                            (b['series_position'] as num?)?.toDouble()),
+                    ]))
                   else
                     _padded(SliverList.list(children: [
                       for (final s in p.slots)
@@ -466,12 +581,23 @@ class _SeriesPageState extends State<SeriesPage> {
                   _padded(
                     SliverList.list(children: [
                       // Unnumbered books sit outside the drag: give one a
-                      // number and it joins the order.
-                      for (final b in p.unnumbered) _bookRow(theme, b, null),
+                      // number and it joins the order. A list sort has them
+                      // already.
+                      if (listSorted == null)
+                        for (final b in p.unnumbered) _bookRow(theme, b, null),
                       const SizedBox(height: 8),
                       KeyedSubtree(
                         key: _addKey,
-                        child: _adding ? _addPanel(theme) : _addRow(theme),
+                        child: _adding
+                            ? SeriesAddPanel(
+                                numberController: _addNumber,
+                                titleController: _addTitle,
+                                onClose: _closeAdd,
+                                onSearch: _addBySearch,
+                                onLibrary: _addFromLibrary,
+                                onPlaceholder: _addPlaceholder,
+                              )
+                            : _addRow(theme),
                       ),
                     ]),
                     bottom: 32 + MediaQuery.paddingOf(context).bottom,
@@ -509,17 +635,36 @@ class _SeriesPageState extends State<SeriesPage> {
   }
 
   Widget _booksHeading(ThemeData theme) {
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Books', style: theme.textTheme.titleMedium),
-        const Spacer(),
+        Row(
+          children: [
+            Text('Books', style: theme.textTheme.titleMedium),
+            const Spacer(),
+            SeriesSortButton(
+              order: _order,
+              listSort: _listSort,
+              editing: _editing,
+              onOrder: _setOrder,
+              onListSort: _setListSort,
+            ),
+          ],
+        ),
         if (_editing)
-          Text('Drag to reorder, or tap a number',
+          Text(
+              _order == SeriesOrder.timeline
+                  ? 'Drag to where each falls in the story'
+                  : 'Drag to reorder, or tap a number',
               style: theme.textTheme.bodySmall
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
       ],
     );
   }
+
+  /// Numbers are typed in release order only. In timeline order a number
+  /// stays with its book while the drag moves it.
+  bool get _numbersEditable => _editing && _order == SeriesOrder.release;
 
   /// "1" in a fixed column, so titles line up whatever the number.
   Widget _number(ThemeData theme, double? position, {bool faded = false}) {
@@ -572,11 +717,15 @@ class _SeriesPageState extends State<SeriesPage> {
               _editNumber(
                 theme,
                 dragIndex,
-                InlineNumberField(
-                  value: position,
-                  allowEmpty: true,
-                  onCommit: (n) => _renumberBook(book, n),
-                ),
+                // An unnumbered book can be given one in either order, to
+                // join the list.
+                _numbersEditable || position == null
+                    ? InlineNumberField(
+                        value: position,
+                        allowEmpty: true,
+                        onCommit: (n) => _renumberBook(book, n),
+                      )
+                    : _number(theme, position),
               )
             else
               _number(theme, position),
@@ -622,6 +771,14 @@ class _SeriesPageState extends State<SeriesPage> {
                         const SizedBox(width: 2),
                         Text(rating.toStringAsFixed(rating % 1 == 0 ? 0 : 1),
                             style: theme.textTheme.bodySmall),
+                      ],
+                      // When it came out, which is what release order and
+                      // "Newest first" go by.
+                      if (book['first_published'] case final int year) ...[
+                        const SizedBox(width: 10),
+                        Text('$year',
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(color: cs.onSurfaceVariant)),
                       ],
                     ],
                   ),
@@ -675,10 +832,12 @@ class _SeriesPageState extends State<SeriesPage> {
               _editNumber(
                 theme,
                 dragIndex,
-                InlineNumberField(
-                  value: position,
-                  onCommit: (n) => _editPlaceholder(ph, n, null),
-                ),
+                _numbersEditable
+                    ? InlineNumberField(
+                        value: position,
+                        onCommit: (n) => _editPlaceholder(ph, n, null),
+                      )
+                    : _number(theme, position),
               )
             else
               _number(theme, position),
@@ -785,104 +944,6 @@ class _SeriesPageState extends State<SeriesPage> {
                     fontWeight: FontWeight.w600)),
           ],
         ),
-      ),
-    );
-  }
-
-  /// Number and title, then the three ways in: search online, link a book
-  /// already owned, or hold the number with a placeholder.
-  Widget _addPanel(ThemeData theme) {
-    final cs = theme.colorScheme;
-    InputDecoration field(String label, {String? prefix}) => InputDecoration(
-          labelText: label,
-          prefixText: prefix,
-          isDense: true,
-          filled: true,
-          fillColor: cs.surfaceContainerHighest,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide.none,
-          ),
-        );
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Text('Add a book', style: theme.textTheme.titleSmall),
-              const Spacer(),
-              IconButton(
-                tooltip: 'Cancel',
-                icon: const Icon(Icons.close),
-                onPressed: _closeAdd,
-              ),
-            ],
-          ),
-          Row(
-            children: [
-              SizedBox(
-                width: 76,
-                child: TextField(
-                  controller: _addNumber,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                  ],
-                  decoration: field('No.', prefix: '#'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextField(
-                  controller: _addTitle,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: field('Title (optional)'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _addBySearch,
-                  icon: const Icon(Icons.search, size: 18),
-                  label: const Text('Search'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _addFromLibrary,
-                  icon: const Icon(Icons.library_books, size: 18),
-                  label: const Text('Library'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          FilledButton.icon(
-            onPressed: _addPlaceholder,
-            icon: const Icon(Icons.schedule, size: 18),
-            label: const Text('Save as placeholder'),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'For a book that isn\'t out yet, or you don\'t have.',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: cs.onSurfaceVariant),
-          ),
-        ],
       ),
     );
   }

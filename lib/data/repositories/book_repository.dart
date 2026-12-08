@@ -37,6 +37,10 @@ class BookRepository {
     return await _databaseHelper.updateBook(book.toMap());
   }
 
+  /// The year each book first came out, by book id, in one write.
+  Future<void> setFirstPublished(Map<int, int> yearsById) =>
+      _databaseHelper.updateFirstPublished(yearsById);
+
   Future<int> deleteBook(int id) async {
     await CoverService.delete(id);
     return await _databaseHelper.deleteBook(id);
