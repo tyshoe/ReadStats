@@ -131,6 +131,16 @@ class AnalyticsService {
   void bookFinished({int? bookTypeId}) =>
       _log('book_finished', {'format': _format(bookTypeId)});
 
+  /// A rating given or changed from the rating sheet or review page.
+  /// [source]: `finished` (right after finishing) or `book` (its page).
+  void bookRated({required String source}) =>
+      _log('book_rated', {'source': source});
+
+  /// A review saved — whether there is one, never what it says.
+  /// [source]: as for [bookRated].
+  void reviewWritten({required String source}) =>
+      _log('review_written', {'source': source});
+
   /// [method]: `timer` or `manual`.
   void sessionLogged({required String method, int? bookTypeId}) => _log(
         'session_logged',

@@ -7,8 +7,8 @@ import 'package:read_stats/data/repositories/series_repository.dart';
 import 'package:read_stats/data/services/cover_service.dart';
 import 'package:read_stats/data/utils/series_title.dart';
 import 'package:read_stats/domain/series_progress.dart';
+import 'package:read_stats/ui/pages/book/widgets/rate_book_sheet.dart';
 import 'package:read_stats/ui/pages/book_search/book_search_sheet.dart';
-import 'package:read_stats/ui/pages/sessions/widgets/rate_book_dialog.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
@@ -22,11 +22,12 @@ Future<void> afterFinishingBook({
   required BookRepository bookRepository,
   required SettingsViewModel settingsViewModel,
 }) async {
-  await showRatingDialogForBook(
+  await showRateBookSheet(
     context: context,
     book: book,
     bookRepository: bookRepository,
     settingsViewModel: settingsViewModel,
+    justFinished: true,
   );
   if (!context.mounted) return;
   await showNextInSeries(

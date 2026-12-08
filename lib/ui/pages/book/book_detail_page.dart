@@ -20,6 +20,7 @@ import 'package:read_stats/data/services/cover_service.dart';
 import 'package:read_stats/data/services/reading_timer_service.dart';
 import 'package:read_stats/domain/series_progress.dart';
 import 'package:read_stats/ui/pages/book/book_form_page.dart';
+import 'package:read_stats/ui/pages/book/book_review_page.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_details_section.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_reading_card.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_review_section.dart';
@@ -29,12 +30,12 @@ import 'package:read_stats/ui/pages/book/widgets/book_sessions_section.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_share_sheet.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_tags_row.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
+import 'package:read_stats/ui/pages/book/widgets/rate_book_sheet.dart';
 import 'package:read_stats/ui/pages/library/widgets/bulk_tag_sheet.dart';
 import 'package:read_stats/ui/pages/series/series_page.dart';
 import 'package:read_stats/ui/pages/series/widgets/next_in_series_sheet.dart';
 import 'package:read_stats/ui/pages/sessions/fullscreen_timer_page.dart';
 import 'package:read_stats/ui/pages/sessions/session_form_page.dart';
-import 'package:read_stats/ui/pages/sessions/widgets/rate_book_dialog.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
@@ -240,17 +241,19 @@ class _BookDetailPageState extends State<BookDetailPage> {
     setState(() => _pinned = !_pinned);
   }
 
-  Future<void> _rate() => showRatingDialogForBook(
+  // Both write through the repository, whose change reloads this page.
+  Future<void> _rate() => showRateBookSheet(
     context: context,
     book: _book,
     bookRepository: widget.bookRepository,
     settingsViewModel: widget.settingsViewModel,
-    onSaved: (rating, review) {
-      setState(
-        () => _book = {..._book, 'rating': rating, 'user_review': review},
-      );
-      widget.refreshCallback();
-    },
+  );
+
+  Future<void> _writeReview() => openBookReviewPage(
+    context: context,
+    book: _book,
+    bookRepository: widget.bookRepository,
+    settingsViewModel: widget.settingsViewModel,
   );
 
   Future<void> _editTags() async {
@@ -360,7 +363,8 @@ class _BookDetailPageState extends State<BookDetailPage> {
     }
   }
 
-  /// Puts the book on [shelfId]; finishing it offers the next in its series.
+  /// Puts the book on [shelfId]; finishing it asks for a rating, then offers
+  /// the next in its series, as finishing anywhere else does.
   Future<void> _moveToShelf(int shelfId) async {
     if (shelfId == _shelfId) return;
     await widget.bookRepository.updateBookShelf(_id, shelfId);
@@ -371,9 +375,9 @@ class _BookDetailPageState extends State<BookDetailPage> {
     setState(() => _book = {..._book, 'shelf_id': shelfId});
     widget.refreshCallback();
     if (shelfId == Shelf.finished && mounted) {
-      await showNextInSeries(
+      await afterFinishingBook(
         context: context,
-        finishedBookId: _id,
+        book: _book,
         bookRepository: widget.bookRepository,
         settingsViewModel: widget.settingsViewModel,
       );
@@ -1012,7 +1016,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
         ? BookReviewSection(
             key: const ValueKey('review'),
             review: review,
-            onEdit: _rate,
+            onEdit: _writeReview,
           )
         : null;
 

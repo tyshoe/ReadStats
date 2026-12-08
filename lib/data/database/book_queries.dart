@@ -254,14 +254,24 @@ extension BookQueries on DatabaseHelper {
     DatabaseHelper.booksChanged.notify();
   }
 
-  /// Writes the rating and review the user just entered. [review] is written
-  /// even when null — that's how a review gets cleared, and the dialog sends
-  /// null for an empty box.
-  Future<void> updateBookRating(int bookId, double rating, {String? review}) async {
+  /// The reader's rating: null when not rated, which is not the same as 0.
+  Future<void> updateBookRating(int bookId, double? rating) async {
     final db = await database;
     await db.update(
       'books',
-      {'rating': rating, 'user_review': review},
+      {'rating': rating},
+      where: 'id = ?',
+      whereArgs: [bookId],
+    );
+    DatabaseHelper.booksChanged.notify();
+  }
+
+  /// The reader's review; null clears it.
+  Future<void> updateBookReview(int bookId, String? review) async {
+    final db = await database;
+    await db.update(
+      'books',
+      {'user_review': review},
       where: 'id = ?',
       whereArgs: [bookId],
     );

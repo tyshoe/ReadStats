@@ -82,8 +82,15 @@ class BookRepository {
     return await _databaseHelper.getBookYears();
   }
 
-  Future<void> updateBookRating(int bookId, double rating, {String? review}) async {
-    await _databaseHelper.updateBookRating(bookId, rating, review: review);
+  /// Null is "not rated", which is not the same as 0 stars.
+  Future<void> setRating(int bookId, double? rating) =>
+      _databaseHelper.updateBookRating(bookId, rating);
+
+  /// A blank review is stored as none.
+  Future<void> setReview(int bookId, String? review) {
+    final text = review?.trim();
+    return _databaseHelper.updateBookReview(
+        bookId, text == null || text.isEmpty ? null : text);
   }
 
   /// Writes just the reading dates named in [dates] (`date_started` and/or

@@ -428,7 +428,7 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
   }
 
   /// Show queued celebrations, but only once the reader is back at the tab
-  /// shell. A finishing session leaves the rating dialog open above it, and a
+  /// shell. A finishing session leaves the rating sheet open above it, and a
   /// full-screen celebration dropped on top would bury a form mid-save.
   void _flushMilestones() {
     if (_pendingCelebrations.isEmpty) return;
