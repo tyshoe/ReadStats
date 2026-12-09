@@ -30,11 +30,15 @@ import 'package:read_stats/data/services/top_books_store.dart';
 ///   audiobooks from under 3 hours (Dr Jekyll) to 28 (The Three
 ///   Musketeers) — and on Want to Read, a paperback with no page count and
 ///   an audiobook with no listening time (Moby-Dick, Sense and Sensibility)
-///   for "No page count" and "No listening time".
+///   for "No page count" and "No listening time". Print and audiobooks
+///   both carry session time, so Wrapped's Most time slide ranks the two
+///   formats together, next to Big books' page counts.
 /// * ~26 months of sessions on two tracks — print in the evenings and at
 ///   weekends, audio on weekday mornings — with notes on some, and two breaks
 ///   so the longest streak isn't simply "all of it". The times of day give
-///   Wrapped's "When you read" slide its evenings and its day of the week.
+///   Wrapped's "When you read" slide its evenings and its day of the week,
+///   and evening sittings run past 11pm, so Discoveries has a latest night;
+///   the old public-domain titles give it an oldest read.
 ///   The tracks overlap with the current reads, so last month's recap
 ///   calendar has days stacked two to four covers deep, and finishes on it
 ///   both rated and unrated (a star and a tick).
@@ -119,6 +123,9 @@ import 'package:read_stats/data/services/top_books_store.dart';
 ///   then rating) and seven of all time, so Profile's Top books card has a
 ///   featured #1 on both chips, and the ranking page has years to switch
 ///   between and, with the default five on the card, two faded past it.
+///   Both years' lists fill Wrapped's Top books slide (#1 and four more)
+///   and the covers on its summary poster; clearing a year's list there
+///   shows its highest rated instead, with a nudge to rank them.
 class DemoData {
   DemoData._();
 

@@ -374,7 +374,7 @@ class _ScheduleEditor extends StatelessWidget {
                   )
                 : type.usesYearlySchedule
                     ? Text(
-                        'Arrives on December 1st, when your Wrapped opens',
+                        'Arrives on December 1st, when your yearly recap opens',
                         style: TextStyle(color: colors.onSurfaceVariant),
                       )
                     : null,

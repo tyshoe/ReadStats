@@ -11,8 +11,9 @@ enum WrappedSlide {
   rhythm,
   timing,
   bigBooks,
-  bookOfYear,
+  mostTime,
   byRating,
+  bookOfYear,
   people,
   formats,
   personality,
@@ -41,7 +42,8 @@ enum WrappedSlide {
         WrappedSlide.rhythm => 'Rhythm',
         WrappedSlide.timing => 'When you read',
         WrappedSlide.bigBooks => 'Big books',
-        WrappedSlide.bookOfYear => 'Top book',
+        WrappedSlide.mostTime => 'Most time',
+        WrappedSlide.bookOfYear => 'Top books',
         WrappedSlide.byRating => 'By rating',
         WrappedSlide.people => 'Authors',
         WrappedSlide.formats => 'Formats',
@@ -62,11 +64,27 @@ class WrappedFact {
   /// What it refers to: "Saturday, March 14".
   final String detail;
 
+  /// The number behind [value], for counting up to it; with [format], which
+  /// turns any count along the way into [value]'s form. Null for a figure
+  /// that isn't a count, like a time of day.
+  final int? amount;
+  final String Function(int)? format;
+
   const WrappedFact({
     required this.value,
     required this.label,
     required this.detail,
+    this.amount,
+    this.format,
   });
+
+  /// A fact whose figure is [amount] as [format] prints it.
+  WrappedFact.counted({
+    required int this.amount,
+    required String Function(int) this.format,
+    required this.label,
+    required this.detail,
+  }) : value = format(amount);
 }
 
 /// How this year compares with the one before, for the numbers slide.
@@ -105,19 +123,21 @@ class WrappedStory {
     final facts = _discoveries(w, skipWeekday: hasTiming);
     final slides = <WrappedSlide>[
       WrappedSlide.intro,
-      if (_numbersRows(w) >= 2) WrappedSlide.numbers,
+      if (w.sessions > 0 && (w.minutes > 0 || w.displayPages > 0))
+        WrappedSlide.numbers,
       // A year needs a few months in it before it has a shape to show.
       if (w.peakMonth != null && w.activeMonths >= 3) WrappedSlide.shape,
       if (w.activeDays >= 5) WrappedSlide.rhythm,
       if (hasTiming) WrappedSlide.timing,
-      if (w.shortestBook != null ||
-          (w.mostTimeBook != null && w.booksRead.length >= 2))
-        WrappedSlide.bigBooks,
-      if (w.finished.isNotEmpty) WrappedSlide.bookOfYear,
-      // The rest of the year after its best: worth a slide once there are a
-      // few ratings across more than one star.
+      // Print and ebooks by pages, then every book by the time spent with
+      // it, whatever the format — a slide each, given two to compare.
+      if (w.booksByLength.length >= 2) WrappedSlide.bigBooks,
+      if (w.booksByTime.length >= 2) WrappedSlide.mostTime,
+      // Every book by its stars, then the one: the year's best lands last.
+      // Worth a slide once there are a few ratings across more than one star.
       if (w.ratedBooks.length >= 3 && w.ratingSections.length >= 2)
         WrappedSlide.byRating,
+      if (w.finished.isNotEmpty) WrappedSlide.bookOfYear,
       if (w.topAuthor != null || w.topNarrator != null) WrappedSlide.people,
       if (w.booksFinished >= 3 && w.formatCounts.length >= 2)
         WrappedSlide.formats,
@@ -183,14 +203,6 @@ class WrappedStory {
   static bool _isAmount(WrappedMeasure m) =>
       m == WrappedMeasure.minutes || m == WrappedMeasure.pages;
 
-  /// The figures the numbers slide has to show. Books finished aren't among
-  /// them: the intro has just led with that number.
-  static int _numbersRows(YearWrapped w) => [
-        w.minutes,
-        w.displayPages,
-        w.sessions,
-      ].where((v) => v > 0).length;
-
   /// Up to three facts, in order of how surprising they tend to be. Each one
   /// has its own bar to clear; one that doesn't is simply not offered.
   static List<WrappedFact> _discoveries(YearWrapped w,
@@ -198,61 +210,113 @@ class WrappedStory {
     final facts = <WrappedFact>[];
     final measure = w.primaryMeasure;
 
+    // In order of interest; the slide shows the first four that apply.
+    String clock(DateTime at) =>
+        DateFormat('h:mma').format(at).toLowerCase();
+    String? titleOf(WrappedMoment m) {
+      final t = m.book?.title;
+      return t == null || t.isEmpty ? null : t;
+    }
+
     final best = w.bestDay;
-    if (best != null && w.activeDays >= 5 && _isAmount(measure)) {
-      facts.add(WrappedFact(
-        value: w.formatMeasure(measure, best.value),
+    final showBest = best != null && w.activeDays >= 5 && _isAmount(measure);
+    if (showBest) {
+      facts.add(WrappedFact.counted(
+        amount: best.value,
+        format: (v) => w.formatMeasure(measure, v),
         label: 'Your biggest day',
         detail: DateFormat('EEEE, MMMM d').format(best.date),
       ));
     }
 
-    final longest = w.longestSession;
-    if (longest != null && w.timedSessions >= 3 && longest.value >= 30) {
-      final title = longest.book?.title;
-      facts.add(WrappedFact(
-        value: YearWrapped.formatMinutes(longest.value),
-        label: 'Your longest sitting',
-        detail: title == null || title.isEmpty
-            ? DateFormat('MMMM d').format(longest.date)
-            : 'with $title',
+    // A book old enough that its age is the point.
+    final oldest = w.oldestRead;
+    if (oldest != null && w.year - oldest.firstPublished! >= 30) {
+      facts.add(WrappedFact.counted(
+        amount: w.year - oldest.firstPublished!,
+        format: (v) => '$v years',
+        label: 'Your oldest read',
+        detail: '${oldest.title}, first out in ${oldest.firstPublished}',
       ));
     }
 
-    // Two or more, so it reads as a widening of taste rather than one book.
-    final fresh = w.newAuthors;
-    if (fresh != null && fresh >= 2) {
+    // Past eleven at night, or before half six in the morning — the hours
+    // that say something about a reader.
+    final night = w.latestNight;
+    final morning = w.earliestMorning;
+    if (night != null && night.value >= 23 * 60) {
+      final title = titleOf(night);
       facts.add(WrappedFact(
-        value: YearWrapped.formatNumber(fresh),
-        label: 'Authors new to you',
-        detail: 'You’d never finished one of their books before ${w.year}.',
+        value: clock(night.date),
+        label: 'Your latest night',
+        detail: [?title, DateFormat('MMMM d').format(night.date)].join(' · '),
+      ));
+    } else if (morning != null && morning.value < 6 * 60 + 30) {
+      final title = titleOf(morning);
+      facts.add(WrappedFact(
+        value: clock(morning.date),
+        label: 'Your earliest start',
+        detail: [?title, DateFormat('MMMM d').format(morning.date)].join(' · '),
       ));
     }
 
     final fastest = w.fastestFinish;
     if (fastest != null) {
       final days = fastest.daysToFinish!;
-      facts.add(WrappedFact(
-        value: days == 1 ? '1 day' : '$days days',
+      facts.add(WrappedFact.counted(
+        amount: days,
+        format: (v) => v == 1 ? '1 day' : '$v days',
         label: 'Your fastest finish',
         detail: fastest.title,
       ));
     }
 
-    final halves = w.ratingHalves;
-    if (halves != null) {
-      final diff = halves.$2 - halves.$1;
-      if (diff.abs() >= 0.5) {
-        facts.add(WrappedFact(
-          value: '${diff > 0 ? '+' : '−'}${diff.abs().toStringAsFixed(1)}★',
-          label: diff > 0
-              ? 'Your ratings rose after June'
-              : 'You got tougher after June',
-          detail: 'Average ${halves.$1.toStringAsFixed(1)}★ → '
-              '${halves.$2.toStringAsFixed(1)}★',
-        ));
-      }
+    // Usually the biggest day was the longest sitting's day, which would
+    // say the same thing twice; then the sitting is left out.
+    final longest = w.longestSession;
+    if (longest != null &&
+        w.timedSessions >= 3 &&
+        longest.value >= 30 &&
+        !(showBest &&
+            best.date.year == longest.date.year &&
+            best.date.month == longest.date.month &&
+            best.date.day == longest.date.day)) {
+      final title = titleOf(longest);
+      facts.add(WrappedFact.counted(
+        amount: longest.value,
+        format: YearWrapped.formatMinutes,
+        label: 'Your longest sitting',
+        detail: title == null
+            ? DateFormat('MMMM d').format(longest.date)
+            : 'with $title',
+      ));
     }
+
+    // A real gap, two weeks or more, told by how reading came back.
+    final gap = w.longestBreak;
+    if (gap != null && gap.days >= 14) {
+      facts.add(WrappedFact.counted(
+        amount: gap.days,
+        format: (v) => '$v days',
+        label: 'Your longest break',
+        detail: 'Back to it on ${DateFormat('MMMM d').format(gap.to)}',
+      ));
+    }
+
+    // Two or more, so it reads as a widening of taste rather than one book.
+    // Left to the authors slide when the year has one: it says it there.
+    final fresh = w.newAuthors;
+    final hasPeople = w.topAuthor != null || w.topNarrator != null;
+    if (fresh != null && fresh >= 2 && !hasPeople) {
+      facts.add(WrappedFact.counted(
+        amount: fresh,
+        format: YearWrapped.formatNumber,
+        label: 'Authors new to you',
+        detail: 'You’d never finished one of their books before ${w.year}.',
+      ));
+    }
+
+    // Ratings are told on the By rating slide.
 
     // A weekday that took a clear lion's share: a seventh of the week is 14%.
     if (!skipWeekday && w.sessions >= 10) {
@@ -262,8 +326,9 @@ class WrappedStory {
       if (peak != null && total > 0) {
         final share = (source[peak] ?? 0) / total;
         if (share >= 0.22) {
-          facts.add(WrappedFact(
-            value: '${(share * 100).round()}%',
+          facts.add(WrappedFact.counted(
+            amount: (share * 100).round(),
+            format: (v) => '$v%',
             label: '${kWeekdayFull[peak]}s were your day',
             detail: w.minutes > 0
                 ? 'of all your reading time'
@@ -280,8 +345,9 @@ class WrappedStory {
       final high = values[peak - 1];
       final low = values[quiet - 1];
       if (low > 0 && high / low >= 2) {
-        facts.add(WrappedFact(
-          value: '${(high / low).round()}×',
+        facts.add(WrappedFact.counted(
+          amount: (high / low).round(),
+          format: (v) => '$v×',
           label: '${w.monthName(peak)} out-read ${w.monthName(quiet)}',
           detail: '${w.formatMeasure(measure, high)} against '
               '${w.formatMeasure(measure, low)}',
@@ -289,18 +355,7 @@ class WrappedStory {
       }
     }
 
-    final lengths = w.booksByLength;
-    if (lengths.length >= 3) {
-      final avg =
-          (lengths.fold(0, (s, b) => s + b.pages) / lengths.length).round();
-      facts.add(WrappedFact(
-        value: YearWrapped.formatNumber(avg),
-        label: 'Pages in your average book',
-        detail: 'across ${lengths.length} books with a page count',
-      ));
-    }
-
-    return facts.take(3).toList(growable: false);
+    return facts.take(4).toList(growable: false);
   }
 }
 

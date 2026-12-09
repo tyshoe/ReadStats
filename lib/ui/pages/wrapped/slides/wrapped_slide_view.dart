@@ -4,6 +4,7 @@ import 'package:read_stats/domain/year_wrapped.dart';
 import 'package:read_stats/ui/pages/wrapped/slides/book_slides.dart';
 import 'package:read_stats/ui/pages/wrapped/slides/by_rating_slide.dart';
 import 'package:read_stats/ui/pages/wrapped/slides/self_slides.dart';
+import 'package:read_stats/ui/pages/wrapped/slides/timing_sky.dart';
 import 'package:read_stats/ui/pages/wrapped/slides/year_slides.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_style.dart';
 
@@ -31,8 +32,8 @@ class SlideEnv {
   final List<int> otherYears;
   final ValueChanged<int>? onOpenYear;
 
-  /// Opens the picker for naming the book of the year. Null in a share image.
-  final VoidCallback? onChooseBook;
+  /// Opens the year's Top books list to rank. Null in a share image.
+  final VoidCallback? onRankBooks;
 
   const SlideEnv({
     required this.story,
@@ -45,7 +46,7 @@ class SlideEnv {
     this.onJump,
     this.otherYears = const [],
     this.onOpenYear,
-    this.onChooseBook,
+    this.onRankBooks,
   });
 
   YearWrapped get w => story.wrapped;
@@ -71,7 +72,15 @@ class WrappedSlideView extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        WrappedBackdrop(palette: palette, ambient: env.ambient),
+        if (slide == WrappedSlide.timing)
+          TimingSky(
+            daypart: env.w.peakDaypart ?? 2,
+            top: env.insets.top,
+            entrance: env.entrance,
+            ambient: env.ambient,
+          )
+        else
+          WrappedBackdrop(palette: palette, ambient: env.ambient),
         Padding(
           padding: env.insets + const EdgeInsets.symmetric(horizontal: 28),
           child: Column(
@@ -100,7 +109,9 @@ class WrappedSlideView extends StatelessWidget {
         WrappedSlide.rhythm => RhythmSlide(env: env, palette: palette),
         WrappedSlide.timing => TimingSlide(env: env, palette: palette),
         WrappedSlide.bigBooks => BigBooksSlide(env: env, palette: palette),
-        WrappedSlide.bookOfYear => BookOfYearSlide(env: env, palette: palette),
+        WrappedSlide.mostTime =>
+          BigBooksSlide(env: env, palette: palette, byTime: true),
+        WrappedSlide.bookOfYear => TopBooksSlide(env: env, palette: palette),
         WrappedSlide.byRating => ByRatingSlide(env: env, palette: palette),
         WrappedSlide.people => PeopleSlide(env: env, palette: palette),
         WrappedSlide.formats => FormatsSlide(env: env, palette: palette),

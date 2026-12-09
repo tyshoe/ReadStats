@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:intl/intl.dart';
 import 'package:read_stats/data/models/book_type.dart';
 import 'package:read_stats/data/models/shelf.dart';
@@ -18,7 +20,7 @@ enum WrappedMeasure { minutes, pages, sessions, books }
 
 /// Why a book was named book of the year. Shown on the slide, so the choice is
 /// never a mystery and never pretends to more than the data says.
-enum BookOfYearReason { chosen, favorite, topRated, mostTime, onlyBook }
+enum BookOfYearReason { chosen, favorite, topRated, onlyBook }
 
 /// A book as Wrapped sees it: the row, plus what happened to it this year.
 class WrappedBook {
@@ -35,6 +37,9 @@ class WrappedBook {
 
   /// 0 when the page count is unknown.
   final int pages;
+
+  /// An audiobook's length in minutes; 0 when unknown or not an audiobook.
+  final int durationMinutes;
   final WrappedFormat format;
 
   /// Null for a book read this year but not finished in it.
@@ -46,6 +51,9 @@ class WrappedBook {
   final int pagesRead;
   final int sessionCount;
 
+  /// The year the work first came out, when known — not this edition's.
+  final int? firstPublished;
+
   const WrappedBook({
     required this.id,
     required this.title,
@@ -56,12 +64,14 @@ class WrappedBook {
     required this.coverPath,
     required this.coverShape,
     required this.pages,
+    this.durationMinutes = 0,
     required this.format,
     required this.finishedAt,
     required this.startedAt,
     required this.minutes,
     required this.pagesRead,
     required this.sessionCount,
+    this.firstPublished,
   });
 
   bool get hasCover => coverPath != null && coverPath!.isNotEmpty;
@@ -129,6 +139,10 @@ class YearWrapped {
 
   /// Every day with a session, at midnight local time.
   final Set<DateTime> readingDays;
+
+  /// How much was read each day with a session, in [primaryMeasure]'s unit
+  /// as [bestDay] counts it — for shading the year's days by amount.
+  final Map<DateTime, int> dayAmounts;
   final int longestStreak;
   final DateTime? longestStreakStart;
 
@@ -139,6 +153,15 @@ class YearWrapped {
   final int weeksSpanned;
 
   final WrappedMoment? longestSession;
+
+  /// The session that began latest into the night (10pm–5am), [value] in
+  /// minutes past the evening's midnight-less clock: 22:30 is 1350, 1:10am
+  /// is 1510. Null without one, or without real clock times.
+  final WrappedMoment? latestNight;
+
+  /// The session that began earliest in the morning (5am–8am), [value] in
+  /// minutes past midnight. Null without one.
+  final WrappedMoment? earliestMorning;
 
   /// The day with the most of [primaryMeasure] in it.
   final WrappedMoment? bestDay;
@@ -171,6 +194,10 @@ class YearWrapped {
   /// to another year — so the automatic pick takes over again.
   final int? chosenBookId;
 
+  /// The year's ranked top books (Profile → Top books), best first, kept to
+  /// the books finished in it. Empty when the reader hasn't ranked the year.
+  final List<WrappedBook> topRanked;
+
   const YearWrapped({
     required this.year,
     required this.isInProgress,
@@ -185,11 +212,14 @@ class YearWrapped {
     required this.booksByMonth,
     required this.activeDays,
     required this.readingDays,
+    this.dayAmounts = const {},
     required this.longestStreak,
     required this.longestStreakStart,
     required this.activeWeeks,
     required this.weeksSpanned,
     required this.longestSession,
+    this.latestNight,
+    this.earliestMorning,
     required this.bestDay,
     required this.weekdayMinutes,
     required this.weekdaySessions,
@@ -201,6 +231,7 @@ class YearWrapped {
     required this.speedMinutes,
     required this.newAuthors,
     this.chosenBookId,
+    this.topRanked = const [],
   });
 
   // ── availability ───────────────────────────────────────────────────────────
@@ -320,6 +351,22 @@ class YearWrapped {
     return quiet == peak ? null : quiet;
   }
 
+  /// The part of the day that held the most reading, as an index into
+  /// kDaypartLabels: weighted by minutes where sessions are timed, else by
+  /// count — the same rule the personalities follow. Ties go to the earlier
+  /// part. Null with no clocked sessions.
+  int? get peakDaypart {
+    final parts = daypartMinutes.values.any((v) => v > 0)
+        ? daypartMinutes
+        : daypartSessions;
+    int? best;
+    for (final i in kDaypartOrder) {
+      final v = parts[i] ?? 0;
+      if (v > 0 && (best == null || v > (parts[best] ?? 0))) best = i;
+    }
+    return best;
+  }
+
   int get activeMonths =>
       List.generate(12, (m) => sessionsByMonth[m] > 0 || booksByMonth[m] > 0)
           .where((v) => v)
@@ -345,6 +392,17 @@ class YearWrapped {
 
   List<WrappedBook> get ratedBooks =>
       finished.where((b) => b.isRated).toList(growable: false);
+
+  /// The rated finishes, best first: a favourite leads among equals, then
+  /// the later finish. What stands in for the reader's top books until
+  /// they rank them.
+  List<WrappedBook> get highestRated => ratedBooks.toList()
+    ..sort((a, b) {
+      final r = b.rating.compareTo(a.rating);
+      if (r != 0) return r;
+      if (a.isFavorite != b.isFavorite) return a.isFavorite ? -1 : 1;
+      return b.finishedAt!.compareTo(a.finishedAt!);
+    });
 
   /// The rated finishes by whole stars, 5 down to 1, for the by-rating
   /// slide: a 4.5 sits with the fours, anything under one star with the
@@ -374,35 +432,13 @@ class YearWrapped {
     return rated.fold<double>(0, (s, b) => s + b.rating) / rated.length;
   }
 
-  /// Share of rated books at four stars or more, 0–1. Null under three rated
-  /// books, where a percentage would be a grand word for one or two opinions.
-  double? get highRatedShare {
-    final rated = ratedBooks;
-    if (rated.length < 3) return null;
-    return rated.where((b) => b.rating >= 4).length / rated.length;
-  }
-
-  /// Average rating of books finished January–June against July–December.
-  /// Null unless both halves have at least two rated books.
-  (double, double)? get ratingHalves {
-    final first = <double>[];
-    final second = <double>[];
-    for (final b in ratedBooks) {
-      (b.finishedAt!.month <= 6 ? first : second).add(b.rating);
-    }
-    if (first.length < 2 || second.length < 2) return null;
-    double avg(List<double> v) => v.reduce((a, b) => a + b) / v.length;
-    return (avg(first), avg(second));
-  }
-
-  /// The one book the year is remembered by, and why it was picked.
+  /// The year's #1, and why it's that book.
   ///
-  /// The reader's own choice wins. Otherwise, in order: a book marked
-  /// favourite (highest rated among them), the highest rated book, the one the
-  /// most time went into, and finally a lone finished book. With several
-  /// finished books and no rating, favourite or timed session to tell them
-  /// apart there is no honest pick, so there is none until the reader makes
-  /// one.
+  /// The reader's own ranking decides (their #1 in Top books). Without one,
+  /// a book is named only when nothing else could be: the one book finished,
+  /// the one favourite, or — with no favourites — the one book rated highest,
+  /// at four stars or more. Otherwise none: a tie broken for the reader
+  /// isn't their pick, so Wrapped asks them to rank the year instead.
   (WrappedBook, BookOfYearReason)? get bookOfTheYear {
     if (finished.isEmpty) return null;
 
@@ -412,71 +448,56 @@ class YearWrapped {
         if (b.id == chosen) return (b, BookOfYearReason.chosen);
       }
     }
-
-    int byRatingThenTime(WrappedBook a, WrappedBook b) {
-      final r = b.rating.compareTo(a.rating);
-      if (r != 0) return r;
-      final t = b.minutes.compareTo(a.minutes);
-      if (t != 0) return t;
-      return b.finishedAt!.compareTo(a.finishedAt!);
-    }
-
-    final favorites = finished.where((b) => b.isFavorite).toList()
-      ..sort(byRatingThenTime);
-    if (favorites.isNotEmpty) {
-      return (favorites.first, BookOfYearReason.favorite);
-    }
-    final rated = ratedBooks.toList()..sort(byRatingThenTime);
-    if (rated.isNotEmpty) return (rated.first, BookOfYearReason.topRated);
-
-    final timed = finished.where((b) => b.minutes > 0).toList()
-      ..sort((a, b) => b.minutes.compareTo(a.minutes));
-    if (timed.isNotEmpty) return (timed.first, BookOfYearReason.mostTime);
-
     if (finished.length == 1) {
       return (finished.first, BookOfYearReason.onlyBook);
+    }
+
+    final favorites = finished.where((b) => b.isFavorite).toList();
+    if (favorites.length == 1) {
+      return (favorites.first, BookOfYearReason.favorite);
+    }
+    if (favorites.isEmpty && ratedBooks.isNotEmpty) {
+      final top = ratedBooks.map((b) => b.rating).reduce(math.max);
+      final best = ratedBooks.where((b) => b.rating == top).toList();
+      if (top >= 4 && best.length == 1) {
+        return (best.first, BookOfYearReason.topRated);
+      }
     }
     return null;
   }
 
-  /// Other books rated four stars or more, best first, book of the year left
-  /// out. The supporting cast on the book-of-the-year slide.
-  List<WrappedBook> get alsoLoved {
-    final top = bookOfTheYear?.$1;
-    final list = ratedBooks
-        .where((b) => b.rating >= 4 && b.id != top?.id)
+  /// The books likeliest to make the reader's top list, for the slide that
+  /// asks them to rank the year: favourites first, then the highest rated —
+  /// four stars and up, or whatever rated highest when nothing reached four.
+  List<WrappedBook> get topContenders {
+    final best = ratedBooks.isEmpty
+        ? 0.0
+        : ratedBooks.map((b) => b.rating).reduce(math.max);
+    final bar = math.min(4.0, best);
+    return finished
+        .where((b) => b.isFavorite || (b.isRated && b.rating >= bar))
         .toList()
-      ..sort((a, b) => b.rating.compareTo(a.rating));
-    return list.take(3).toList(growable: false);
+      ..sort((a, b) {
+        if (a.isFavorite != b.isFavorite) return a.isFavorite ? -1 : 1;
+        final r = b.rating.compareTo(a.rating);
+        return r != 0 ? r : b.finishedAt!.compareTo(a.finishedAt!);
+      });
   }
 
-  /// Finished books with a known page count, longest first.
-  List<WrappedBook> get booksByLength {
-    final list = finished.where((b) => b.pages > 0).toList()
-      ..sort((a, b) => b.pages.compareTo(a.pages));
-    return list;
-  }
+  /// Books read this year with at least an hour in them, most time first,
+  /// whatever the format.
+  List<WrappedBook> get booksByTime =>
+      booksRead.where((b) => b.minutes >= 60).toList()
+        ..sort((a, b) => b.minutes.compareTo(a.minutes));
 
-  WrappedBook? get longestBook {
-    final list = booksByLength;
-    return list.isEmpty ? null : list.first;
-  }
-
-  /// Only offered alongside the longest, so it needs a second book.
-  WrappedBook? get shortestBook {
-    final list = booksByLength;
-    return list.length < 2 ? null : list.last;
-  }
-
-  /// The book the most reading time went into this year, finished or not.
-  /// Needs a full hour to be worth naming.
-  WrappedBook? get mostTimeBook {
-    WrappedBook? best;
-    for (final b in booksRead) {
-      if (b.minutes > (best?.minutes ?? 0)) best = b;
-    }
-    return (best == null || best.minutes < 60) ? null : best;
-  }
+  /// Finished books read on the page — print or ebook — with a known page
+  /// count, longest first. Audiobooks are left out: an audiobook's page
+  /// count is its print edition's, not what was heard. They're measured by
+  /// time instead, in [booksByTime].
+  List<WrappedBook> get booksByLength => finished
+      .where((b) => b.format != WrappedFormat.audio && b.pages > 0)
+      .toList()
+    ..sort((a, b) => b.pages.compareTo(a.pages));
 
   /// The quickest start-to-finish among books with at least two sessions. The
   /// sessions are the evidence the dates are real: marking a book finished
@@ -491,16 +512,55 @@ class YearWrapped {
     return candidates.first;
   }
 
-  /// The author with the most finished books, when that is at least two.
-  (String, List<WrappedBook>)? get topAuthor =>
-      _topBy(finished, (b) => b.author);
+  /// The finished book first published longest ago, when one is known.
+  WrappedBook? get oldestRead {
+    WrappedBook? oldest;
+    for (final b in finished) {
+      final y = b.firstPublished;
+      if (y != null && y < (oldest?.firstPublished ?? 1 << 30)) oldest = b;
+    }
+    return oldest;
+  }
+
+  /// The longest run of days without reading between two reading days, as
+  /// the last day before it and the day reading came back. Null under two
+  /// reading days.
+  ({DateTime from, DateTime to, int days})? get longestBreak {
+    final days = readingDays.toList()..sort();
+    ({DateTime from, DateTime to, int days})? best;
+    for (var i = 1; i < days.length; i++) {
+      // Rounded, as a daylight-saving change leaves a 23- or 25-hour day.
+      final gap = (days[i].difference(days[i - 1]).inHours / 24).round() - 1;
+      if (gap > (best?.days ?? 0)) {
+        best = (from: days[i - 1], to: days[i], days: gap);
+      }
+    }
+    return best;
+  }
+
+  /// Every author finished this year with their books: most books first,
+  /// then most time read, then by name.
+  List<(String, List<WrappedBook>)> get authorRanking =>
+      _rankBy(finished, (b) => b.author);
+
+  /// The author with the most books finished this year, given at least two.
+  (String, List<WrappedBook>)? get topAuthor => _first(authorRanking);
 
   /// The same for audiobook narrators.
-  (String, List<WrappedBook>)? get topNarrator => _topBy(
+  (String, List<WrappedBook>)? get topNarrator => _first(
+    _rankBy(
       finished.where((b) => b.format == WrappedFormat.audio),
-      (b) => b.narrator ?? '');
+      (b) => b.narrator ?? '',
+    ),
+  );
 
-  static (String, List<WrappedBook>)? _topBy(
+  static (String, List<WrappedBook>)? _first(
+    List<(String, List<WrappedBook>)> ranking,
+  ) => ranking.isNotEmpty && ranking.first.$2.length >= 2
+      ? ranking.first
+      : null;
+
+  static List<(String, List<WrappedBook>)> _rankBy(
     Iterable<WrappedBook> books,
     String Function(WrappedBook) key,
   ) {
@@ -510,16 +570,15 @@ class YearWrapped {
       if (k.isEmpty) continue;
       groups.putIfAbsent(k, () => []).add(b);
     }
-    final entries = groups.entries.where((e) => e.value.length >= 2).toList()
+    int time(List<WrappedBook> l) => l.fold(0, (s, x) => s + x.minutes);
+    final entries = groups.entries.toList()
       ..sort((a, b) {
         final byCount = b.value.length.compareTo(a.value.length);
         if (byCount != 0) return byCount;
-        int time(List<WrappedBook> l) => l.fold(0, (s, x) => s + x.minutes);
         final byTime = time(b.value).compareTo(time(a.value));
         return byTime != 0 ? byTime : a.key.compareTo(b.key);
       });
-    if (entries.isEmpty) return null;
-    return (entries.first.key, entries.first.value);
+    return [for (final e in entries) (e.key, e.value)];
   }
 
   ReaderPersonality? get personality => ReaderPersonality.of(this);
@@ -558,6 +617,7 @@ class YearWrapped {
     required int year,
     DateTime? now,
     int? chosenBookId,
+    List<int> rankedIds = const [],
   }) {
     final today = now ?? DateTime.now();
 
@@ -602,6 +662,10 @@ class YearWrapped {
     DateTime? firstSession;
     WrappedMoment? longest;
     int? longestBookId;
+    WrappedMoment? night;
+    int? nightBookId;
+    WrappedMoment? morning;
+    int? morningBookId;
 
     for (final s in sessions) {
       final at = _asDate(s['date']);
@@ -641,6 +705,18 @@ class YearWrapped {
         final part = daypartOf(at.hour);
         daypartMinutes[part] = (daypartMinutes[part] ?? 0) + minutes;
         daypartSessions[part] = (daypartSessions[part] ?? 0) + 1;
+
+        final clock = at.hour * 60 + at.minute;
+        if (at.hour >= 22 || at.hour < kReadingDayStartHour) {
+          final late = at.hour < kReadingDayStartHour ? clock + 1440 : clock;
+          if (late > (night?.value ?? -1)) {
+            night = WrappedMoment(date: at, value: late);
+            nightBookId = bookId;
+          }
+        } else if (at.hour < 8 && clock < (morning?.value ?? 1 << 30)) {
+          morning = WrappedMoment(date: at, value: clock);
+          morningBookId = bookId;
+        }
       }
 
       if (formatOfRow(bookRows[bookId]) != WrappedFormat.audio &&
@@ -670,12 +746,19 @@ class YearWrapped {
           coverPath: row['cover_path'] as String?,
           coverShape: _asIntOrNull(row['cover_shape']),
           pages: _asInt(row['page_count']).clamp(0, 1 << 30),
+          durationMinutes: formatOfRow(row) == WrappedFormat.audio
+              ? _asInt(row['duration_minutes']).clamp(0, 1 << 30)
+              : 0,
           format: formatOfRow(row),
           finishedAt: done,
           startedAt: _asDate(row['date_started']),
           minutes: minutesByBook[id] ?? 0,
           pagesRead: pagesByBook[id] ?? 0,
           sessionCount: sessionsByBook[id] ?? 0,
+          firstPublished: switch (_asIntOrNull(row['first_published'])) {
+            final y? when y > 0 => y,
+            _ => null,
+          },
         );
 
     final finished = <WrappedBook>[];
@@ -719,14 +802,18 @@ class YearWrapped {
           buildBook(id, bookRows[id]!, null),
     ];
 
-    if (longest != null) {
+    WrappedMoment? withBook(WrappedMoment? m, int? id) {
+      if (m == null) return null;
       WrappedBook? book;
       for (final b in booksRead) {
-        if (b.id == longestBookId) book = b;
+        if (b.id == id) book = b;
       }
-      longest = WrappedMoment(
-          date: longest.date, value: longest.value, book: book);
+      return WrappedMoment(date: m.date, value: m.value, book: book);
     }
+
+    longest = withBook(longest, longestBookId);
+    night = withBook(night, nightBookId);
+    morning = withBook(morning, morningBookId);
 
     // Longest run of consecutive days, within the year.
     final days = sessionsByDay.keys.toList()..sort();
@@ -784,12 +871,17 @@ class YearWrapped {
       booksByMonth: List.unmodifiable(booksByMonth),
       activeDays: days.length,
       readingDays: Set.unmodifiable(days.map(_fromEpochDay)),
+      dayAmounts: Map.unmodifiable({
+        for (final day in days) _fromEpochDay(day): dayValues[day] ?? 0,
+      }),
       longestStreak: streak,
       longestStreakStart:
           streakStart == null ? null : _fromEpochDay(streakStart),
       activeWeeks: weeks.length,
       weeksSpanned: weeksSpanned,
       longestSession: longest,
+      latestNight: night,
+      earliestMorning: morning,
       bestDay: bestDay,
       weekdayMinutes: weekdayMinutes,
       weekdaySessions: weekdaySessions,
@@ -801,6 +893,11 @@ class YearWrapped {
       speedMinutes: speedMinutes,
       newAuthors: newAuthors,
       chosenBookId: chosenBookId,
+      topRanked: List.unmodifiable([
+        for (final id in rankedIds)
+          for (final b in finished)
+            if (b.id == id) b,
+      ]),
     );
   }
 

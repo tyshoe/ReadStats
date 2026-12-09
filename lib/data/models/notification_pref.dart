@@ -49,7 +49,7 @@ enum NotificationType {
   /// The year's Wrapped, announced once on December 1st — the day it unlocks.
   yearlyWrapped(
     id: 'yearly_wrapped',
-    label: 'Wrapped',
+    label: 'Yearly recap',
     description: 'When your year in reading is ready',
   );
 

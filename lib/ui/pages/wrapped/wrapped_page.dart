@@ -6,16 +6,20 @@ import 'package:read_stats/data/services/recap_store.dart';
 import 'package:read_stats/data/services/top_books_store.dart';
 import 'package:read_stats/domain/wrapped_story.dart';
 import 'package:read_stats/domain/year_wrapped.dart';
+import 'package:read_stats/ui/pages/profile/top_books_page.dart';
 import 'package:read_stats/ui/pages/wrapped/slides/wrapped_slide_view.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_share.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_style.dart';
-import 'package:read_stats/ui/widgets/book_picker_sheet.dart';
 
 /// ReadStats Wrapped: a year of reading told one full-screen slide at a time.
 ///
 /// Tap the right of the screen (or swipe) to go on, the left to go back. The
 /// story never moves on by itself — these are slides people read, and some of
 /// them take a moment to take in.
+///
+/// The first visit to a year tells the whole story. After that it opens on
+/// the summary, where Replay tells it again and the jump-to cards drop into
+/// any part of it.
 ///
 /// Works from the app-level book and session lists, like the monthly recap:
 /// cover paths are already resolved and the year is a single pass over rows
@@ -45,8 +49,10 @@ class WrappedPage extends StatefulWidget {
       pageBuilder: (_, _, _) =>
           WrappedPage(books: books, sessions: sessions, year: year),
       transitionsBuilder: (_, animation, _, child) {
-        final curved =
-            CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+        );
         return FadeTransition(
           opacity: curved,
           child: ScaleTransition(
@@ -64,7 +70,7 @@ class WrappedPage extends StatefulWidget {
 
 class _WrappedPageState extends State<WrappedPage>
     with TickerProviderStateMixin {
-  static const _entranceDuration = Duration(milliseconds: 1600);
+  static const _entranceDuration = Duration(milliseconds: 2000);
 
   /// Rebuilt when the reader names a different book of the year. The slides
   /// stay the same either way, so the page around them doesn't change.
@@ -116,14 +122,28 @@ class _WrappedPageState extends State<WrappedPage>
       sessions: widget.sessions,
     ).where((y) => y != widget.year).toList();
 
-    _pager = PageController();
+    // Checked before this visit is recorded below.
+    if (RecapStore.instance.wasWrappedOpened(widget.year) &&
+        !_story.wrapped.isEmpty) {
+      _index = _barIndex = _slides.length - 1;
+    }
+    _pager = PageController(initialPage: _index)..addListener(_onScroll);
     _ambient = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 18),
     );
     _entrances = [
-      for (final _ in _slides)
-        AnimationController(vsync: this, duration: _entranceDuration),
+      for (final slide in _slides)
+        AnimationController(
+          vsync: this,
+          // The ranked slides count down to their #1, which needs the time.
+          duration: switch (slide) {
+            WrappedSlide.bookOfYear => const Duration(milliseconds: 4200),
+            WrappedSlide.bigBooks ||
+            WrappedSlide.mostTime => const Duration(milliseconds: 3400),
+            _ => _entranceDuration,
+          },
+        ),
     ];
     // A short hold before the bar starts, then the same fill time as the
     // entrance.
@@ -184,7 +204,27 @@ class _WrappedPageState extends State<WrappedPage>
     if (_reduceMotion) {
       _fill.value = 1;
     } else {
-      _fill.forward(from: 0);
+      // Fills for as long as this slide's entrance runs, the countdowns
+      // included.
+      _fill
+        ..duration =
+            _entrances[index].duration! + const Duration(milliseconds: 200)
+        ..forward(from: 0);
+    }
+  }
+
+  /// Starts a slide's entrance once a swipe has brought a quarter of it
+  /// in, so it doesn't arrive blank and only come alive halfway across.
+  void _onScroll() {
+    final page = _pager.hasClients ? _pager.page : null;
+    if (page == null || _heading != null) return;
+    final offset = page - _index;
+    // A jump (Replay, a jump card) moves further than one slide at once:
+    // that isn't a swipe, and the slide it lands on starts on arrival.
+    if (offset.abs() < 0.25 || offset.abs() >= 1) return;
+    final next = offset > 0 ? _index + 1 : _index - 1;
+    if (next >= 0 && next < _slides.length && !_played.contains(next)) {
+      _play(next);
     }
   }
 
@@ -205,6 +245,9 @@ class _WrappedPageState extends State<WrappedPage>
       _heading = index;
       _startFill(index);
     });
+    // The entrance starts with the tap, so the slide is already moving as
+    // it comes in.
+    if (!_played.contains(index)) _play(index);
     await _pager.animateToPage(
       index,
       duration: Duration(milliseconds: _reduceMotion ? 1 : 380),
@@ -239,54 +282,45 @@ class _WrappedPageState extends State<WrappedPage>
   }
 
   WrappedStory _buildStoryData() => WrappedStory.of(
-        YearWrapped.forYear(
-          books: widget.books,
-          sessions: widget.sessions,
-          year: widget.year,
-          chosenBookId: RecapStore.instance.bookOfYearPick(widget.year),
-        ),
-        previous: _previous,
-      );
+    YearWrapped.forYear(
+      books: widget.books,
+      sessions: widget.sessions,
+      year: widget.year,
+      chosenBookId: RecapStore.instance.bookOfYearPick(widget.year),
+      rankedIds: TopBooksStore.instance.listFor(
+        TopBooksStore.yearKey(widget.year),
+      ),
+    ),
+    previous: _previous,
+  );
 
-  /// Lets the reader name the book of the year themselves, from the books
-  /// they finished that year — best rated first, so the likely picks are at
-  /// hand.
-  Future<void> _chooseBook() async {
-    final w = _story.wrapped;
-    final current = w.bookOfTheYear?.$1.id;
-    final rows = {for (final b in widget.books) b['id']: b};
-    final finished = w.finished.toList()
-      ..sort((a, b) {
-        final r = b.rating.compareTo(a.rating);
-        return r != 0 ? r : b.finishedAt!.compareTo(a.finishedAt!);
-      });
-    final candidates = [
-      for (final b in finished)
-        if (b.id != current && rows[b.id] != null) rows[b.id]!,
-    ];
-
-    final picked = await showBookPickerSheet(
-      context: context,
-      books: candidates,
-      title: 'Your book of ${widget.year}',
-      emptyMessage: 'No other books finished in ${widget.year}',
+  /// Opens the year's Top books list to rank, and brings the slide up to
+  /// date with it on the way back. A new #1 counts as naming the book of the
+  /// year from Wrapped.
+  Future<void> _rankBooks() async {
+    final key = TopBooksStore.yearKey(widget.year);
+    final before = TopBooksStore.instance.listFor(key).firstOrNull;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TopBooksPage(books: widget.books, initialKey: key),
+      ),
     );
-    if (picked == null || !mounted) return;
-
-    final id = picked['id'] as int;
-    // Also its #1 in the year's top books.
-    await TopBooksStore.instance.setBookOfYear(widget.year, id);
-    AnalyticsService.instance.wrappedBookChosen();
     if (!mounted) return;
+    final after = TopBooksStore.instance.listFor(key).firstOrNull;
+    if (after != null && after != before) {
+      AnalyticsService.instance.wrappedBookChosen();
+    }
     setState(() => _story = _buildStoryData());
   }
 
   void _openYear(int year) {
-    Navigator.of(context).pushReplacement(WrappedPage.route(
-      books: widget.books,
-      sessions: widget.sessions,
-      year: year,
-    ));
+    Navigator.of(context).pushReplacement(
+      WrappedPage.route(
+        books: widget.books,
+        sessions: widget.sessions,
+        year: year,
+      ),
+    );
   }
 
   void _share() =>
@@ -336,7 +370,8 @@ class _WrappedPageState extends State<WrappedPage>
                   ambient: _ambient,
                   insets: EdgeInsets.only(
                     top: padding.top + 64,
-                    bottom: padding.bottom +
+                    bottom:
+                        padding.bottom +
                         (slide == WrappedSlide.finale ? 20 : 80),
                   ),
                   onShare: _share,
@@ -344,7 +379,7 @@ class _WrappedPageState extends State<WrappedPage>
                   onJump: _jump,
                   otherYears: _otherYears,
                   onOpenYear: _openYear,
-                  onChooseBook: _chooseBook,
+                  onRankBooks: _rankBooks,
                 ),
               );
             },
@@ -371,53 +406,44 @@ class _WrappedPageState extends State<WrappedPage>
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Column(
         children: [
-          Row(
-            children: [
-              for (var i = 0; i < _slides.length; i++)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: _ProgressSegment(
-                      fill: i < _barIndex
-                          ? const AlwaysStoppedAnimation(1)
-                          : i == _barIndex
-                              ? _fillCurve
-                              : const AlwaysStoppedAnimation(0),
+          // Hidden on the summary, where every bar is full and says nothing.
+          // Faded rather than removed, so the slides below don't shift.
+          AnimatedOpacity(
+            opacity: _slide == WrappedSlide.finale ? 0 : 1,
+            duration: const Duration(milliseconds: 240),
+            child: Row(
+              children: [
+                for (var i = 0; i < _slides.length; i++)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: _ProgressSegment(
+                        fill: i < _barIndex
+                            ? const AlwaysStoppedAnimation(1)
+                            : i == _barIndex
+                            ? _fillCurve
+                            : const AlwaysStoppedAnimation(0),
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 4),
-          Row(
+          // The year is on the slides themselves; the bar only says whose
+          // this is.
+          Stack(
+            alignment: Alignment.center,
             children: [
-              const SizedBox(width: 6),
-              Image.asset('assets/icon/readstats_white.png',
-                  width: 16, height: 16),
-              const SizedBox(width: 6),
-              Text('${widget.year} Wrapped',
-                  style: WrappedType.caption(context, alpha: 0.85)
-                      .copyWith(fontWeight: FontWeight.w700)),
-              if (_story.wrapped.isInProgress) ...[
-                const SizedBox(width: 8),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text('So far',
-                      style: WrappedType.caption(context, alpha: 0.9)
-                          .copyWith(fontSize: 11, fontWeight: FontWeight.w700)),
+              const WrappedBrand(iconSize: 28, fontSize: 17),
+              Align(
+                alignment: Alignment.centerRight,
+                child: IconButton(
+                  icon: const Icon(Icons.close),
+                  color: Colors.white,
+                  tooltip: 'Close',
+                  onPressed: () => Navigator.of(context).maybePop(),
                 ),
-              ],
-              const Spacer(),
-              IconButton(
-                icon: const Icon(Icons.close),
-                color: Colors.white,
-                tooltip: 'Close',
-                onPressed: () => Navigator.of(context).maybePop(),
               ),
             ],
           ),
@@ -447,11 +473,15 @@ class _WrappedPageState extends State<WrappedPage>
                   ),
                 ),
                 const Spacer(),
-                Text('${widget.year}',
-                    style: WrappedType.hero(context, size: 96)),
+                Text(
+                  '${widget.year}',
+                  style: WrappedType.hero(context, size: 96),
+                ),
                 const SizedBox(height: 12),
-                Text('Nothing to wrap yet.',
-                    style: WrappedType.headline(context)),
+                Text(
+                  'Nothing to wrap yet.',
+                  style: WrappedType.headline(context),
+                ),
                 const SizedBox(height: 10),
                 Text(
                   'Log a reading session or finish a book, and your year '
@@ -515,13 +545,20 @@ class _ShareButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(FluentIcons.share_16_filled, size: 18, color: Colors.black),
+              const Icon(
+                FluentIcons.share_16_filled,
+                size: 18,
+                color: Colors.black,
+              ),
               const SizedBox(width: 6),
-              Text('Share',
-                  style: WrappedType.caption(context, alpha: 1).copyWith(
-                      color: Colors.black,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700)),
+              Text(
+                'Share',
+                style: WrappedType.caption(context, alpha: 1).copyWith(
+                  color: Colors.black,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ],
           ),
         ),

@@ -717,7 +717,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
       builder: (context, lastSeen, _) => StatsEntryCard(
         compact: compact,
         onTap: () => _openWrapped(year),
-        title: compact ? '$year Wrapped' : 'Your $year Wrapped',
+        title: compact ? '$year recap' : 'Your $year recap',
         subtitle: compact
             ? (inProgress ? 'Your year so far' : 'Your year in reading')
             : (inProgress

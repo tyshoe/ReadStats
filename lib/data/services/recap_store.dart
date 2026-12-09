@@ -30,6 +30,12 @@ class RecapStore {
   /// The newest year whose Wrapped has been opened. 0 until one has.
   final ValueNotifier<int> lastSeenWrappedYear = ValueNotifier(0);
 
+  static const _openedKey = 'openedWrappedYears';
+
+  /// Every year whose Wrapped has been opened, so a second visit can start on
+  /// the summary instead of telling the story again.
+  Set<int> _openedWrappedYears = const {};
+
   static const _picksKey = 'wrappedBookOfYearPicks';
 
   /// Book of the year as the reader chose it, by year. Stored as `year:id`
@@ -40,6 +46,10 @@ class RecapStore {
     final prefs = await SharedPreferences.getInstance();
     lastSeenMonth.value = prefs.getInt(_key) ?? 0;
     lastSeenWrappedYear.value = prefs.getInt(_wrappedKey) ?? 0;
+    _openedWrappedYears = {
+      for (final y in prefs.getStringList(_openedKey) ?? const <String>[])
+        ?int.tryParse(y),
+    };
     _bookOfYearPicks = {
       for (final entry in prefs.getStringList(_picksKey) ?? const <String>[])
         if (_parsePick(entry) case final pick?) pick.$1: pick.$2,
@@ -75,11 +85,21 @@ class RecapStore {
     _bookOfYearPicks = Map.of(picks);
   }
 
-  /// Records that [year]'s Wrapped has been opened. Forward-only, for the same
-  /// reason as [markSeen].
+  /// Whether [year]'s Wrapped has been opened before. The newest seen year
+  /// counts too, for Wrappeds opened before each year was remembered.
+  bool wasWrappedOpened(int year) =>
+      _openedWrappedYears.contains(year) || year == lastSeenWrappedYear.value;
+
+  /// Records that [year]'s Wrapped has been opened. [lastSeenWrappedYear] only
+  /// moves forward, for the same reason as [markSeen].
   Future<void> markWrappedSeen(int year) async {
-    if (year <= lastSeenWrappedYear.value) return;
     final prefs = await SharedPreferences.getInstance();
+    if (!_openedWrappedYears.contains(year)) {
+      _openedWrappedYears = {..._openedWrappedYears, year};
+      await prefs.setStringList(
+          _openedKey, [for (final y in _openedWrappedYears) '$y']);
+    }
+    if (year <= lastSeenWrappedYear.value) return;
     await prefs.setInt(_wrappedKey, year);
     lastSeenWrappedYear.value = year;
   }

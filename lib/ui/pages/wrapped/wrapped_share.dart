@@ -64,8 +64,11 @@ Future<void> shareWrappedSlide({
             ambient: const AlwaysStoppedAnimation(0.15),
             // The mark sits on the bottom inset, which keeps it out of the
             // strip feeds crop off a 9:16 image (about 15% at each end) and
-            // clear of Stories' reply bar.
-            insets: const EdgeInsets.fromLTRB(0, 36, 0, _kBrandLift),
+            // clear of Stories' reply bar. The summary card carries its own
+            // mark, so it gets the same room at both ends and sits centred.
+            insets: slide == WrappedSlide.finale
+                ? const EdgeInsets.symmetric(vertical: 70)
+                : const EdgeInsets.fromLTRB(0, 36, 0, _kBrandLift),
             shareMode: true,
           ),
         ),
@@ -92,7 +95,7 @@ Future<void> shareWrappedSlide({
   }
 
   final year = story.wrapped.year;
-  final name = 'wrapped_${year}_${slide.name}';
+  final name = 'recap_${year}_${slide.name}';
   final image = bytes;
 
   await showModalBottomSheet<void>(

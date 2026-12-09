@@ -12,6 +12,9 @@ import 'package:read_stats/ui/widgets/book_cover.dart';
 ///
 /// One slide, never scrolled or split: covers shrink to fit, from six a row
 /// to ten, and past that each section shows what fits and ends on "+N".
+///
+/// Above them, a verdict on the year in a line and the average beside its
+/// stars; the covers carry the rest. Favourites carry a heart on the cover.
 class ByRatingSlide extends StatelessWidget {
   final SlideEnv env;
   final WrappedPalette palette;
@@ -28,8 +31,23 @@ class ByRatingSlide extends StatelessWidget {
     final w = env.w;
     final a = env.entrance;
     final sections = w.ratingSections;
-    final rated = sections.fold(0, (n, s) => n + s.books.length);
-    final fives = sections.first.stars == 5 ? sections.first.books.length : 0;
+    final average = w.averageRating;
+    // The year summed up by how it was rated, not counted: the sections
+    // below already say how many there were.
+    final verdict = average >= 4.5
+        ? 'You loved\nnearly all of it.'
+        : average >= 4
+        ? 'A year of books\nyou loved.'
+        : average >= 3.5
+        ? 'More hits\nthan misses.'
+        : average >= 3
+        ? 'A mixed bag\nof a year.'
+        : 'A tough critic\nthis year.';
+
+    final stars = CurvedAnimation(
+      parent: a,
+      curve: const Interval(0.12, 0.7, curve: Curves.easeOutExpo),
+    );
 
     return SlideBody(
       children: [
@@ -39,12 +57,53 @@ class ByRatingSlide extends StatelessWidget {
           animation: a,
           start: 0.02,
           end: 0.4,
-          child: Text(
-            fives > 0
-                ? '$rated books rated,\n'
-                    '${fives == 1 ? 'one' : fives} with five stars.'
-                : '$rated books rated.',
-            style: WrappedType.headline(context, size: 30),
+          child: Text(verdict, style: WrappedType.headline(context, size: 30)),
+        ),
+        const SizedBox(height: 16),
+        Reveal(
+          animation: a,
+          start: 0.08,
+          end: 0.45,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              // Ticks up in tenths, as the other slides' figures count.
+              CountUp(
+                animation: a,
+                value: (average * 10).round(),
+                format: (tenths) => (tenths / 10).toStringAsFixed(1),
+                start: 0.12,
+                end: 0.7,
+                style: WrappedType.hero(
+                  context,
+                  size: 64,
+                  color: palette.accent,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // The stars fill alongside the figure.
+                    AnimatedBuilder(
+                      animation: stars,
+                      builder: (context, _) => WrappedStars(
+                        rating: average * stars.value,
+                        size: 18,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'average across '
+                      '${YearWrapped.plural(w.ratedBooks.length, 'book')}',
+                      style: WrappedType.caption(context),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
         // A fixed gap, not a SlideGap: two flexes would split the room, and
@@ -184,6 +243,23 @@ class ByRatingSlide extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           art,
+          if (book.isFavorite)
+            Positioned(
+              left: 2,
+              top: 2,
+              child: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.7),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.favorite,
+                  size: math.max(9, w * 0.18),
+                  color: const Color(0xFFFF6B8B),
+                ),
+              ),
+            ),
           if (book.rating % 1 != 0)
             Positioned(
               right: 2,

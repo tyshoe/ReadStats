@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:read_stats/domain/wrapped_story.dart';
@@ -35,7 +37,9 @@ class PersonalitySlide extends StatelessWidget {
           builder: (context, child) => Transform.scale(
             scale: 0.4 + 0.6 * pop.value,
             child: Opacity(
-                opacity: (a.value / 0.15).clamp(0.0, 1.0), child: child),
+              opacity: (a.value / 0.15).clamp(0.0, 1.0),
+              child: child,
+            ),
           ),
           child: Container(
             width: 148,
@@ -44,7 +48,9 @@ class PersonalitySlide extends StatelessWidget {
               shape: BoxShape.circle,
               color: Colors.white.withValues(alpha: 0.12),
               border: Border.all(
-                  color: palette.accent.withValues(alpha: 0.7), width: 2),
+                color: palette.accent.withValues(alpha: 0.7),
+                width: 2,
+              ),
               boxShadow: [
                 BoxShadow(
                   color: palette.accent.withValues(alpha: 0.45),
@@ -53,8 +59,11 @@ class PersonalitySlide extends StatelessWidget {
                 ),
               ],
             ),
-            child: Icon(personalityIcon(p.trait),
-                size: 72, color: palette.accent),
+            child: Icon(
+              personalityIcon(p.trait),
+              size: 72,
+              color: palette.accent,
+            ),
           ),
         ),
         const SlideGap(40),
@@ -62,10 +71,14 @@ class PersonalitySlide extends StatelessWidget {
           animation: a,
           start: 0.3,
           end: 0.65,
-          child: Text('You’re',
-              textAlign: TextAlign.center,
-              style: WrappedType.title(context, size: 20)
-                  .copyWith(color: Colors.white.withValues(alpha: 0.75))),
+          child: Text(
+            'You’re',
+            textAlign: TextAlign.center,
+            style: WrappedType.title(
+              context,
+              size: 20,
+            ).copyWith(color: Colors.white.withValues(alpha: 0.75)),
+          ),
         ),
         const SizedBox(height: 4),
         Reveal(
@@ -73,18 +86,22 @@ class PersonalitySlide extends StatelessWidget {
           start: 0.35,
           end: 0.7,
           lift: 40,
-          child: Text(p.title,
-              textAlign: TextAlign.center,
-              style: WrappedType.hero(context, size: 46).copyWith(height: 1.0)),
+          child: Text(
+            p.title,
+            textAlign: TextAlign.center,
+            style: WrappedType.hero(context, size: 46).copyWith(height: 1.0),
+          ),
         ),
         const SizedBox(height: 14),
         Reveal(
           animation: a,
           start: 0.45,
           end: 0.8,
-          child: Text(p.tagline,
-              textAlign: TextAlign.center,
-              style: WrappedType.body(context, alpha: 0.88)),
+          child: Text(
+            p.tagline,
+            textAlign: TextAlign.center,
+            style: WrappedType.body(context, alpha: 0.88),
+          ),
         ),
         const SlideGap(32),
         Reveal(
@@ -98,9 +115,11 @@ class PersonalitySlide extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
             ),
-            child: Text(p.evidence,
-                textAlign: TextAlign.center,
-                style: WrappedType.title(context, size: 16)),
+            child: Text(
+              p.evidence,
+              textAlign: TextAlign.center,
+              style: WrappedType.title(context, size: 16),
+            ),
           ),
         ),
       ],
@@ -130,25 +149,33 @@ class DiscoveriesSlide extends StatelessWidget {
           start: 0.02,
           end: 0.4,
           child: Text(
-              facts.length == 1
-                  ? 'Something you\nmight have missed.'
-                  : 'Things you\nmight have missed.',
-              style: WrappedType.headline(context, size: 32)),
+            facts.length == 1
+                ? 'Something you\nmight have missed.'
+                : 'Things you\nmight have missed.',
+            style: WrappedType.headline(context, size: 32),
+          ),
         ),
-        const SlideGap(36),
+        const SlideGap(30),
         for (var i = 0; i < facts.length; i++) ...[
           if (i > 0)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Divider(
-                  height: 1, color: Colors.white.withValues(alpha: 0.15)),
+                height: 1,
+                color: Colors.white.withValues(alpha: 0.15),
+              ),
             ),
           Reveal(
             animation: a,
-            start: 0.15 + i * 0.18,
-            end: 0.55 + i * 0.15,
+            start: 0.15 + i * 0.14,
+            end: 0.55 + i * 0.12,
             lift: 32,
-            child: _FactRow(fact: facts[i], accent: palette.accent),
+            child: _FactRow(
+              fact: facts[i],
+              accent: palette.accent,
+              animation: a,
+              start: 0.18 + i * 0.14,
+            ),
           ),
         ],
       ],
@@ -159,29 +186,54 @@ class DiscoveriesSlide extends StatelessWidget {
 class _FactRow extends StatelessWidget {
   final WrappedFact fact;
   final Color accent;
+  final Animation<double> animation;
 
-  const _FactRow({required this.fact, required this.accent});
+  /// When in the entrance the figure counts up.
+  final double start;
+
+  const _FactRow({
+    required this.fact,
+    required this.accent,
+    required this.animation,
+    required this.start,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(fact.label.toUpperCase(),
-            style: WrappedType.eyebrow(context).copyWith(fontSize: 11)),
+        Text(
+          fact.label.toUpperCase(),
+          style: WrappedType.eyebrow(context).copyWith(fontSize: 11),
+        ),
         const SizedBox(height: 6),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: Text(fact.value,
+          child: switch ((fact.amount, fact.format)) {
+            (final amount?, final format?) => CountUp(
+              animation: animation,
+              value: amount,
+              format: format,
+              start: start,
+              end: math.min(1, start + 0.45),
+              style: WrappedType.hero(context, size: 52, color: accent),
+            ),
+            _ => Text(
+              fact.value,
               maxLines: 1,
-              style: WrappedType.hero(context, size: 52, color: accent)),
+              style: WrappedType.hero(context, size: 52, color: accent),
+            ),
+          },
         ),
         const SizedBox(height: 4),
-        Text(fact.detail,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: WrappedType.body(context)),
+        Text(
+          fact.detail,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: WrappedType.body(context),
+        ),
       ],
     );
   }
@@ -203,23 +255,58 @@ class FinaleSlide extends StatelessWidget {
       start: 0,
       end: 0.5,
       lift: 40,
-      child: WrappedPoster(
-        story: env.story,
-        palette: palette,
-        branded: env.shareMode,
-      ),
+      child: WrappedPoster(story: env.story, palette: palette, animation: a),
     );
 
-    if (env.shareMode) return Center(child: poster);
+    if (env.shareMode) {
+      // Shrinks rather than overflows should a year's layout run tall.
+      return LayoutBuilder(
+        builder: (context, box) => Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SizedBox(
+              width: box.maxWidth,
+              child: WrappedPoster(
+                story: env.story,
+                palette: palette,
+                framed: false,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     final jumpable = [
       for (var i = 0; i < env.story.slides.length; i++)
         if (env.story.slides[i] != WrappedSlide.finale) i,
     ];
 
+    // Ranking is the reader's to do, so an unranked year asks, just under
+    // the card rather than on it.
+    final onRank = env.w.topRanked.isEmpty && env.w.finished.length >= 2
+        ? env.onRankBooks
+        : null;
+
     return Column(
       children: [
-        Expanded(child: Center(child: SingleChildScrollView(child: poster))),
+        Expanded(
+          child: Center(child: SingleChildScrollView(child: poster)),
+        ),
+        if (onRank != null)
+          Reveal(
+            animation: a,
+            start: 0.3,
+            end: 0.7,
+            child: TextButton.icon(
+              onPressed: onRank,
+              icon: const Icon(Icons.format_list_numbered, size: 18),
+              label: const Text('Rank your top 5'),
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white.withValues(alpha: 0.85),
+              ),
+            ),
+          ),
         const SizedBox(height: 16),
         Reveal(
           animation: a,
@@ -229,9 +316,9 @@ class FinaleSlide extends StatelessWidget {
             children: [
               Expanded(
                 child: FilledButton.icon(
-                  onPressed: env.onShare,
-                  icon: const Icon(FluentIcons.share_16_filled, size: 18),
-                  label: const Text('Share'),
+                  onPressed: env.onReplay,
+                  icon: const Icon(Icons.replay, size: 18),
+                  label: const Text('Replay'),
                   style: FilledButton.styleFrom(
                     backgroundColor: Colors.white,
                     foregroundColor: Colors.black,
@@ -242,13 +329,14 @@ class FinaleSlide extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: env.onReplay,
-                  icon: const Icon(Icons.replay, size: 18),
-                  label: const Text('Replay'),
+                  onPressed: env.onShare,
+                  icon: const Icon(FluentIcons.share_16_filled, size: 18),
+                  label: const Text('Share'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.white,
                     side: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.5)),
+                      color: Colors.white.withValues(alpha: 0.5),
+                    ),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                 ),
@@ -256,68 +344,151 @@ class FinaleSlide extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 18),
         Reveal(
           animation: a,
           start: 0.45,
           end: 0.85,
-          child: SizedBox(
-            height: 34,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: jumpable.length + env.otherYears.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 6),
-              itemBuilder: (context, i) {
-                if (i < jumpable.length) {
-                  final index = jumpable[i];
-                  return _Chip(
-                    label: env.story.slides[index].label,
-                    onTap: () => env.onJump?.call(index),
-                  );
-                }
-                final year = env.otherYears[i - jumpable.length];
-                return _Chip(
-                  label: '$year Wrapped',
-                  icon: Icons.history,
-                  onTap: () => env.onOpenYear?.call(year),
-                );
-              },
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('JUMP BACK IN', style: WrappedType.eyebrow(context)),
+              const SizedBox(height: 10),
+              SizedBox(
+                height: _JumpCard.height,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  // Lets the cards run to the screen's edge as they scroll,
+                  // rather than being cut off at the slide's margin.
+                  clipBehavior: Clip.none,
+                  itemCount: jumpable.length + env.otherYears.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (context, i) {
+                    if (i < jumpable.length) {
+                      final index = jumpable[i];
+                      final slide = env.story.slides[index];
+                      return _JumpCard(
+                        label: slide.label,
+                        icon: _slideIcon(slide, env.w),
+                        palette: WrappedPalette.of(slide, env.w),
+                        onTap: () => env.onJump?.call(index),
+                      );
+                    }
+                    final year = env.otherYears[i - jumpable.length];
+                    return _JumpCard(
+                      label: '$year recap',
+                      icon: Icons.history,
+                      onTap: () => env.onOpenYear?.call(year),
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
         ),
       ],
     );
   }
+
+  static IconData _slideIcon(WrappedSlide slide, YearWrapped w) =>
+      switch (slide) {
+        WrappedSlide.intro => Icons.auto_awesome,
+        WrappedSlide.numbers => Icons.bar_chart,
+        WrappedSlide.shape => Icons.show_chart,
+        WrappedSlide.rhythm => Icons.local_fire_department,
+        WrappedSlide.timing => Icons.schedule,
+        WrappedSlide.bigBooks => Icons.menu_book,
+        WrappedSlide.mostTime => Icons.hourglass_bottom,
+        WrappedSlide.byRating => Icons.star,
+        WrappedSlide.bookOfYear => Icons.emoji_events,
+        WrappedSlide.people => Icons.person,
+        WrappedSlide.formats => Icons.category,
+        WrappedSlide.personality =>
+          w.personality == null
+              ? Icons.face
+              : personalityIcon(w.personality!.trait),
+        WrappedSlide.discoveries => Icons.lightbulb,
+        WrappedSlide.finale => Icons.summarize,
+      };
 }
 
-class _Chip extends StatelessWidget {
+/// A small card that drops back into one part of the story, drawn in that
+/// slide's own colours so it reads as a glimpse of it. Without a [palette] it
+/// is a quiet outlined card — another year's Wrapped rather than this one's.
+class _JumpCard extends StatelessWidget {
+  static const double height = 92;
+  static const double width = 84;
+
   final String label;
-  final IconData? icon;
+  final IconData icon;
+  final WrappedPalette? palette;
   final VoidCallback onTap;
 
-  const _Chip({required this.label, required this.onTap, this.icon});
+  const _JumpCard({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+    this.palette,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(17),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(17),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 14, color: Colors.white),
-                const SizedBox(width: 6),
-              ],
-              Text(label,
-                  style: WrappedType.caption(context, alpha: 0.95)
-                      .copyWith(fontWeight: FontWeight.w600)),
-            ],
+    final p = palette;
+    final radius = BorderRadius.circular(16);
+    return SizedBox(
+      width: width,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          gradient: p == null
+              ? null
+              : LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: p.gradient.skip(1).toList(),
+                ),
+          color: p == null ? Colors.white.withValues(alpha: 0.06) : null,
+          border: Border.all(
+            color: Colors.white.withValues(alpha: p == null ? 0.28 : 0.14),
+          ),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 10, 8, 9),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.black.withValues(alpha: 0.22),
+                    ),
+                    child: Icon(
+                      icon,
+                      size: 17,
+                      color: p?.accent ?? Colors.white,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: WrappedType.caption(context, alpha: 1).copyWith(
+                      fontSize: 12,
+                      height: 1.15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -325,171 +496,327 @@ class _Chip extends StatelessWidget {
   }
 }
 
-/// The year on one card — the thing most worth posting.
+/// The year's three headline figures — books, time, pages — each left out
+/// when the year has none of it.
+List<(int, String Function(int), String)> _headline(YearWrapped w) => [
+  if (w.booksFinished > 0)
+    (
+      w.booksFinished,
+      YearWrapped.formatNumber,
+      w.booksFinished == 1 ? 'book' : 'books',
+    ),
+  if (w.minutes > 0) (w.minutes, YearWrapped.formatMinutes, 'read'),
+  if (w.displayPages > 0)
+    (w.displayPages, YearWrapped.formatNumber, 'pages'),
+];
+
+/// The year's books for the summary, under their heading: the reader's own
+/// top five where they ranked the year; else the highest rated, favourites
+/// first among equals; else the one book Wrapped could name; else none.
+(String?, List<WrappedBook>) _yearList(YearWrapped w) {
+  if (w.topRanked.isNotEmpty) {
+    return ('TOP BOOKS', w.topRanked.take(5).toList());
+  }
+  if (w.ratedBooks.isNotEmpty) {
+    return ('HIGHEST RATED', w.highestRated.take(5).toList());
+  }
+  if (w.bookOfTheYear case (final book, _)) {
+    return ('BOOK OF THE YEAR', [book]);
+  }
+  return (null, const []);
+}
+
+/// The year on one card — the thing most worth posting. A stat sheet: three
+/// headline figures, sessions and the average rating on a quieter line
+/// under them, and the year's top books by name. Any figure the year has no data for drops out, and the rest close
+/// up.
+///
+/// Headed by the year and the feature's name in one line, and signed with
+/// the ReadStats mark at the foot, on screen as in the share image, so the
+/// card carries its source wherever it goes.
 class WrappedPoster extends StatelessWidget {
   final WrappedStory story;
   final WrappedPalette palette;
 
-  /// Adds the ReadStats mark along the card's foot, as the book share cards
-  /// do. On for the share image, where the card sits mid-frame and the mark
-  /// goes wherever the card goes.
-  final bool branded;
+  /// Whether to draw the card's panel and border. Off in the share image,
+  /// where the whole frame is the canvas and the layout sits on it as is.
+  final bool framed;
+
+  /// The slide's entrance, which counts the headline figures up. Complete
+  /// by default, as in the share image.
+  final Animation<double> animation;
 
   const WrappedPoster({
     super.key,
     required this.story,
     required this.palette,
-    this.branded = false,
+    this.framed = true,
+    this.animation = kAlwaysCompleteAnimation,
   });
 
   @override
   Widget build(BuildContext context) {
     final w = story.wrapped;
-    final pick = w.bookOfTheYear;
-    final personality = w.personality;
 
-    final cells = <(String, String)>[
-      if (w.booksFinished > 0)
-        (YearWrapped.formatNumber(w.booksFinished),
-            w.booksFinished == 1 ? 'book' : 'books'),
-      if (w.minutes > 0) (YearWrapped.formatMinutes(w.minutes), 'reading'),
-      if (w.displayPages > 0) (YearWrapped.formatNumber(w.displayPages), 'pages'),
+    final headline = _headline(w);
+
+    // A quieter line under the headline figures, not a second grid of them.
+    final details = <(String, String)>[
       if (w.sessions > 0)
-        (YearWrapped.formatNumber(w.sessions),
-            w.sessions == 1 ? 'session' : 'sessions'),
-    ].take(4).toList();
+        (
+          YearWrapped.formatNumber(w.sessions),
+          w.sessions == 1 ? 'session' : 'sessions',
+        ),
+      if (w.ratedBooks.isNotEmpty)
+        ('${w.averageRating.toStringAsFixed(1)}★', 'average rating'),
+    ];
+
+    final (listTitle, list) = _yearList(w);
+
+    // The share image has the whole 9:16 frame to itself, so the same layout
+    // opens up there: larger type and more air between its parts.
+    final k = framed ? 1.0 : 1.22;
+    double gap(double v) => framed ? v : v * 1.45;
+
+    final divider = Divider(
+      height: gap(26),
+      color: Colors.white.withValues(alpha: 0.15),
+    );
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        color: Colors.black.withValues(alpha: 0.28),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
-      ),
+      padding: framed
+          ? const EdgeInsets.fromLTRB(22, 20, 22, 18)
+          : EdgeInsets.zero,
+      decoration: framed
+          ? BoxDecoration(
+              borderRadius: BorderRadius.circular(28),
+              color: Colors.black.withValues(alpha: 0.28),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+            )
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('MY YEAR IN READING', style: WrappedType.eyebrow(context)),
-          const SizedBox(height: 4),
-          ShaderMask(
-            shaderCallback: (rect) => LinearGradient(
-              colors: [Colors.white, palette.accent],
-            ).createShader(rect),
-            child: Text('${w.year}', style: WrappedType.hero(context, size: 72)),
-          ),
-          const SizedBox(height: 18),
-          for (var row = 0; row < cells.length; row += 2)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Row(
-                children: [
-                  Expanded(child: _PosterCell(cells[row], palette.accent)),
-                  Expanded(
-                    child: row + 1 < cells.length
-                        ? _PosterCell(cells[row + 1], palette.accent)
-                        : const SizedBox(),
+          // The year and the name, with the year's #1 cover beside them —
+          // the card's one picture.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ShaderMask(
+                      shaderCallback: (rect) => LinearGradient(
+                        colors: [Colors.white, palette.accent],
+                      ).createShader(rect),
+                      child: Text(
+                        '${w.year}',
+                        style: WrappedType.hero(context, size: 52 * k),
+                      ),
+                    ),
+                    Text(
+                      'Recap',
+                      style: WrappedType.title(context, size: 24 * k),
+                    ),
+                  ],
+                ),
+              ),
+              if (list.isNotEmpty)
+                Transform.rotate(
+                  angle: 0.05,
+                  child: WrappedCover(
+                    book: list.first,
+                    width: 78 * k,
+                    palette: palette,
                   ),
+                ),
+            ],
+          ),
+          if (headline.isNotEmpty) ...[
+            SizedBox(height: gap(16)),
+            _StatRow(
+              cells: headline,
+              size: 32 * k,
+              labelSize: 12 * k,
+              animation: animation,
+            ),
+          ],
+          if (details.isNotEmpty) ...[
+            SizedBox(height: gap(12)),
+            Text.rich(
+              TextSpan(
+                children: [
+                  for (final (i, (value, label)) in details.indexed) ...[
+                    if (i > 0) const TextSpan(text: '   ·   '),
+                    TextSpan(
+                      text: value,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    TextSpan(text: ' $label'),
+                  ],
                 ],
               ),
-            ),
-          if (pick != null || personality != null)
-            Divider(height: 18, color: Colors.white.withValues(alpha: 0.15)),
-          if (pick != null) ...[
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                WrappedCover(book: pick.$1, width: 40, palette: palette),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('BOOK OF THE YEAR',
-                          style: WrappedType.eyebrow(context)
-                              .copyWith(fontSize: 10)),
-                      const SizedBox(height: 3),
-                      Text(pick.$1.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: WrappedType.title(context, size: 16)),
-                    ],
-                  ),
-                ),
-              ],
+              style: WrappedType.caption(
+                context,
+                alpha: 0.7,
+              ).copyWith(fontSize: 14 * k, fontWeight: FontWeight.w600),
             ),
           ],
-          if (personality != null) ...[
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.12),
-                  ),
-                  child: Icon(personalityIcon(personality.trait),
-                      size: 20, color: palette.accent),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('READER PERSONALITY',
-                          style: WrappedType.eyebrow(context)
-                              .copyWith(fontSize: 10)),
-                      const SizedBox(height: 3),
-                      Text(personality.title,
-                          style: WrappedType.title(context, size: 16)),
-                      // The figure that earned it — without it, the label
-                      // reads as arbitrary to anyone seeing the card cold.
-                      const SizedBox(height: 2),
-                      Text(personality.evidence,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: WrappedType.caption(context, alpha: 0.7)),
-                    ],
-                  ),
-                ),
-              ],
+          if (listTitle != null) ...[
+            divider,
+            Text(
+              listTitle,
+              style: WrappedType.eyebrow(context).copyWith(fontSize: 10 * k),
             ),
+            SizedBox(height: gap(8)),
+            for (final (i, b) in list.indexed)
+              Padding(
+                padding: EdgeInsets.only(top: i == 0 ? 0 : gap(8)),
+                // Counts down from the bottom, #1 last.
+                child: Reveal(
+                  animation: animation,
+                  start: 0.3 + (list.length - 1 - i) * 0.07,
+                  end: 0.55 + (list.length - 1 - i) * 0.07,
+                  lift: 14,
+                  child: _ListRow(
+                    rank: i + 1,
+                    book: b,
+                    palette: palette,
+                    numbered: list.length > 1,
+                    // Titles run long; they stay near the card's size so
+                    // fewer are cut short.
+                    scale: framed ? 1 : 1.04,
+                  ),
+                ),
+              ),
           ],
-          if (branded) ...[
-            const SizedBox(height: 4),
-            Divider(height: 28, color: Colors.white.withValues(alpha: 0.15)),
-            const WrappedBrand(alignment: MainAxisAlignment.end),
-          ],
+          SizedBox(height: gap(16)),
+          WrappedBrand(
+            alignment: MainAxisAlignment.end,
+            iconSize: 22 * k,
+            fontSize: 15 * k,
+          ),
         ],
       ),
     );
   }
 }
 
-class _PosterCell extends StatelessWidget {
-  final (String, String) cell;
-  final Color accent;
+/// Up to three figures side by side in equal columns, each over its label.
+class _StatRow extends StatelessWidget {
+  /// Each a count, how to print it, and its label.
+  final List<(int, String Function(int), String)> cells;
+  final double size;
+  final double labelSize;
 
-  const _PosterCell(this.cell, this.accent);
+  /// Counts the figures up over its opening; complete by default.
+  final Animation<double> animation;
+
+  const _StatRow({
+    required this.cells,
+    required this.size,
+    this.labelSize = 12,
+    this.animation = kAlwaysCompleteAnimation,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(cell.$1,
-              maxLines: 1, style: WrappedType.hero(context, size: 38)),
+        for (var i = 0; i < 3; i++)
+          Expanded(
+            child: i < cells.length
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: CountUp(
+                          animation: animation,
+                          value: cells[i].$1,
+                          format: cells[i].$2,
+                          start: 0.1 + i * 0.06,
+                          end: 0.65 + i * 0.06,
+                          style: WrappedType.hero(context, size: size),
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        cells[i].$3,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: WrappedType.caption(context, alpha: 0.7)
+                            .copyWith(
+                              fontSize: labelSize,
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                    ],
+                  )
+                : const SizedBox(),
+          ),
+      ],
+    );
+  }
+}
+
+/// One book on the card's list: its place, the title and its stars. The
+/// #1's cover heads the card instead of a thumbnail here.
+class _ListRow extends StatelessWidget {
+  final int rank;
+  final WrappedBook book;
+  final WrappedPalette palette;
+
+  /// Whether to show [rank]: not for a list of one.
+  final bool numbered;
+
+  /// Grows the row's type, for the share image.
+  final double scale;
+
+  const _ListRow({
+    required this.rank,
+    required this.book,
+    required this.palette,
+    required this.numbered,
+    this.scale = 1,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        if (numbered)
+          SizedBox(
+            width: 18 * scale,
+            child: Text(
+              '$rank',
+              style: WrappedType.title(context, size: 14 * scale).copyWith(
+                color: rank == 1
+                    ? palette.accent
+                    : Colors.white.withValues(alpha: 0.6),
+              ),
+            ),
+          ),
+        Expanded(
+          child: Text(
+            book.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: WrappedType.title(context, size: 15 * scale),
+          ),
         ),
-        const SizedBox(height: 2),
-        Text(cell.$2,
-            style: WrappedType.caption(context, alpha: 0.75)
-                .copyWith(fontWeight: FontWeight.w600)),
+        if (book.isRated) ...[
+          const SizedBox(width: 8),
+          WrappedStars(rating: book.rating, size: 11 * scale),
+        ],
       ],
     );
   }

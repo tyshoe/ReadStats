@@ -34,12 +34,30 @@ class WrappedPalette {
   static const rhythm = WrappedPalette(
       [Color(0xFF220520), Color(0xFF7A1257), Color(0xFFE0457B)],
       Color(0xFFFFB86B));
-  /// Dusk: the hours of the day.
-  static const timing = WrappedPalette(
-      [Color(0xFF0A0620), Color(0xFF3B1E6E), Color(0xFFF06A4D)],
-      Color(0xFFFFC46B));
+  /// The when-you-read slide takes the sky of the reader's time of day.
+  /// Indexed like kDaypartLabels: morning, afternoon, evening, night.
+  /// The skies match the slide's own backdrop (TimingSky), so the page
+  /// colour and the jump-to card agree with it.
+  static const List<WrappedPalette> timingSkies = [
+    // Sunrise.
+    WrappedPalette([Color(0xFF2E2F7A), Color(0xFF7D6BB8), Color(0xFFF2A68A)],
+        Color(0xFFFFE29A)),
+    // Afternoon.
+    WrappedPalette([Color(0xFF0B5CAD), Color(0xFF2A93DA), Color(0xFF6CC4EC)],
+        Color(0xFFFFF07A)),
+    // Sunset.
+    WrappedPalette([Color(0xFF3A1C71), Color(0xFFB0306E), Color(0xFFF2694A)],
+        Color(0xFFFFD27A)),
+    // Night.
+    WrappedPalette([Color(0xFF040823), Color(0xFF0D1650), Color(0xFF2B3C96)],
+        Color(0xFFC9D4FF)),
+  ];
   static const bigBooks = WrappedPalette(
       [Color(0xFF240808), Color(0xFF7C1D1D), Color(0xFFE2553C)],
+      Color(0xFFFFD166));
+  /// Late-night indigo: the hours that went into it.
+  static const mostTime = WrappedPalette(
+      [Color(0xFF0B0826), Color(0xFF2B1F75), Color(0xFF6A4CE0)],
       Color(0xFFFFD166));
   static const bookOfYear = WrappedPalette(
       [Color(0xFF110A02), Color(0xFF55380A), Color(0xFFC98A0B)],
@@ -95,8 +113,9 @@ class WrappedPalette {
         WrappedSlide.numbers => numbers,
         WrappedSlide.shape => shape,
         WrappedSlide.rhythm => rhythm,
-        WrappedSlide.timing => timing,
+        WrappedSlide.timing => timingSkies[w.peakDaypart ?? 2],
         WrappedSlide.bigBooks => bigBooks,
+        WrappedSlide.mostTime => mostTime,
         WrappedSlide.bookOfYear => bookOfYear,
         WrappedSlide.byRating => byRating,
         WrappedSlide.people => people,
@@ -334,11 +353,20 @@ class CountUp extends StatelessWidget {
     );
     return AnimatedBuilder(
       animation: curved,
-      builder: (context, _) => Text(
-        format((value * curved.value).round()),
-        maxLines: 1,
-        style: style,
-      ),
+      // Fades in over the first moments of its count, so a figure waiting
+      // its turn isn't left on the page as a bare 0 while the rest of the
+      // slide moves.
+      builder: (context, _) {
+        final t = ((animation.value - start) / (end - start)).clamp(0.0, 1.0);
+        return Opacity(
+          opacity: (t * 5).clamp(0.0, 1.0),
+          child: Text(
+            format((value * curved.value).round()),
+            maxLines: 1,
+            style: style,
+          ),
+        );
+      },
     );
   }
 }
@@ -383,6 +411,7 @@ class WrappedCover extends StatelessWidget {
       );
     }
 
+    final small = width < 56;
     return Container(
       width: width,
       height: width * 1.5,
@@ -397,19 +426,24 @@ class WrappedCover extends StatelessWidget {
         ),
         border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
       ),
+      // Too small to print a title on — a rank row's thumbnail — it shows
+      // only the book mark, centred.
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment:
+            small ? CrossAxisAlignment.center : CrossAxisAlignment.start,
         children: [
+          if (small) const Spacer(),
           Icon(Icons.auto_stories,
-              size: width * 0.18, color: Colors.white.withValues(alpha: 0.8)),
+              size: width * (small ? 0.5 : 0.18),
+              color: Colors.white.withValues(alpha: 0.8)),
           const Spacer(),
-          Text(
+          if (!small) Text(
             book.title,
             maxLines: 4,
             overflow: TextOverflow.ellipsis,
             style: WrappedType.title(context, size: math.max(9, width * 0.11)),
           ),
-          if (book.author.isNotEmpty && width >= 70) ...[
+          if (!small && book.author.isNotEmpty && width >= 70) ...[
             SizedBox(height: width * 0.04),
             Text(
               book.author,
@@ -428,19 +462,29 @@ class WrappedCover extends StatelessWidget {
 /// Small ReadStats mark for share images: present, never shouting.
 class WrappedBrand extends StatelessWidget {
   final MainAxisAlignment alignment;
+  final double iconSize;
+  final double fontSize;
 
-  const WrappedBrand({super.key, this.alignment = MainAxisAlignment.center});
+  const WrappedBrand({
+    super.key,
+    this.alignment = MainAxisAlignment.center,
+    this.iconSize = 18,
+    this.fontSize = 13,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisAlignment: alignment,
       children: [
-        Image.asset('assets/icon/readstats_white.png', width: 18, height: 18),
-        const SizedBox(width: 6),
+        Image.asset('assets/icon/readstats_white.png',
+            width: iconSize, height: iconSize),
+        SizedBox(width: iconSize / 3),
         Text('ReadStats',
-            style: WrappedType.caption(context, alpha: 0.85)
-                .copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.3)),
+            style: WrappedType.caption(context, alpha: 0.85).copyWith(
+                fontSize: fontSize,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.3)),
       ],
     );
   }

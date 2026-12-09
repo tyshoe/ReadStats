@@ -16,7 +16,8 @@ import 'package:read_stats/ui/widgets/book_picker_sheet.dart';
 /// stay, faded.
 class TopBooksPage extends StatefulWidget {
   final List<Map<String, dynamic>> books;
-  final SettingsViewModel settingsViewModel;
+  /// For the accent; without it — opened from Wrapped — the theme's.
+  final SettingsViewModel? settingsViewModel;
 
   /// The list to open on, by its [TopBooksStore] key.
   final String initialKey;
@@ -24,7 +25,7 @@ class TopBooksPage extends StatefulWidget {
   const TopBooksPage({
     super.key,
     required this.books,
-    required this.settingsViewModel,
+    this.settingsViewModel,
     required this.initialKey,
   });
 
@@ -156,8 +157,8 @@ class _TopBooksPageState extends State<TopBooksPage> {
         content: Text(
           'This removes all $count ${count == 1 ? 'book' : 'books'} from the '
           'list. They stay in your library.'
-          '${allTime ? '' : ' Wrapped will go back to choosing its own book '
-              'of $name.'}',
+          '${allTime ? '' : ' Your $name recap will ask you to rank '
+              'the year again.'}',
         ),
         actions: [
           TextButton(
@@ -239,7 +240,9 @@ class _TopBooksPageState extends State<TopBooksPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final accent = widget.settingsViewModel.accentColorNotifier.value;
+    final accent =
+        widget.settingsViewModel?.accentColorNotifier.value ??
+        theme.colorScheme.primary;
     final muted = theme.colorScheme.onSurfaceVariant;
     return ValueListenableBuilder<Map<String, List<int>>>(
       valueListenable: _store.lists,

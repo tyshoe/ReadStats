@@ -692,7 +692,7 @@ class NotificationService {
 
     await _plugin.zonedSchedule(
       id: _yearlyWrappedId,
-      title: 'Your ${scheduledDate.year} Wrapped is ready',
+      title: 'Your ${scheduledDate.year} recap is ready',
       body: body,
       scheduledDate: scheduledDate,
       notificationDetails: _details(body),
