@@ -849,12 +849,19 @@ class _BookFormPageState extends State<BookFormPage> {
   }
 
   Future<void> _selectDate(BuildContext context, bool isStartDate) async {
+    final firstDate =
+        isStartDate ? DateTime(1900) : _dateStarted ?? DateTime(1900);
+    var initialDate = isStartDate
+        ? _dateStarted ?? _dateToday
+        : _dateFinished ?? _dateStarted ?? _dateToday;
+    // On a reread the finish shown is the earlier read's, before this
+    // read's start — outside the range, which the picker refuses.
+    if (initialDate.isBefore(firstDate)) initialDate = firstDate;
+    if (initialDate.isAfter(_dateToday)) initialDate = _dateToday;
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: isStartDate
-          ? _dateStarted ?? _dateToday
-          : _dateFinished ?? _dateStarted ?? _dateToday,
-      firstDate: isStartDate ? DateTime(1900) : _dateStarted ?? DateTime(1900),
+      initialDate: initialDate,
+      firstDate: firstDate,
       lastDate: _dateToday,
       builder: (BuildContext context, Widget? child) {
         return Theme(data: Theme.of(context), child: child!);
@@ -865,7 +872,12 @@ class _BookFormPageState extends State<BookFormPage> {
       setState(() {
         if (isStartDate) {
           _dateStarted = picked;
-          if (_dateFinished != null && _dateFinished!.isBefore(picked)) {
+          // A finish before the new start can't be true — unless the book
+          // is on Reading, where the finish is an earlier read's (a reread)
+          // and clearing it would take that read out of its year.
+          if (_shelfId != Shelf.currentlyReading &&
+              _dateFinished != null &&
+              _dateFinished!.isBefore(picked)) {
             _dateFinished = null;
           }
           // Auto-advance to Currently Reading only if currently on Want to Read

@@ -4,6 +4,8 @@ import 'package:read_stats/data/models/book.dart';
 import 'package:read_stats/data/models/book_tag.dart';
 import 'package:read_stats/data/models/cover_shape.dart';
 import 'package:read_stats/data/models/goal.dart';
+import 'package:read_stats/data/models/read.dart';
+import 'package:read_stats/data/models/read_status.dart';
 import 'package:read_stats/data/models/session.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/data/models/tag.dart';
@@ -126,6 +128,34 @@ import 'package:read_stats/data/services/top_books_store.dart';
 ///   Both years' lists fill Wrapped's Top books slide (#1 and four more)
 ///   and the covers on its summary poster; clearing a year's list there
 ///   shows its highest rated instead, with a nudge to rank them.
+/// * Shelf and finish date disagreeing (see `_readStateEdges`): a reread in
+///   progress — on Currently Reading with an earlier read's finish date and
+///   sessions either side of it, counted as finished on that date; a
+///   did-not-finish with a finish date, counted nowhere; and a Finished book
+///   with no dates, counted for all time only. Every count of finished books
+///   (Profile, Stats, goals, recaps, Wrapped, achievements, Library's year
+///   filter) has to agree on all three.
+/// * Reads: the loader makes most of them from these rows the way the v19
+///   upgrade and old backups do (`ReadsFromBookRow`), so the reread above
+///   becomes a finished read plus a reading one that starts on its first
+///   session since, with its sessions split between them — its book page,
+///   time left and the session pages count only the reread's (64 of 104
+///   pages, not 168), and its next session picks up on the reread's page;
+///   the did-not-finish an abandoned read; the undated book a finished read
+///   with no dates.
+/// * Rereads with their whole history (see `_rereads`), whose reads the
+///   loader restores as a backup's: a book read in two different years with
+///   a different rating each time; one finished twice last year (×2 in last
+///   year's Wrapped, counted twice); one finished twice last month (×2 in
+///   last month's recap and this year's Wrapped); and one given up on, then
+///   picked up again and finished. Every count of finished books counts each
+///   read; the book's row shows its last read. These and the reread in
+///   progress have a reading history on their book page (each read to edit
+///   or delete), their Finished and Unfinished pages offer Read again, and
+///   the activity feed has each read's start, finish and setting aside, the
+///   later ones as "again". Stats' rating lists name the read each rating
+///   came from ("Read 2"), the recap's share card marks the ×2, and finishing
+///   the reread in progress opens the rating sheet as "Finished again!".
 class DemoData {
   DemoData._();
 
@@ -159,6 +189,10 @@ class DemoDataset {
   /// `coverPath` but no URL here (or whose download fails) get a drawn one.
   final Map<int, String> coverUrls;
 
+  /// The reads of the books whose history is spelled out, to restore as a
+  /// backup's are; every other book's are made from its row.
+  final List<Read> reads;
+
   const DemoDataset({
     required this.tags,
     required this.books,
@@ -170,6 +204,7 @@ class DemoDataset {
     required this.topBooks,
     required this.seriesPlaceholders,
     required this.coverUrls,
+    this.reads = const [],
   });
 }
 
@@ -329,6 +364,46 @@ const _leatherstocking = [
   _Title('The Prairie', 'James Fenimore Cooper', 453, _ebook, ['Adventure'],
       series: 'The Leatherstocking Tales', position: 5),
 ];
+
+/// Where a book's shelf and its finish date tell different stories — what
+/// every count of finished books has to agree on (see ReadState). Left out of
+/// [_openLibrary], so they get drawn covers.
+///
+/// * A Christmas Carol: finished eight months ago and now on Currently Reading
+///   again, its old finish date kept — a reread in progress, with sessions on
+///   both sides of that date. Counts once, on that date.
+/// * Tristram Shandy: given up on, with the day it was abandoned in the
+///   finish date, as the book form allows. Counts nowhere.
+/// * Alice's Adventures in Wonderland: on Finished with no dates at all, read
+///   before the app. Counts for all time only.
+const _readStateEdges = (
+  reread: _Title('A Christmas Carol', 'Charles Dickens', 104, _paperback, ['Classic']),
+  abandoned: _Title('The Life and Opinions of Tristram Shandy, Gentleman',
+      'Laurence Sterne', 640, _paperback, ['Classic']),
+  undated: _Title("Alice's Adventures in Wonderland", 'Lewis Carroll', 192,
+      _hardback, ['Classic', 'Adventure']),
+);
+
+/// Books read more than once, with every read spelled out (see
+/// `_buildRereads`):
+///
+/// * Northanger Abbey: read two years ago and again last year, liked better
+///   the second time.
+/// * A Little Princess: finished twice last year — once in Wrapped, ×2.
+/// * The Velveteen Rabbit: a short one finished twice last month — once in
+///   the recap, ×2.
+/// * The Island of Doctor Moreau: given up on early last year, then read
+///   through in the autumn.
+const _rereads = (
+  differentYears: _Title('Northanger Abbey', 'Jane Austen', 256, _paperback,
+      ['Classic', 'Romance']),
+  sameYear: _Title('A Little Princess', 'Frances Hodgson Burnett', 240,
+      _hardback, ['Classic']),
+  sameMonth: _Title('The Velveteen Rabbit', 'Margery Williams', 48,
+      _hardback, ['Classic']),
+  afterGivingUp: _Title('The Island of Doctor Moreau', 'H. G. Wells', 160,
+      _ebook, ['Science Fiction', 'Horror']),
+);
 
 /// For each title: Open Library cover id, work key, the edition that cover
 /// belongs to, and that edition's publisher and year — looked up once so
@@ -745,6 +820,9 @@ const _firstPublished = <String, int>{
   'The Pathfinder': 1840,
   'The Pioneers': 1823,
   'The Prairie': 1827,
+  'A Christmas Carol': 1843,
+  'The Life and Opinions of Tristram Shandy, Gentleman': 1759,
+  "Alice's Adventures in Wonderland": 1865,
 };
 
 const _reviews = [
@@ -786,6 +864,7 @@ class _Generator {
   final tags = <Tag>[];
   final tagIds = <String, int>{};
   final books = <Book>[];
+  final reads = <Read>[];
   final sessions = <Session>[];
   final bookTags = <BookTag>[];
   final coverUrls = <int, String>{};
@@ -817,6 +896,8 @@ class _Generator {
     _buildFirstYear();
     _buildLengthUnknown();
     _buildLeatherstocking();
+    _buildReadStateEdges();
+    _buildRereads();
 
     sessions.sort((a, b) => a.date.compareTo(b.date));
     final (goals, targets) = _buildGoals();
@@ -840,6 +921,7 @@ class _Generator {
         {'series_name': 'Anne of Green Gables', 'position': 5.0, 'title': null},
       ],
       coverUrls: coverUrls,
+      reads: reads,
     );
   }
 
@@ -956,6 +1038,115 @@ class _Generator {
     for (final (i, t) in _leatherstocking.indexed) {
       _addBook(t, Shelf.wantToRead, added: added.add(Duration(minutes: i)));
     }
+  }
+
+  /// The books in [_readStateEdges]. Built after everything else, so the
+  /// library before them comes out as it always has. Their sessions stay at
+  /// least eight days back, out of this week, so the weekly goals are as
+  /// they were.
+  void _buildReadStateEdges() {
+    DateTime ago(int days, int hour) =>
+        _at(today.subtract(Duration(days: days)), hour, 15);
+
+    // Read through in a week, then picked up again a fortnight ago: page
+    // numbers start over for the second read.
+    var id = books.length + 1;
+    final firstRead = [ago(262, 20), ago(260, 21), ago(258, 20), ago(256, 22)];
+    for (final at in firstRead) {
+      _session(id, at, 26, 40);
+    }
+    _pageReached.remove(id);
+    for (final (days, pages) in const [(15, 22), (12, 18), (9, 24)]) {
+      _session(id, ago(days, 21), pages, 35);
+    }
+    _addBook(_readStateEdges.reread, Shelf.currentlyReading,
+        added: ago(270, 19),
+        started: firstRead.first,
+        finished: firstRead.last,
+        fixedRating: 5);
+
+    // Abandoned a third of the way in; the finish date is the day it was.
+    id = books.length + 1;
+    final attempt = [ago(131, 20), ago(128, 21), ago(125, 20)];
+    for (final at in attempt) {
+      _session(id, at, 30, 55);
+    }
+    _addBook(_readStateEdges.abandoned, Shelf.unfinished,
+        added: ago(140, 21),
+        started: attempt.first,
+        finished: ago(120, 9));
+
+    _addBook(_readStateEdges.undated, Shelf.finished,
+        added: ago(380, 21), fixedRating: 4.5);
+  }
+
+  /// The books in [_rereads], after everything else so the library before
+  /// them comes out as it always has. Each read has its sittings, which
+  /// start over from page 1; the row is what the last read leaves on it.
+  void _buildRereads() {
+    final year = today.year;
+    DateTime on(int y, int m, int d, [int hour = 20]) => DateTime(y, m, d, hour);
+    final lastMonth = DateTime(year, today.month - 1);
+    DateTime inLastMonth(int day) =>
+        on(lastMonth.year, lastMonth.month, day, 21);
+
+    _readBook(_rereads.differentYears, added: on(year - 2, 4, 20), reads: [
+      (ReadStatus.finished, 3.5,
+          [on(year - 2, 5, 2), on(year - 2, 5, 6), on(year - 2, 5, 11)]),
+      (ReadStatus.finished, 4.5,
+          [on(year - 1, 8, 30), on(year - 1, 9, 3), on(year - 1, 9, 7)]),
+    ]);
+    _readBook(_rereads.sameYear, added: on(year - 1, 1, 28), reads: [
+      (ReadStatus.finished, 4.0,
+          [on(year - 1, 2, 4), on(year - 1, 2, 8), on(year - 1, 2, 12)]),
+      (ReadStatus.finished, 5.0,
+          [on(year - 1, 10, 14), on(year - 1, 10, 18), on(year - 1, 10, 21)]),
+    ]);
+    _readBook(_rereads.sameMonth, added: inLastMonth(1), reads: [
+      (ReadStatus.finished, 4.5, [inLastMonth(3)]),
+      (ReadStatus.finished, 5.0, [inLastMonth(18)]),
+    ]);
+    _readBook(_rereads.afterGivingUp, added: on(year - 1, 2, 20), reads: [
+      (ReadStatus.abandoned, null, [on(year - 1, 3, 1), on(year - 1, 3, 4)]),
+      (ReadStatus.finished, 4.0,
+          [on(year - 1, 11, 2), on(year - 1, 11, 5), on(year - 1, 11, 9)]),
+    ]);
+  }
+
+  /// A book read once for each of [reads] — its status, the rating it got
+  /// and the days of its sittings, the first being when it began and, when
+  /// it ended, the last when it did. The pages are spread over the sittings,
+  /// all of them for a finished read and a third for one given up on.
+  void _readBook(
+    _Title t, {
+    required DateTime added,
+    required List<(int, double?, List<DateTime>)> reads,
+  }) {
+    final id = books.length + 1;
+    Read? last;
+    for (final (status, rating, sittings) in reads) {
+      _pageReached.remove(id);
+      final pages = status == ReadStatus.finished ? t.pages : t.pages ~/ 3;
+      for (final (i, at) in sittings.indexed) {
+        final share = pages ~/ sittings.length +
+            (i == sittings.length - 1 ? pages % sittings.length : 0);
+        _session(id, at, share, 30 + share ~/ 2);
+      }
+      last = Read(
+        bookId: id,
+        status: status,
+        startedAt: sittings.first.toIso8601String(),
+        finishedAt: sittings.last.toIso8601String(),
+        rating: rating,
+        createdAt: sittings.first.toIso8601String(),
+      );
+      this.reads.add(last);
+    }
+    _addBook(t, last!.isFinished ? Shelf.finished : Shelf.unfinished,
+        added: added,
+        started: DateTime.parse(last.startedAt!),
+        finished: DateTime.parse(last.finishedAt!),
+        fixedRating: last.rating);
   }
 
   void _buildCurrent() {

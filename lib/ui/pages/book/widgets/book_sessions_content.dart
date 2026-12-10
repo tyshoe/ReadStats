@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:read_stats/data/models/read.dart';
 import 'package:read_stats/data/repositories/book_repository.dart';
+import 'package:read_stats/data/repositories/read_repository.dart';
 import 'package:read_stats/data/repositories/session_repository.dart';
+import 'package:read_stats/domain/read_history.dart';
 import 'package:read_stats/ui/pages/sessions/session_form_page.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/widgets/read_text.dart';
 
 /// List of every reading session logged for a single book. Tapping a session
 /// opens it for editing. A book-filtered version of the Sessions page list.
+/// A book read more than once lists each read's sessions under it, newest
+/// read first.
 class BookSessionsContent extends StatefulWidget {
   final Map<String, dynamic> book;
   final String dateFormatString;
@@ -34,6 +40,7 @@ class BookSessionsContent extends StatefulWidget {
 
 class _BookSessionsContentState extends State<BookSessionsContent> {
   List<Map<String, dynamic>> _sessions = [];
+  List<Read> _reads = const [];
   bool _loading = true;
   final _scrollController = ScrollController();
 
@@ -55,9 +62,11 @@ class _BookSessionsContentState extends State<BookSessionsContent> {
             .getSessionRowsByBookId(widget.book['id'] as int));
     all.sort((a, b) =>
         (b['date'] as String? ?? '').compareTo(a['date'] as String? ?? ''));
+    final reads = await ReadRepository().getReads(widget.book['id'] as int);
     if (mounted) {
       setState(() {
         _sessions = all;
+        _reads = reads;
         _loading = false;
       });
     }
@@ -166,6 +175,52 @@ class _BookSessionsContentState extends State<BookSessionsContent> {
     return '${m}m';
   }
 
+  /// The list's rows: on a book read more than once, a heading per read with
+  /// its sessions under it, newest read first; else just the sessions.
+  /// Sessions without a read of this book (there shouldn't be any) come last,
+  /// under no heading.
+  List<Object> get _rows {
+    if (_reads.length < 2) return _sessions;
+    final ordered = ReadHistory.ordered(_reads);
+    final known = {for (final r in ordered) r.id};
+    return [
+      for (final (i, read) in ordered.indexed.toList().reversed) ...[
+        (number: i + 1, read: read),
+        for (final s in _sessions)
+          if (s['read_id'] == read.id) s,
+      ],
+      for (final s in _sessions)
+        if (!known.contains(s['read_id'])) s,
+    ];
+  }
+
+  Widget _readHeading(BuildContext context, int number, Read read) {
+    final theme = Theme.of(context);
+    final count = _sessions.where((s) => s['read_id'] == read.id).length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Read $number · ${ReadText.status(read)}',
+            style: theme.textTheme.titleSmall
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            [
+              ReadText.dates(read, DateFormat(widget.dateFormatString)),
+              ReadText.sessions(count),
+            ].join(' · '),
+            style: theme.textTheme.bodySmall
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _sessionCard(BuildContext context, Map<String, dynamic> s) {
     final theme = Theme.of(context);
     final onVariant = theme.colorScheme.onSurfaceVariant;
@@ -268,13 +323,18 @@ class _BookSessionsContentState extends State<BookSessionsContent> {
       );
     }
 
+    final rows = _rows;
     final list = Scrollbar(
       controller: _scrollController,
       child: ListView.builder(
         controller: _scrollController,
         padding: EdgeInsets.fromLTRB(16, widget.expandable ? 4 : 16, 16, 16),
-        itemCount: _sessions.length,
-        itemBuilder: (ctx, i) => _sessionCard(ctx, _sessions[i]),
+        itemCount: rows.length,
+        itemBuilder: (ctx, i) => switch (rows[i]) {
+          (number: final int n, read: final Read r) => _readHeading(ctx, n, r),
+          final Map<String, dynamic> s => _sessionCard(ctx, s),
+          _ => const SizedBox.shrink(),
+        },
       ),
     );
 

@@ -19,6 +19,11 @@ class Session {
   final int? startPosition;
   final int? endPosition;
 
+  /// The read of the book this session belongs to (see `Read`). Set when the
+  /// session is stored and kept after: editing a session's date doesn't move
+  /// it to another read. Null only on sessions not yet stored.
+  final int? readId;
+
   Session({
     this.id,
     required this.bookId,
@@ -30,6 +35,7 @@ class Session {
     this.endPage,
     this.startPosition,
     this.endPosition,
+    this.readId,
   });
 
   Map<String, dynamic> toMap() {
@@ -44,6 +50,8 @@ class Session {
       'end_page': endPage,
       'start_position': startPosition,
       'end_position': endPosition,
+      // Left out when unknown, so an update never clears it.
+      'read_id': ?readId,
     };
   }
 
@@ -59,6 +67,7 @@ class Session {
       endPage: map['end_page'] as int?,
       startPosition: map['start_position'] as int?,
       endPosition: map['end_position'] as int?,
+      readId: map['read_id'] as int?,
     );
   }
 }

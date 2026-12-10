@@ -2,8 +2,12 @@ part of 'database_helper.dart';
 
 /// Aggregates for Statistics and the book detail sheet.
 extension StatsQueries on DatabaseHelper {
+  /// The book page's totals for [bookId]: those of its latest read — the
+  /// one being read, else the last one ended — so a reread's card counts
+  /// from its own first session. Every session when the book has no reads.
   Future<Map<String, dynamic>> getBookStats(int bookId) async {
     final db = await database;
+    final readId = ReadHistory.latest(await _readsOf(db, bookId))?.id;
     final result = await db.rawQuery('''
     SELECT 
       COUNT(sessions.id) AS session_count, 
@@ -28,9 +32,10 @@ extension StatsQueries on DatabaseHelper {
       ) AS days_to_complete
     FROM books
     LEFT JOIN sessions ON books.id = sessions.book_id
+      AND (? IS NULL OR sessions.read_id = ?)
     WHERE books.id = ?
     GROUP BY books.id
-  ''', [bookId]);
+  ''', [readId, readId, bookId]);
 
     if (result.isNotEmpty) {
       return result.first;
@@ -51,26 +56,28 @@ extension StatsQueries on DatabaseHelper {
   Future<Map<String, dynamic>> getAllBookStats(int selectedYear) async {
     final db = await database;
 
-    // If the selectedYear is not 0, filter by date_finished
-    String yearFilter = '';
-    if (selectedYear != 0) {
-      yearFilter = "AND strftime('%Y', books.date_finished) = '$selectedYear'";
-    }
+    // Every completed read (see ReadState): all of them for all time, and
+    // for a year those that ended in it. A book read twice is here twice,
+    // each time with that read's rating and time.
+    final completed = selectedYear == 0
+        ? 'r.status = ${ReadState.finishedStatus}'
+        : "${ReadState.datedFinishSql()} "
+            "AND strftime('%Y', r.finished_at) = '$selectedYear'";
 
     final result = await db.rawQuery('''
     WITH BookReadTimes AS (
       SELECT 
+        r.id AS read_id,
         books.id AS book_id,
         books.title AS book_title,
-        books.rating,
+        r.rating,
         books.page_count,
         COALESCE(SUM(sessions.duration_minutes), 0) AS total_read_time
-      FROM books
-      LEFT JOIN sessions ON books.id = sessions.book_id
-      WHERE
-        books.date_finished IS NOT NULL
-        $yearFilter
-      GROUP BY books.id
+      FROM reads r
+      JOIN books ON books.id = r.book_id
+      LEFT JOIN sessions ON sessions.read_id = r.id
+      WHERE $completed
+      GROUP BY r.id
     ),
     -- Filtered datasets for specific calculations
     ValidRatings AS (
@@ -136,7 +143,7 @@ extension StatsQueries on DatabaseHelper {
       (SELECT MIN(total_read_time) FROM ValidReadTimes) AS fastest_read_time,
       
       -- Counts from base dataset
-      COUNT(DISTINCT book_id) AS books_completed,
+      COUNT(*) AS books_completed,
       
       -- Book references
       (SELECT book_id FROM MaxRating) AS highest_rating_book_id,
@@ -199,17 +206,17 @@ extension StatsQueries on DatabaseHelper {
   Future<Map<double, int>> getRatingDistribution({int selectedYear = 0}) async {
     final db = await database;
 
-    String yearFilter = '';
-    if (selectedYear != 0) {
-      yearFilter = "AND strftime('%Y', date_finished) = '$selectedYear'";
-    }
+    // The same reads as getAllBookStats counts, by each read's rating.
+    final completed = selectedYear == 0
+        ? 'r.status = ${ReadState.finishedStatus}'
+        : "${ReadState.datedFinishSql()} "
+            "AND strftime('%Y', r.finished_at) = '$selectedYear'";
 
     final result = await db.rawQuery('''
-    SELECT rating, COUNT(*) as count
-    FROM books
-    WHERE date_finished IS NOT NULL
-      AND rating IS NOT NULL
-      $yearFilter
+    SELECT r.rating AS rating, COUNT(*) as count
+    FROM reads r
+    WHERE $completed
+      AND r.rating IS NOT NULL
     GROUP BY rating
     ORDER BY rating ASC
   ''');

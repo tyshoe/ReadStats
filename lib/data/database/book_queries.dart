@@ -2,32 +2,40 @@ part of 'database_helper.dart';
 
 /// Books: reads, writes and the lookups the book form uses.
 extension BookQueries on DatabaseHelper {
-  Future<void> addBooksBatch(List<Book> books) async {
+  /// Inserts [books], each with the reads its row describes — unless
+  /// [deriveReads] is false, for a restore that adds sessions and reads after
+  /// and calls [ReadQueries.deriveMissingReads] itself. Returns each book's
+  /// id, in order, or 0 for one that wasn't inserted.
+  Future<List<int>> addBooksBatch(List<Book> books,
+      {bool deriveReads = true}) async {
     final db = await database;
-    Batch batch = db.batch();
-
-    for (var book in books) {
-      batch.insert(
-        'books',
-        book.toMap(),
-        conflictAlgorithm: ConflictAlgorithm.ignore, // Avoid duplicate ID errors
-      );
-    }
-
-    await batch.commit(noResult: true);
+    final ids = await db.transaction((txn) async {
+      final batch = txn.batch();
+      for (var book in books) {
+        batch.insert(
+          'books',
+          book.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.ignore, // Avoid duplicate ID errors
+        );
+      }
+      final results = await batch.commit();
+      if (deriveReads) await _deriveMissingReads(txn, moveShelves: false);
+      return [for (final r in results) r is int && r > 0 ? r : 0];
+    });
     DatabaseHelper.booksChanged.notify();
     if (kDebugMode) {
       print('Batch book insert complete. ${books.length} books added.');
     }
+    return ids;
   }
 
   Future<List<int>> getBookYears() async {
     final db = await database;
     try {
       final result = await db.rawQuery('''
-      SELECT DISTINCT strftime('%Y', date_finished) AS year
-      FROM books
-      WHERE date_finished IS NOT NULL
+      SELECT DISTINCT strftime('%Y', r.finished_at) AS year
+      FROM reads r
+      WHERE ${ReadState.datedFinishSql()}
       ORDER BY year DESC
     ''');
 
@@ -46,7 +54,9 @@ extension BookQueries on DatabaseHelper {
   Future<Map<String, dynamic>?> getBookById(int bookId) async {
     final db = await database;
     final result = await db.rawQuery('''
-      SELECT b.*, s.name as shelf_name, se.name as series_name
+      SELECT b.*, s.name as shelf_name, se.name as series_name,
+        ${ReadState.finishedReadsSql()},
+        ${ReadState.readsListSql()}
       FROM books b
       LEFT JOIN shelves s ON b.shelf_id = s.id
       LEFT JOIN series se ON b.series_id = se.id
@@ -59,9 +69,22 @@ extension BookQueries on DatabaseHelper {
     return null;
   }
 
+  /// Inserts a book with the reads its row describes, on the shelf it was
+  /// given.
   Future<int> insertBook(Map<String, dynamic> book) async {
     final db = await database;
-    final id = await db.insert('books', book);
+    final id = await db.transaction((txn) async {
+      final id = await txn.insert('books', book);
+      final state = await _readState(txn, id);
+      if (state != null) {
+        final plan =
+            ReadsFromBookRow.derive(state.book, const [], now: DateTime.now());
+        if (plan.reads.isNotEmpty) {
+          await _applyReadPlan(txn, state, ReadPlan(reads: plan.reads));
+        }
+      }
+      return id;
+    });
     DatabaseHelper.booksChanged.notify();
     return id;
   }
@@ -73,8 +96,11 @@ extension BookQueries on DatabaseHelper {
       final List<String> conditions = [];
       final List<dynamic> arguments = [];
 
+      // A year's books are those with a read completed in it.
       if (yearFilter != 0) {
-        conditions.add("strftime('%Y', b.date_finished) = ?");
+        conditions.add('EXISTS (SELECT 1 FROM reads r '
+            'WHERE r.book_id = b.id AND ${ReadState.datedFinishSql()} '
+            "AND strftime('%Y', r.finished_at) = ?)");
         arguments.add(yearFilter.toString());
       }
 
@@ -84,7 +110,9 @@ extension BookQueries on DatabaseHelper {
       }
 
       String query = '''
-        SELECT b.*, s.name as shelf_name, se.name as series_name
+        SELECT b.*, s.name as shelf_name, se.name as series_name,
+          ${ReadState.finishedReadsSql()},
+          ${ReadState.readsListSql()}
         FROM books b
         LEFT JOIN shelves s ON b.shelf_id = s.id
         LEFT JOIN series se ON b.series_id = se.id
@@ -105,36 +133,41 @@ extension BookQueries on DatabaseHelper {
     }
   }
 
+  /// Saves a whole book row, as the book form and importers build it. Its
+  /// shelf, dates, rating and review go through its reads
+  /// ([ReadMoves.formEdit]) — only what differs from the stored book — and
+  /// everything else is written as it is.
   Future<int> updateBook(Map<String, dynamic> book) async {
     final db = await database;
-    final result = await db.update(
-      'books',
-      book,
-      where: 'id = ?',
-      whereArgs: [book['id']],
-    );
-    // Finished books don't belong in the reading planner.
-    if (book['shelf_id'] == Shelf.finished) {
-      await db.delete('planner_books',
-          where: 'book_id = ?', whereArgs: [book['id']]);
-    }
+    final id = book['id'] as int;
+    final result = await db.transaction((txn) async {
+      final plain = {...book}
+        ..remove('shelf_id')
+        ..removeWhere((k, _) => BookMirror.columns.contains(k));
+      final result = await txn.update('books', plain,
+          where: 'id = ?', whereArgs: [id]);
+      final state = await _readState(txn, id);
+      if (state != null) {
+        final rating = book['rating'];
+        await _applyReadPlan(
+          txn,
+          state,
+          ReadMoves.formEdit(
+            state,
+            shelfId: book['shelf_id'] as int?,
+            started: book['date_started'] as String?,
+            finished: book['date_finished'] as String?,
+            rating: rating is num ? rating.toDouble() : null,
+            review: book['user_review'] as String?,
+            day: DateTime.now(),
+            now: DateTime.now(),
+          ),
+        );
+      }
+      return result;
+    });
     DatabaseHelper.booksChanged.notify();
-    return result;
-  }
-
-  Future<int> updateBookPartial(int id, Map<String, dynamic> updates) async {
-    final db = await database;
-    final result = await db.update(
-      'books',
-      updates,
-      where: 'id = ?',
-      whereArgs: [id],
-    );
-    // Finished books don't belong in the reading planner.
-    if (updates['shelf_id'] == Shelf.finished) {
-      await db.delete('planner_books', where: 'book_id = ?', whereArgs: [id]);
-    }
-    DatabaseHelper.booksChanged.notify();
+    DatabaseHelper.sessionsChanged.notify();
     return result;
   }
 
@@ -255,42 +288,35 @@ extension BookQueries on DatabaseHelper {
   }
 
   /// The reader's rating: null when not rated, which is not the same as 0.
-  Future<void> updateBookRating(int bookId, double? rating) async {
-    final db = await database;
-    await db.update(
-      'books',
-      {'rating': rating},
-      where: 'id = ?',
-      whereArgs: [bookId],
-    );
-    DatabaseHelper.booksChanged.notify();
-  }
+  /// It goes on the read it belongs to ([ReadHistory.rated]).
+  Future<void> updateBookRating(int bookId, double? rating) => changeReads(
+      bookId,
+      (s) => ReadMoves.move(s,
+          rating: rating, day: DateTime.now(), now: DateTime.now()));
 
-  /// The reader's review; null clears it.
-  Future<void> updateBookReview(int bookId, String? review) async {
-    final db = await database;
-    await db.update(
-      'books',
-      {'user_review': review},
-      where: 'id = ?',
-      whereArgs: [bookId],
-    );
-    DatabaseHelper.booksChanged.notify();
-  }
+  /// The reader's review; null clears it. On the same read as the rating.
+  Future<void> updateBookReview(int bookId, String? review) => changeReads(
+      bookId,
+      (s) => ReadMoves.move(s,
+          review: review, day: DateTime.now(), now: DateTime.now()));
 
-  Future<void> updateBookShelf(int bookId, int shelfId) async {
-    final db = await database;
-    await db.update(
-      'books',
-      {'shelf_id': shelfId},
-      where: 'id = ?',
-      whereArgs: [bookId],
-    );
-    // Finished books don't belong in the reading planner.
-    if (shelfId == Shelf.finished) {
-      await db
-          .delete('planner_books', where: 'book_id = ?', whereArgs: [bookId]);
-    }
-    DatabaseHelper.booksChanged.notify();
+  /// Moves a book to [shelfId] (null leaves the shelf) with the reading
+  /// dates the page changed in [dates] (`date_started` / `date_finished`,
+  /// ISO strings or null), on [day], through its reads ([ReadMoves.move]):
+  /// one transaction, one change notice. Returns the book row as it now is.
+  Future<Map<String, dynamic>?> moveBookToShelf(
+    int bookId, {
+    int? shelfId,
+    Map<String, String?> dates = const {},
+    DateTime? day,
+  }) {
+    assert(dates.keys.every({'date_started', 'date_finished'}.contains));
+    return changeReads(
+        bookId,
+        (s) => ReadMoves.move(s,
+            shelfId: shelfId,
+            dates: dates,
+            day: day ?? DateTime.now(),
+            now: DateTime.now()));
   }
 }

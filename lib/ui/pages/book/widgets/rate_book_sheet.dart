@@ -12,13 +12,15 @@ import 'package:read_stats/ui/widgets/book_cover.dart';
 /// the review page too, if they go on to it.
 ///
 /// Whatever was chosen is kept however the sheet closes: Done, a swipe down
-/// or a tap outside. [justFinished] is for right after finishing the book.
+/// or a tap outside. [justFinished] is for right after finishing the book,
+/// and [again] for when that finish was a reread.
 Future<void> showRateBookSheet({
   required BuildContext context,
   required Map<String, dynamic> book,
   required BookRepository bookRepository,
   required SettingsViewModel settingsViewModel,
   bool justFinished = false,
+  bool again = false,
 }) async {
   final draft = _Draft(
     rating: (book['rating'] as num?)?.toDouble(),
@@ -35,6 +37,7 @@ Future<void> showRateBookSheet({
       book: book,
       draft: draft,
       justFinished: justFinished,
+      again: again,
       useStars: settingsViewModel.defaultRatingStyleNotifier.value == 0,
     ),
   );
@@ -78,12 +81,14 @@ class _RateBookSheet extends StatefulWidget {
   final Map<String, dynamic> book;
   final _Draft draft;
   final bool justFinished;
+  final bool again;
   final bool useStars;
 
   const _RateBookSheet({
     required this.book,
     required this.draft,
     required this.justFinished,
+    required this.again,
     required this.useStars,
   });
 
@@ -135,7 +140,11 @@ class _RateBookSheetState extends State<_RateBookSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      widget.justFinished ? 'Finished!' : 'Rate this book',
+                      switch ((widget.justFinished, widget.again)) {
+                        (true, true) => 'Finished again!',
+                        (true, false) => 'Finished!',
+                        _ => 'Rate this book',
+                      },
                       style: theme.textTheme.titleLarge,
                     ),
                   ),

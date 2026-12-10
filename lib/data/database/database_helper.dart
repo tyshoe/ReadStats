@@ -1,15 +1,24 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
 import 'package:read_stats/data/models/book.dart';
+import 'package:read_stats/data/models/read.dart';
+import 'package:read_stats/data/models/read_state.dart';
 import 'package:read_stats/data/models/session.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/data/models/tag.dart';
 import 'package:read_stats/data/utils/series_title.dart';
+import 'package:read_stats/domain/read_history.dart';
+import 'package:read_stats/domain/read_moves.dart';
+import 'package:read_stats/domain/read_plan.dart';
+import 'package:read_stats/domain/reads_from_book_row.dart';
 import 'package:sqflite/sqflite.dart';
 
 part 'book_queries.dart';
 part 'goal_queries.dart';
 part 'planner_queries.dart';
+part 'read_queries.dart';
 part 'series_queries.dart';
 part 'session_queries.dart';
 part 'shelf_queries.dart';
@@ -26,7 +35,7 @@ class DatabaseHelper {
 
   static Database? _database;
 
-  static const int _databaseVersion = 18;
+  static const int _databaseVersion = 19;
 
   /// Fires after any write that changes what [getBooks] returns, so the
   /// app-level book list can reload itself.
@@ -60,6 +69,31 @@ class DatabaseHelper {
     if (_database != null) return _database!;
     _database = await _initDatabase();
     return _database!;
+  }
+
+  /// A copy of the database file as it stands, for [rollBack] to put back
+  /// if a change that replaces the library fails halfway. Taken inside a
+  /// transaction, so no write is half done in the file being copied.
+  Future<File> snapshot() async {
+    final db = await database;
+    final copy = File('${db.path}.snapshot');
+    await db.transaction((_) => File(db.path).copy(copy.path));
+    return copy;
+  }
+
+  /// Puts back the database [snapshot] took, and has every screen reload.
+  Future<void> rollBack(File snapshot) async {
+    final db = await database;
+    final path = db.path;
+    _database = null;
+    await db.close();
+    await snapshot.copy(path);
+    final journal = File('$path-journal');
+    if (await journal.exists()) await journal.delete();
+    await database;
+    booksChanged.notify();
+    sessionsChanged.notify();
+    if (kDebugMode) print('Database rolled back to its snapshot');
   }
 
   Future<Database> _initDatabase() async {
@@ -158,9 +192,12 @@ class DatabaseHelper {
         end_page INTEGER,
         start_position INTEGER,
         end_position INTEGER,
+        read_id INTEGER REFERENCES reads(id) ON DELETE SET NULL,
         FOREIGN KEY(book_id) REFERENCES books(id) ON DELETE CASCADE
       )
     ''');
+
+    await db.execute(_createReadsTable);
 
     await db.execute('''
       CREATE TABLE goals(
@@ -217,6 +254,9 @@ class DatabaseHelper {
     ''');
 
     await _createIndexes(db);
+    for (final sql in _readIndexes) {
+      await db.execute(sql);
+    }
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -529,7 +569,44 @@ class DatabaseHelper {
             'INTEGER NOT NULL DEFAULT 0');
       }
     }
+
+    if (oldVersion < 19) {
+      // Rereads: each time through a book becomes a read, made from the book's
+      // one pair of dates by ReadsFromBookRow — the same translation restores
+      // and imports use — with its sessions attached. The book keeps its
+      // columns as a mirror of its reads, so every count stays as it was.
+      // Only two things move on purpose: a To Read book with a finish date
+      // goes to Finished, and a book being reread shows the reread's start.
+      // Neither table is rebuilt: ADD COLUMN with a null default is safe with
+      // foreign keys on, where a rebuild would cascade-delete sessions.
+      await db.execute(_createReadsTable.replaceFirst(
+          'CREATE TABLE', 'CREATE TABLE IF NOT EXISTS'));
+      final cols = await db.rawQuery('PRAGMA table_info(sessions)');
+      if (!cols.any((c) => c['name'] == 'read_id')) {
+        await db.execute('ALTER TABLE sessions ADD COLUMN read_id INTEGER '
+            'REFERENCES reads(id) ON DELETE SET NULL');
+      }
+      for (final sql in _readIndexes) {
+        await db.execute(sql);
+      }
+      final changed =
+          await _deriveMissingReads(db, moveShelves: true, check: false);
+      if (kDebugMode) print('v19: reads made for $changed books');
+    }
   }
+
+  static const _createReadsTable = '''
+    CREATE TABLE reads(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      book_id INTEGER NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+      status INTEGER NOT NULL,
+      started_at TEXT,
+      finished_at TEXT,
+      rating REAL,
+      review TEXT,
+      created_at TEXT NOT NULL
+    )
+  ''';
 
   /// Lookup indexes for the columns queries join, filter and sort on. Without
   /// one SQLite reads the whole table to find matching rows — including on
@@ -548,6 +625,13 @@ class DatabaseHelper {
     'CREATE INDEX IF NOT EXISTS idx_planner_books_book_id ON planner_books(book_id)',
     'CREATE INDEX IF NOT EXISTS idx_goal_target_changes_goal '
         'ON goal_target_changes(goal_id, effective_from)',
+  ];
+
+  /// Made with the reads table at v19 — apart from [_indexes], which the v11
+  /// step creates before reads exist.
+  static const _readIndexes = [
+    'CREATE INDEX IF NOT EXISTS idx_reads_book_id ON reads(book_id)',
+    'CREATE INDEX IF NOT EXISTS idx_sessions_read_id ON sessions(read_id)',
   ];
 
   Future<void> _createIndexes(Database db) async {

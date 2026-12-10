@@ -35,6 +35,7 @@ extension _BookmoryImport on ImportExportService {
           '(.bookmory) format.');
     }
 
+    final readRepository = ReadRepository();
     var inserted = 0;
     var covers = 0;
     for (final (i, b) in books.indexed) {
@@ -47,6 +48,11 @@ extension _BookmoryImport on ImportExportService {
         final book = _bookFromBookmory(b, collectionNames);
         final id = await bookRepository.addBook(book);
         book.id = id;
+        // Each of Bookmory's reads becomes one here, with its own dates,
+        // stars and review, in place of the one the row gave.
+        if (_bookmoryReads(b, id) case final reads?) {
+          await readRepository.importReads(id, reads);
+        }
         await _attachBookmoryTags(id, b['tags']);
 
         // Covers are best-effort: Bookmory only keeps a URL, so re-download
@@ -56,7 +62,7 @@ extension _BookmoryImport on ImportExportService {
           final file = await CoverService.downloadFromUrl(url);
           if (file != null) {
             book.coverPath = await CoverService.saveFromPath(id, file.path);
-            await bookRepository.updateBook(book);
+            await bookRepository.updateCoverPath(id, book.coverPath);
             covers++;
           }
         }
@@ -118,6 +124,41 @@ extension _BookmoryImport on ImportExportService {
       durationMinutes: totalSec > 0 ? (totalSec / 60).round() : null,
       shelfId: shelfId,
     );
+  }
+
+  /// [b]'s reads, oldest first as Bookmory lists them, for book [bookId]; or
+  /// null to keep the ones its row gives — when it has none, or one whose
+  /// status isn't finished, reading or given up.
+  List<Read>? _bookmoryReads(Map<String, dynamic> b, int bookId) {
+    final raw = (b['reads'] as List?) ?? const [];
+    if (raw.isEmpty) return null;
+    final made = DateTime.now().toIso8601String();
+    final reads = <Read>[];
+    for (final r in raw) {
+      if (r is! Map) return null;
+      final status = switch (r['status']) {
+        'DONE' => ReadStatus.finished,
+        'READING' => ReadStatus.reading,
+        'GIVE_UP' => ReadStatus.abandoned,
+        _ => null,
+      };
+      if (status == null) return null;
+      final star = r['star'];
+      final createdMs = r['created_at'];
+      reads.add(Read(
+        bookId: bookId,
+        status: status,
+        startedAt: _bookmoryDate(r['start']),
+        finishedAt: status == ReadStatus.reading ? null : _bookmoryDate(r['end']),
+        rating: star is num && star > 0 ? star.toDouble() : null,
+        review: _nullableString(r['comment']),
+        createdAt: createdMs is num && createdMs > 0
+            ? DateTime.fromMillisecondsSinceEpoch(createdMs.toInt())
+                .toIso8601String()
+            : made,
+      ));
+    }
+    return reads;
   }
 
   String _bookmoryAuthor(Map<String, dynamic> b) {

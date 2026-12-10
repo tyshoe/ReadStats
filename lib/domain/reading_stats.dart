@@ -1,5 +1,5 @@
 import 'package:read_stats/data/models/book_type.dart';
-import 'package:read_stats/data/models/shelf.dart';
+import 'package:read_stats/data/models/read_state.dart';
 
 /// Lifetime, identity-level reading metrics derived from the user's books and
 /// sessions. This is deliberately the *cumulative* view (who you are as a
@@ -84,9 +84,10 @@ class ReadingStats {
       final isAudiobook = typeId == BookType.audiobook;
       if (isAudiobook) audiobookIds.add(_asInt(book['id']));
 
-      final isFinished =
-          _asInt(book['shelf_id']) == Shelf.finished;
-      if (isFinished) {
+      // Every completed read counts: a book read twice is two books
+      // finished, each in the year it ended in.
+      final completions = ReadState.completions(book);
+      for (final c in completions) {
         booksFinished++;
         if (isAudiobook) {
           audiobooksFinished++;
@@ -95,10 +96,11 @@ class ReadingStats {
         } else if (BookType.physical.contains(typeId)) {
           physicalFinished++;
         }
+        if (c.finishedAt?.year == now.year) booksThisYear++;
+      }
+      if (completions.isNotEmpty) {
         final pages = _asInt(book['page_count']);
         if (pages > maxBookPages) maxBookPages = pages;
-        final finished = _asDate(book['date_finished']);
-        if (finished != null && finished.year == now.year) booksThisYear++;
       }
 
       // "Reading since" anchors to the earliest sign of activity on any book,

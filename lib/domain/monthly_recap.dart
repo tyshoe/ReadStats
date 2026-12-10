@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import 'package:read_stats/data/models/read_state.dart';
 
 /// A book finished inside the recap's month.
 class RecapBook {
@@ -12,6 +13,10 @@ class RecapBook {
   final int? coverShape;
   final int pages;
 
+  /// How many times it was read to the end this month — 2 for a book
+  /// finished and finished again, which is listed once and counted twice.
+  final int timesFinished;
+
   const RecapBook({
     required this.id,
     required this.title,
@@ -20,6 +25,7 @@ class RecapBook {
     required this.coverPath,
     required this.coverShape,
     required this.pages,
+    this.timesFinished = 1,
   });
 }
 
@@ -84,7 +90,8 @@ class MonthlyRecap {
   final int? topBookCoverShape;
   final int topBookMinutes;
 
-  /// Books whose finish date falls in this month, newest first.
+  /// Books with a read finished this month, newest first — once each, with
+  /// how many times in [RecapBook.timesFinished].
   final List<RecapBook> booksFinished;
 
   /// Average rating across the finished books that carry one.
@@ -141,7 +148,9 @@ class MonthlyRecap {
   /// Day 0 of the next month is the last day of this one.
   int get daysInMonth => DateTime(year, month + 1, 0).day;
 
-  int get booksFinishedCount => booksFinished.length;
+  /// Every read finished this month: a book finished twice counts twice.
+  int get booksFinishedCount =>
+      booksFinished.fold(0, (sum, b) => sum + b.timesFinished);
 
   bool get isEmpty => sessions == 0 && booksFinished.isEmpty;
 
@@ -266,7 +275,8 @@ class MonthlyRecap {
       previousMinutes: before.minutes,
       previousSessions: before.sessions,
       previousPages: before.pages,
-      previousBooksFinished: before.booksFinished.length,
+      previousBooksFinished:
+          before.booksFinished.fold(0, (sum, b) => sum + b.timesFinished),
     );
   }
 
@@ -305,14 +315,22 @@ class MonthlyRecap {
     return calendar;
   }
 
-  static RecapBook _recapBook(Map<String, dynamic> book) => RecapBook(
+  /// [book] as the recap shows it. [rating] is the month's read's, when
+  /// the recap is of a finish.
+  static RecapBook _recapBook(
+    Map<String, dynamic> book, {
+    double? rating,
+    int timesFinished = 1,
+  }) =>
+      RecapBook(
         id: _asInt(book['id']),
         title: book['title']?.toString() ?? '',
         author: book['author']?.toString() ?? '',
-        rating: _asDouble(book['rating']),
+        rating: rating ?? _asDouble(book['rating']),
         coverPath: book['cover_path'] as String?,
         coverShape: _asIntOrNull(book['cover_shape']),
         pages: _asInt(book['page_count']),
+        timesFinished: timesFinished,
       );
 
   /// Every month that has something in it, newest first, with the current month
@@ -335,7 +353,7 @@ class MonthlyRecap {
       add(_asDate(session['date']));
     }
     for (final book in books) {
-      add(_asDate(book['date_finished']));
+      ReadState.completedDates(book).forEach(add);
     }
 
     final sorted = months.values.toList()
@@ -425,14 +443,25 @@ class _MonthTotals {
       dayBooks[bookId] = (dayMinutes + minutes, dayPages + pages);
     }
 
-    // Finished by date, not by shelf: a book can sit on any shelf, but the
-    // finish date is what places it in a month. Matches how the Statistics page
-    // counts finished books.
+    // Finished as every other count has it (see ReadState): each completed
+    // read places the book in the month it ended in. A book finished twice
+    // in the month is listed once, on its last finish, with that read's
+    // rating, and counted twice.
     final finished = <(DateTime, RecapBook)>[];
     for (final book in books) {
-      final date = MonthlyRecap._asDate(book['date_finished']);
-      if (date == null || date.year != year || date.month != month) continue;
-      final recapBook = MonthlyRecap._recapBook(book);
+      final reads = [
+        for (final c in ReadState.completions(book))
+          if (c.finishedAt case final d?
+              when d.year == year && d.month == month)
+            (d, c),
+      ];
+      if (reads.isEmpty) continue;
+      final (date, last) = reads.last;
+      final recapBook = MonthlyRecap._recapBook(
+        book,
+        rating: last.rating ?? 0,
+        timesFinished: reads.length,
+      );
       finished.add((date, recapBook));
       totals.finishedByDay.putIfAbsent(date.day, () => []).add(recapBook);
     }

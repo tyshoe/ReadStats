@@ -20,7 +20,9 @@ class RatingFavoriteRow extends StatelessWidget {
   final TextEditingController ratingController;
   final ValueChanged<double?> onRatingChanged;
   final bool isFavorite;
-  final VoidCallback onFavoriteToggled;
+
+  /// Null leaves the heart out: rating one read, not the book.
+  final VoidCallback? onFavoriteToggled;
 
   const RatingFavoriteRow({
     super.key,
@@ -53,17 +55,19 @@ class RatingFavoriteRow extends StatelessWidget {
         Row(
           children: [
             Expanded(child: useStars ? _stars(theme) : _numberField(theme)),
-            const SizedBox(width: 16),
-            IconButton(
-              icon: Icon(
-                isFavorite ? Icons.favorite : Icons.favorite_border,
-                color: isFavorite
-                    ? Colors.red
-                    : theme.colorScheme.onSurfaceVariant,
-                size: 32,
+            if (onFavoriteToggled case final toggle?) ...[
+              const SizedBox(width: 16),
+              IconButton(
+                icon: Icon(
+                  isFavorite ? Icons.favorite : Icons.favorite_border,
+                  color: isFavorite
+                      ? Colors.red
+                      : theme.colorScheme.onSurfaceVariant,
+                  size: 32,
+                ),
+                onPressed: toggle,
               ),
-              onPressed: onFavoriteToggled,
-            ),
+            ],
           ],
         ),
       ],

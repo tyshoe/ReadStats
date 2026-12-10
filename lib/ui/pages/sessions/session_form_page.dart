@@ -3,9 +3,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/data/models/book_type.dart';
+import 'package:read_stats/data/models/read.dart';
 import 'package:read_stats/data/models/session.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/data/repositories/book_repository.dart';
+import 'package:read_stats/data/repositories/read_repository.dart';
 import 'package:read_stats/data/repositories/session_repository.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/rating_service.dart';
@@ -20,6 +22,7 @@ import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/book_picker_sheet.dart';
 import 'package:read_stats/ui/widgets/book_selector_tile.dart';
 import 'package:read_stats/ui/widgets/field_decoration.dart';
+import 'package:read_stats/ui/widgets/read_text.dart';
 
 class SessionFormPage extends StatefulWidget {
   final Map<String, dynamic>? session;
@@ -70,6 +73,10 @@ class _SessionFormPageState extends State<SessionFormPage> {
   // The book's own reading dates, shown here because this is where they get
   // set. They used to be written invisibly, inferred from a shelf move.
   final _readingDates = ReadingDates();
+
+  /// The selected book's reads, for naming them on a book read more than
+  /// once.
+  List<Read> _reads = const [];
 
   @override
   void initState() {
@@ -229,16 +236,19 @@ class _SessionFormPageState extends State<SessionFormPage> {
     }
   }
 
-  /// A book's first session is when it gets started: offer Currently Reading
-  /// and today's start date. Both land in the fields on screen, so the reader
-  /// sees them and can change either before saving.
+  /// A book's first session is when it gets started, and so is the first
+  /// session of a reread or of a book picked back up: offer Currently
+  /// Reading and the session's start date. Both land in the fields on
+  /// screen, so the reader sees them and can change either before saving.
   Future<void> _presetFirstSession() async {
     final book = _selectedBook;
     if (widget.isEditing || book == null) return;
     final sessions =
         await widget.sessionRepository.getSessionsByBookId(book['id'] as int);
+    final newRead = await ReadRepository()
+        .startsNewRead(book['id'] as int, _sessionDate);
     // Skip if the book changed or a shelf was tapped while this was loading.
-    if (sessions.isNotEmpty ||
+    if ((sessions.isNotEmpty && !newRead) ||
         !mounted ||
         _selectedBook != book ||
         _targetShelfId != book['shelf_id']) {
@@ -255,7 +265,22 @@ class _SessionFormPageState extends State<SessionFormPage> {
     _readingDates.load(
       parse(_selectedBook?['date_started']),
       parse(_selectedBook?['date_finished']),
+      shelfId: _selectedBook?['shelf_id'] as int?,
     );
+    _reads = const [];
+    final book = _selectedBook;
+    if (book == null) return;
+    ReadRepository().firstSessionOfCurrentRead(book['id'] as int).then((day) {
+      // Still the same book.
+      if (mounted && identical(book, _selectedBook)) {
+        setState(() => _readingDates.firstSession = day);
+      }
+    }, onError: (_) {});
+    ReadRepository().getReads(book['id'] as int).then((reads) {
+      if (mounted && identical(book, _selectedBook)) {
+        setState(() => _readingDates.reads = _reads = reads);
+      }
+    }, onError: (_) {});
   }
 
   @override
@@ -320,34 +345,28 @@ class _SessionFormPageState extends State<SessionFormPage> {
   /// typed for a previously selected paper book.
   bool get _tracksPages => _selectedBook?['book_type_id'] != BookType.audiobook;
 
-  /// Applies the "Move to shelf" choice, for both a new session and an edited
-  /// one — the control is on screen either way, so it has to do the same thing
-  /// either way. Returns true when the book was moved to Finished.
+  /// Applies the "Move to shelf" choice and the book's dates together, for
+  /// both a new session and an edited one — the controls are on screen either
+  /// way, so they have to do the same thing either way. Returns true when the
+  /// book was moved to Finished.
   ///
-  /// The shelf no longer decides the book's dates. It used to infer them from
-  /// the transition it saw, which meant writing a date nothing on screen showed
-  /// — and re-writing it on every later save. The dates are their own fields
-  /// now; the shelf only offers to fill an empty one.
-  Future<bool> _applyShelfSelection() async {
+  /// The shelf doesn't write dates behind the reader's back: it fills the
+  /// date fields on screen (see [ReadingDates]), and only the dates that
+  /// differ from what the book came with are written — an untouched field is
+  /// left alone rather than rewritten from this page's copy of the book.
+  ///
+  /// Saved with [session] in one write, so the session lands in the read it
+  /// belongs to.
+  Future<bool> _saveWithShelfAndDates(Session session) async {
     final originalShelfId = _selectedBook!['shelf_id'] as int?;
     final moved = _targetShelfId != null && _targetShelfId != originalShelfId;
-    if (!moved) return false;
-
-    await widget.bookRepository.updateBookShelf(
-      _selectedBook!['id'],
-      _targetShelfId!,
+    await ReadRepository().saveSessionWithMove(
+      session,
+      shelfId: moved ? _targetShelfId : null,
+      dates: _readingDates.changes,
+      day: DateTime(_sessionDate.year, _sessionDate.month, _sessionDate.day),
     );
-
-    return _targetShelfId == Shelf.finished;
-  }
-
-  /// Writes back only the dates the user touched — an untouched field is left
-  /// alone rather than rewritten from this page's copy of the book.
-  Future<void> _applyReadingDates() async {
-    await widget.bookRepository.updateReadingDates(
-      _selectedBook!['id'],
-      _readingDates.changes,
-    );
+    return moved && _targetShelfId == Shelf.finished;
   }
 
   void _saveSession() async {
@@ -399,17 +418,12 @@ class _SessionFormPageState extends State<SessionFormPage> {
       );
 
       if (widget.isEditing) {
-        await widget.sessionRepository.updateSession(session);
-        await _applyShelfSelection();
-        await _applyReadingDates();
+        await _saveWithShelfAndDates(session);
         widget.onSave();
         AppSnackbar.show('Session updated successfully!');
         if (mounted) Navigator.pop(context);
       } else {
-        await widget.sessionRepository.addSession(session);
-
-        final isFinalSession = await _applyShelfSelection();
-        await _applyReadingDates();
+        final isFinalSession = await _saveWithShelfAndDates(session);
 
         final bookTypeId = _selectedBook!['book_type_id'] as int?;
         AnalyticsService.instance
@@ -549,6 +563,7 @@ class _SessionFormPageState extends State<SessionFormPage> {
       started: _readingDates.started,
       finished: _readingDates.finished,
       fallback: _sessionDate,
+      finishIsEarlierRead: _readingDates.finishIsEarlierRead,
     );
     if (date == null) return;
 
@@ -616,6 +631,37 @@ class _SessionFormPageState extends State<SessionFormPage> {
           : 'Tap to choose...',
       onTap: widget.isEditing ? null : _pickBook,
       trailingIcon: widget.isEditing ? Icons.lock_outline : Icons.unfold_more,
+    );
+  }
+
+  /// "Part of Read 1 · Oct 4, 2026 – Oct 17, 2026" under an edited session's
+  /// date, on a book read more than once. A session keeps its read whatever
+  /// its date is changed to, so this doesn't follow the date.
+  Widget? _buildSessionRead(ThemeData theme) {
+    if (!widget.isEditing) return null;
+    final id = widget.session!['read_id'] as int?;
+    final name = ReadText.name(_reads, id);
+    if (name == null) return null;
+    final read = _reads.firstWhere((r) => r.id == id);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(
+        children: [
+          Icon(
+            ReadText.icon(read),
+            size: 16,
+            color: muted,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Part of $name · ${ReadText.dates(read, DateFormat('MMM d, y'))}',
+              style: theme.textTheme.bodySmall?.copyWith(color: muted),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -698,6 +744,7 @@ class _SessionFormPageState extends State<SessionFormPage> {
                         ),
                       ],
                     ),
+                    ?_buildSessionRead(theme),
                     const Divider(height: 48),
 
                     if (_tracksPages) _buildDurationRow(theme),
@@ -751,6 +798,8 @@ class _SessionFormPageState extends State<SessionFormPage> {
                     ReadingDatesRow(
                       started: _readingDates.started,
                       finished: _readingDates.finished,
+                      startedLabel: _readingDates.startedLabel,
+                      finishedLabel: _readingDates.finishedLabel,
                       onPickStarted: () => _showReadingDatePicker(context, true),
                       onPickFinished: () =>
                           _showReadingDatePicker(context, false),

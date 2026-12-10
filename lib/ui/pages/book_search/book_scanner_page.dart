@@ -270,7 +270,6 @@ class _BookScannerPageState extends State<BookScannerPage> {
       final r = item.result;
       final coverPath = covers[idx]?.path;
       final itemTags = {...tagIds, ...item.tagIds};
-      final isFinished = item.shelfId == Shelf.finished;
       final Book book;
       if (item.editedData != null) {
         // Persist exactly what the edit screen returned (word count, review,
@@ -293,7 +292,9 @@ class _BookScannerPageState extends State<BookScannerPage> {
           isFavorite: item.isFavorite,
           bookTypeId: item.bookTypeId,
           dateAdded: now,
-          dateFinished: isFinished ? now : null,
+          // No finish date, even on Finished: a scanned shelf is mostly books
+          // read long ago, and today would put them all in this year. The
+          // book form doesn't guess one either.
           shelfId: item.shelfId,
           isbn: item.isbnValue.trim().isEmpty ? null : item.isbnValue.trim(),
           openLibraryKey: r.workKey,

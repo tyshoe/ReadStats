@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:read_stats/data/models/read_state.dart';
 import 'package:read_stats/data/models/series_order.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/data/repositories/book_repository.dart';
 import 'package:read_stats/data/repositories/planner_repository.dart';
+import 'package:read_stats/data/repositories/read_repository.dart';
 import 'package:read_stats/data/repositories/series_repository.dart';
 import 'package:read_stats/data/services/cover_service.dart';
 import 'package:read_stats/data/utils/series_title.dart';
+import 'package:read_stats/domain/read_history.dart';
 import 'package:read_stats/domain/series_progress.dart';
 import 'package:read_stats/ui/pages/book/widgets/rate_book_sheet.dart';
 import 'package:read_stats/ui/pages/book_search/book_search_sheet.dart';
+import 'package:read_stats/ui/pages/sessions/widgets/reading_dates_row.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
@@ -22,12 +26,22 @@ Future<void> afterFinishingBook({
   required BookRepository bookRepository,
   required SettingsViewModel settingsViewModel,
 }) async {
+  // The rating and review on the book are the read just finished's — none
+  // yet for a reread, whatever the page showed of the last one before it.
+  final fresh = await bookRepository.getBookById(book['id'] as int);
+  if (!context.mounted) return;
   await showRateBookSheet(
     context: context,
-    book: book,
+    book: {
+      ...book,
+      if (fresh != null)
+        for (final column in BookMirror.columns) column: fresh[column],
+    },
     bookRepository: bookRepository,
     settingsViewModel: settingsViewModel,
     justFinished: true,
+    // Finished before this time too: a reread.
+    again: fresh != null && ReadState.completions(fresh).length > 1,
   );
   if (!context.mounted) return;
   await showNextInSeries(
@@ -288,8 +302,16 @@ class _NextInSeriesSheet extends StatelessWidget {
     final reading = shelf == Shelf.currentlyReading;
 
     Future<void> startReading() async {
-      await bookRepository.updateBookShelf(
-          book['id'] as int, Shelf.currentlyReading);
+      // The same move as the book page's shelf menu: a start filled in today.
+      final id = book['id'] as int;
+      final now = DateTime.now();
+      await bookRepository.moveToShelf(
+        id,
+        shelfId: Shelf.currentlyReading,
+        dates: ReadingDates.forMove(book, Shelf.currentlyReading, now,
+            firstSession: await ReadRepository().firstSessionOfCurrentRead(id)),
+        day: now,
+      );
       if (!context.mounted) return;
       Navigator.pop(context);
       AppSnackbar.show('${book['title']} is on Currently Reading');

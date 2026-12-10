@@ -387,6 +387,23 @@ class WrappedCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cover = _cover(context);
+    // Finished more than once this year: listed once, marked with how often.
+    if (book.timesFinished < 2) return cover;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        cover,
+        Positioned(
+          top: width * 0.05,
+          right: width * 0.05,
+          child: WrappedTimesBadge(book: book, width: width),
+        ),
+      ],
+    );
+  }
+
+  Widget _cover(BuildContext context) {
     final radius = width * 0.06;
     final shadow = [
       BoxShadow(
@@ -454,6 +471,42 @@ class WrappedCover extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// "×2" on the cover of a book finished more than once in the year — it is
+/// listed once and counted each time. Nothing for one finished once.
+class WrappedTimesBadge extends StatelessWidget {
+  final WrappedBook book;
+
+  /// The cover's width, which the badge is sized from.
+  final double width;
+
+  const WrappedTimesBadge({super.key, required this.book, required this.width});
+
+  @override
+  Widget build(BuildContext context) {
+    if (book.timesFinished < 2) return const SizedBox.shrink();
+    final size = math.max(9.0, width * 0.13);
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: size * 0.45,
+        vertical: size * 0.15,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.7),
+        borderRadius: BorderRadius.circular(size),
+      ),
+      child: Text(
+        '×${book.timesFinished}',
+        style: WrappedType.caption(context).copyWith(
+          fontSize: size,
+          fontWeight: FontWeight.w800,
+          color: Colors.white,
+          height: 1.1,
+        ),
       ),
     );
   }

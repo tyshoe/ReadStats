@@ -907,9 +907,10 @@ class PeopleSlide extends StatelessWidget {
     // What the hero's books add up to.
     final minutes = books.fold(0, (s, b) => s + b.minutes);
     final rated = books.where((b) => b.isRated).toList();
-    final share = w.booksFinished == 0
-        ? 0
-        : (books.length * 100 / w.booksFinished).round();
+    // Reads, as booksFinished counts them: a reread is two of them.
+    final reads = books.fold(0, (s, b) => s + b.timesFinished);
+    final share =
+        w.booksFinished == 0 ? 0 : (reads * 100 / w.booksFinished).round();
     // Each as a count and how to print it, so it can tick up.
     final figures = <(int, String Function(int), String)>[
       if (minutes > 0)

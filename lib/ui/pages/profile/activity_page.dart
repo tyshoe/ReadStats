@@ -306,8 +306,16 @@ class ActivityTile extends StatelessWidget {
           TextSpan(text: '${entry.count} books', style: strong),
         ],
       ActivityKind.added => [const TextSpan(text: 'Added '), bookTitle],
-      ActivityKind.started => [const TextSpan(text: 'Started '), bookTitle],
-      ActivityKind.finished => [const TextSpan(text: 'Finished '), bookTitle],
+      ActivityKind.started => [
+          const TextSpan(text: 'Started '),
+          bookTitle,
+          if (entry.again) const TextSpan(text: ' again'),
+        ],
+      ActivityKind.finished => [
+          const TextSpan(text: 'Finished '),
+          bookTitle,
+          if (entry.again) const TextSpan(text: ' again'),
+        ],
       ActivityKind.setAside => [const TextSpan(text: 'Set aside '), bookTitle],
       ActivityKind.goalMet => [
           const TextSpan(text: 'Met your '),

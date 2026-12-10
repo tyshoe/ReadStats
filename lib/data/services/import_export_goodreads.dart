@@ -55,6 +55,8 @@ extension _GoodreadsImport on ImportExportService {
     }
 
     final books = <Book>[];
+    // Each book's Read Count, in step with [books].
+    final readCounts = <int>[];
     for (final row in rows.skip(1)) {
       try {
         final r = row.map((cell) => cell is String
@@ -65,6 +67,16 @@ extension _GoodreadsImport on ImportExportService {
         final dateRead = parseGoodreadsDate(getString(r, 'Date Read'))
             ?.toIso8601String()
             .split('T')[0];
+
+        // The shelf Goodreads has the book on. Its own three map across;
+        // anything else (a custom exclusive shelf, or an export without the
+        // column) goes by whether the book was read.
+        final shelfId = switch (getString(r, 'Exclusive Shelf')?.trim()) {
+          'read' => Shelf.finished,
+          'currently-reading' => Shelf.currentlyReading,
+          'to-read' => Shelf.wantToRead,
+          _ => isCompleted ? Shelf.finished : Shelf.wantToRead,
+        };
 
         // Goodreads puts the series in the title: "Legendary (Caraval #2)".
         final rawTitle = getString(r, 'Title') ?? 'Unknown';
@@ -92,6 +104,7 @@ extension _GoodreadsImport on ImportExportService {
               DateTime.now().toIso8601String().split('T')[0],
           dateStarted: isCompleted ? dateRead : null,
           dateFinished: isCompleted ? dateRead : null,
+          shelfId: shelfId,
           isbn: getString(r, 'ISBN13'),
           userReview: getString(r, 'My Review'),
           // The work's year, not the edition's ("Year Published").
@@ -101,13 +114,28 @@ extension _GoodreadsImport on ImportExportService {
             _ => null,
           },
         ));
+        readCounts.add(int.tryParse(getString(r, 'Read Count') ?? '') ?? 0);
       } catch (e) {
         if (kDebugMode) print('Skipping Goodreads row: $e');
       }
     }
 
     await SeriesRepository().resolveNames(books);
-    if (books.isNotEmpty) await bookRepository.addBooksBatch(books);
+    if (books.isEmpty) return 0;
+    final ids = await bookRepository.addBooksBatch(books);
+
+    // A book read more times than its one pair of dates shows gets the
+    // earlier reads, undated (see ImportedReads.withEarlierReads).
+    final readRepository = ReadRepository();
+    for (final (i, id) in ids.indexed) {
+      if (id <= 0 || readCounts[i] <= 1) continue;
+      final reads = await readRepository.getReads(id);
+      final all = ImportedReads.withEarlierReads(reads,
+          readCount: readCounts[i], shelfId: books[i].shelfId);
+      if (all.length > reads.length) {
+        await readRepository.importReads(id, all);
+      }
+    }
     return books.length;
   }
 

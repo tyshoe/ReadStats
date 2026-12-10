@@ -131,6 +131,18 @@ class AnalyticsService {
   void bookFinished({int? bookTypeId}) =>
       _log('book_finished', {'format': _format(bookTypeId)});
 
+  /// A book read before started again. [source]: `button` (Read again) or
+  /// `shelf` (moved onto Reading from Finished or Unfinished).
+  void rereadStarted({required String source, int? bookTypeId}) => _log(
+        'reread_started',
+        {'source': source, 'format': _format(bookTypeId)},
+      );
+
+  /// A read deleted from a book's reading history, or edited there.
+  /// [action]: `edit` or `delete`.
+  void readChanged({required String action}) =>
+      _log('read_changed', {'action': action});
+
   /// A rating given or changed from the rating sheet or review page.
   /// [source]: `finished` (right after finishing) or `book` (its page).
   void bookRated({required String source}) =>

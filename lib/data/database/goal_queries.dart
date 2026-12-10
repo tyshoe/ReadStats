@@ -124,10 +124,10 @@ extension GoalQueries on DatabaseHelper {
 
     if (metric == 'books_finished') {
       final result = await db.rawQuery('''
-        SELECT COUNT(*) as count FROM books
-        WHERE date_finished IS NOT NULL
-          AND DATE(date_finished) >= ?
-          AND DATE(date_finished) <= ?
+        SELECT COUNT(*) as count FROM reads r
+        WHERE ${ReadState.datedFinishSql()}
+          AND DATE(r.finished_at) >= ?
+          AND DATE(r.finished_at) <= ?
       ''', [periodStart, periodEnd]);
       return (result.first['count'] as int?) ?? 0;
     } else if (metric == 'sessions') {

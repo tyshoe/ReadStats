@@ -382,7 +382,8 @@ class RecapShareCard extends StatelessWidget {
       });
     final shown =
         ranked.take(_maxFinishedRows).map((e) => e.$2).toList();
-    final extra = recap.booksFinishedCount - shown.length;
+    // Books, not reads: one read twice is one row.
+    final extra = recap.booksFinished.length - shown.length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -432,6 +433,10 @@ class RecapShareCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (_times(shown[i], palette, fontSize: 11) case final times?) ...[
+                const SizedBox(width: 8),
+                times,
+              ],
               if (shown[i].rating > 0) ...[
                 const SizedBox(width: 8),
                 Row(
@@ -473,11 +478,12 @@ class RecapShareCard extends StatelessWidget {
     // A month past the cap gives up one cover to the "+N" tile, so the tile
     // count — and with it the grid's shape — stays where [slotHeightFor]
     // worked out the sheet's slot from.
-    final cells = _cellCount(recap.booksFinishedCount);
-    final overflows = recap.booksFinishedCount > _maxCoverThumbs;
+    // One cover per book, however many times it was finished.
+    final cells = _cellCount(recap.booksFinished.length);
+    final overflows = recap.booksFinished.length > _maxCoverThumbs;
     final shown =
         recap.booksFinished.take(overflows ? cells - 1 : cells).toList();
-    final extra = recap.booksFinishedCount - shown.length;
+    final extra = recap.booksFinished.length - shown.length;
 
     return Container(
       decoration: BoxDecoration(
@@ -685,22 +691,27 @@ class RecapShareCard extends StatelessWidget {
         const SizedBox(height: _gridRatingGap),
         SizedBox(
           height: _gridRatingHeight,
-          child: book.rating > 0
+          child: book.rating > 0 || book.timesFinished > 1
               ? Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.star_rounded,
-                        size: 11, color: Color(0xFFFBCB04)),
-                    const SizedBox(width: 1),
-                    Text(
-                      book.rating.toStringAsFixed(1),
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: palette.bodyPrimary,
-                        height: 1.1,
+                    if (book.rating > 0) ...[
+                      const Icon(Icons.star_rounded,
+                          size: 11, color: Color(0xFFFBCB04)),
+                      const SizedBox(width: 1),
+                      Text(
+                        book.rating.toStringAsFixed(1),
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: palette.bodyPrimary,
+                          height: 1.1,
+                        ),
                       ),
-                    ),
+                    ],
+                    if (book.rating > 0 && book.timesFinished > 1)
+                      const SizedBox(width: 4),
+                    ?_times(book, palette, fontSize: 10),
                   ],
                 )
               : null,
@@ -746,6 +757,21 @@ class RecapShareCard extends StatelessWidget {
   /// [labelled] gives the stand-in the book's title and author rather than its
   /// initial. Worth it wherever the tile is big enough to read, which is the
   /// cover grid; the summary's 24pt thumbnails only have room for a letter.
+  /// "×2" for a book finished more than once this month — the count in the
+  /// heading has each finish, the covers one per book — as on the recap page.
+  Widget? _times(RecapBook book, _Palette palette, {required double fontSize}) {
+    if (book.timesFinished < 2) return null;
+    return Text(
+      '×${book.timesFinished}',
+      style: TextStyle(
+        fontSize: fontSize,
+        fontWeight: FontWeight.w800,
+        color: headerColor ?? palette.bodyPrimary,
+        height: 1.1,
+      ),
+    );
+  }
+
   Widget _coverThumb(
     RecapBook book,
     _Palette palette, {
@@ -914,7 +940,7 @@ class RecapShareCard extends StatelessWidget {
     final styles = stylesFor(recap);
     if (styles.contains(RecapCardStyle.books)) {
       final grid = _gridLayout(
-        _cellCount(recap.booksFinishedCount),
+        _cellCount(recap.booksFinished.length),
         cardWidth - _bodyPadding * 2,
       );
       height = math.max(height, _booksChromeHeight + grid.height);

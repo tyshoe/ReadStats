@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 // For kAllWeekdays — the app's one definition of the week's display order.
 import 'package:read_stats/data/models/notification_pref.dart';
+import 'package:read_stats/data/models/read_state.dart';
 import 'package:read_stats/data/repositories/book_repository.dart';
 import 'package:read_stats/data/repositories/session_repository.dart';
 import 'package:read_stats/data/repositories/tag_repository.dart';
@@ -30,6 +31,7 @@ import 'package:read_stats/ui/pages/statistics/widgets/year_summary.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_page.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_style.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/widgets/read_text.dart';
 
 class StatisticsPage extends StatefulWidget {
   final BookRepository bookRepository;
@@ -434,15 +436,23 @@ class _StatisticsPageState extends State<StatisticsPage> {
     );
   }
 
-  /// Finished books with a rating, in the selected year — the books behind
-  /// the rating bars.
+  /// Finished reads with a rating, in the selected year — the reads behind
+  /// the rating bars, the same ones getRatingDistribution counts: for all
+  /// time every finished read, dated or not (see ReadState). Each is its
+  /// book's row with that read's rating and finish date, so a book rated
+  /// differently on a reread is under both ratings.
   List<Map<String, dynamic>> get _ratedBooks => [
         for (final b in widget.books)
-          if (b['rating'] != null)
-            if (DateTime.tryParse(b['date_finished'] as String? ?? '')
-                case final finished?
-                when selectedYear == 0 || finished.year == selectedYear)
-              b,
+          for (final c in ReadState.completions(b))
+            if (c.rating != null)
+              if (selectedYear == 0 || c.finishedAt?.year == selectedYear)
+                {
+                  ...b,
+                  'rating': c.rating,
+                  'date_finished': c.finishedAt?.toIso8601String(),
+                  readLabelKey:
+                      ReadText.name(ReadState.readsOf(b) ?? const [], c.readId),
+                },
       ];
 
   /// The top or bottom of the ratings: every book sharing the highest (or

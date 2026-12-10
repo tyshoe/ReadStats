@@ -10,14 +10,15 @@ class PlannerBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final fg = theme.colorScheme.onSecondaryContainer;
-    return InkWell(
-      onTap: onTap,
+    // Its own Material, not Ink: Ink paints on the nearest Material above,
+    // the Scaffold's, so inside a scrolling list the background stayed put
+    // while the text scrolled.
+    return Material(
+      color: theme.colorScheme.secondaryContainer,
       borderRadius: BorderRadius.circular(12),
-      child: Ink(
-        decoration: BoxDecoration(
-          color: theme.colorScheme.secondaryContainer,
-          borderRadius: BorderRadius.circular(12),
-        ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(

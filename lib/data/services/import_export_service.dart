@@ -15,12 +15,15 @@ import 'package:read_stats/data/demo/demo_data.dart';
 import 'package:read_stats/data/models/book.dart';
 import 'package:read_stats/data/models/book_tag.dart';
 import 'package:read_stats/data/models/cover_shape.dart';
+import 'package:read_stats/data/models/read.dart';
+import 'package:read_stats/data/models/read_status.dart';
 import 'package:read_stats/data/models/session.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/data/models/tag.dart';
 import 'package:read_stats/data/repositories/book_repository.dart';
 import 'package:read_stats/data/repositories/goal_repository.dart';
 import 'package:read_stats/data/repositories/planner_repository.dart';
+import 'package:read_stats/data/repositories/read_repository.dart';
 import 'package:read_stats/data/repositories/series_repository.dart';
 import 'package:read_stats/data/repositories/session_repository.dart';
 import 'package:read_stats/data/repositories/tag_repository.dart';
@@ -30,6 +33,7 @@ import 'package:read_stats/data/services/recap_store.dart';
 import 'package:read_stats/data/services/top_books_store.dart';
 import 'package:read_stats/data/utils/date_utils.dart';
 import 'package:read_stats/data/utils/series_title.dart';
+import 'package:read_stats/domain/imported_reads.dart';
 import 'package:share_plus/share_plus.dart';
 
 part 'import_export_bookmory.dart';
@@ -220,8 +224,13 @@ class ImportExportService {
       onProgress
           ?.call(const ImportProgress('Adding books and sessions…', 0.9));
       await SeriesRepository().resolveNames(demo.books);
-      await bookRepository.addBooksBatch(demo.books);
+      // Reads after sessions, as in a restore, so each session lands in its
+      // read.
+      await bookRepository.addBooksBatch(demo.books, deriveReads: false);
       await sessionRepository.addSessionsBatch(demo.sessions);
+      // The rereads' histories as a backup holds them; every other book's
+      // reads are made from its row.
+      await ReadRepository().restoreReads(demo.reads, const {});
       await tagRepository.addBookTagsBatch(demo.bookTags);
       for (final entry in demo.planner) {
         await PlannerRepository().addPlannerRow(entry);
@@ -316,6 +325,7 @@ class ImportExportService {
 
     addCsv('books_data', _booksCsvRows(books));
     addCsv('sessions_data', _sessionsCsvRows(sessions));
+    addCsv('reads_data', _readsCsvRows(await ReadRepository().getAllReads()));
     addCsv('tags_data', _tagsCsvRows(tags));
     addCsv('book_tags_data', _bookTagsCsvRows(bookTags));
     addCsv('goals_data', _goalsCsvRows(goals));
@@ -432,6 +442,9 @@ class ImportExportService {
       [
         'session_id', 'book_id', 'pages_read', 'duration_minutes', 'date',
         'notes', 'start_page', 'end_page', 'start_position', 'end_position',
+        // Last, so older versions — which read sessions by position — still
+        // restore a newer backup.
+        'read_id',
       ],
       ...sessions.map((s) => [
         s.id.toString(),
@@ -444,9 +457,48 @@ class ImportExportService {
         s.endPage?.toString() ?? '',
         s.startPosition?.toString() ?? '',
         s.endPosition?.toString() ?? '',
+        s.readId?.toString() ?? '',
       ]),
     ];
   }
+
+  /// Every read, as stored. Older versions ignore the file.
+  List<List<String>> _readsCsvRows(List<Read> reads) {
+    return [
+      [
+        'id', 'book_id', 'status', 'started_at', 'finished_at', 'rating',
+        'review', 'created_at',
+      ],
+      for (final r in reads)
+        [
+          r.id.toString(),
+          r.bookId.toString(),
+          r.status.toString(),
+          r.startedAt ?? '',
+          r.finishedAt ?? '',
+          r.rating?.toString() ?? '',
+          r.review ?? '',
+          r.createdAt,
+        ],
+    ];
+  }
+
+  List<Read> _parseReads(List<List<dynamic>> rows) => [
+        for (final row in rows)
+          if (row.length >= 8 &&
+              int.tryParse(row[0].toString()) != null &&
+              int.tryParse(row[1].toString()) != null)
+            Read.fromMap({
+              'id': row[0],
+              'book_id': row[1],
+              'status': row[2],
+              'started_at': row[3],
+              'finished_at': row[4],
+              'rating': row[5],
+              'review': row[6],
+              'created_at': row[7],
+            }),
+      ];
 
   List<List<String>> _tagsCsvRows(List<Tag> tags) {
     return [
@@ -640,78 +692,118 @@ class ImportExportService {
       void step(String label, double done) => onProgress
           ?.call(ImportProgress(label, coverShare + (1 - coverShare) * done));
 
-      // Goals before books: screens reload their goals when the book list
-      // changes, so they have to be in place by the time books land.
-      step('Restoring goals…', 0);
-      final goalsCount = await _parseAndInsertGoals(
-        csvRows('goals_data'),
-        csvRows('goal_target_changes_data'),
-      );
-
-      // Books and tags first — sessions and book_tags reference them by id.
-      step('Restoring books…', 0.1);
-      final booksCount = await _parseAndInsertBooks(csvRows('books_data'));
-      final tagsCount = await _parseAndInsertTags(csvRows('tags_data'));
-      step('Restoring sessions…', 0.5);
-      final sessionsCount =
-          await _parseAndInsertSessions(csvRows('sessions_data'));
-      step('Finishing up…', 0.9);
-      await _parseAndInsertBookTags(csvRows('book_tags_data'));
-      // After books, so series are already there by name. Absent from
-      // backups made before placeholders existed.
-      await SeriesRepository().restorePlaceholders([
-        for (final row in csvRows('series_placeholders_data'))
-          if (row.length >= 2)
-            {
-              'series_name': row[0].toString(),
-              'position': double.tryParse(row[1].toString()),
-              'title': row.length > 2 ? row[2].toString() : null,
-              'timeline':
-                  row.length > 3 ? double.tryParse(row[3].toString()) : null,
-            },
-      ]);
-      // Absent from backups made before series had a reading order.
-      await SeriesRepository().restoreReadingOrders([
-        for (final row in csvRows('series_orders_data'))
-          if (row.length >= 2)
-            {
-              'series_name': row[0].toString(),
-              'reading_order': int.tryParse(row[1].toString()),
-            },
-      ]);
-      // Book ids survive a restore, so the picks point at the same books.
-      // Replaced even when the backup has none: whatever was chosen before
-      // pointed at the books just replaced.
-      await RecapStore.instance.replaceBookOfYearPicks({
-        for (final row in csvRows('wrapped_picks_data'))
-          if (row.length >= 2)
-            if ((int.tryParse(row[0].toString()), int.tryParse(row[1].toString()))
-                case (final int year, final int id))
-              year: id,
-      });
-      // The same, for the ranked lists: by book id, replaced even when the
-      // backup has none. Rows come out in rank order.
-      final topBooks = <String, List<int>>{};
-      for (final row in csvRows('top_books_data')) {
-        if (row.length < 3) continue;
-        final id = int.tryParse(row[2].toString());
-        if (id != null) topBooks.putIfAbsent(row[0].toString(), () => []).add(id);
+      // A restore replaces the library — only once the backup has proved to
+      // hold one, and only the rows: the covers just unpacked stay. All or
+      // nothing: if any of it fails, the library goes back to how it was.
+      final snapshot = await bookRepository.snapshotLibrary();
+      try {
+        if (unpacked.csvs.keys.any((k) => k.startsWith('books_data'))) {
+          await bookRepository.deleteAllBookRows();
+          await tagRepository.deleteAllTags();
+          await goalRepository.deleteAllGoals();
+        }
+        return await _restoreRows(csvRows, step, coverCount, clock, source);
+      } catch (e) {
+        await bookRepository.rollBackLibrary(snapshot);
+        rethrow;
+      } finally {
+        await snapshot.delete().catchError((_) => snapshot);
       }
-      await TopBooksStore.instance.replaceAll(topBooks);
-
-      if (kDebugMode) {
-        print('Restore: done in ${clock.elapsedMilliseconds} ms');
-      }
-      AnalyticsService.instance.dataImported(source);
-      return ImportExportResult(
-        success: true,
-        message: 'Restored $booksCount books, $sessionsCount sessions, '
-            '$tagsCount tags, $goalsCount goals, $coverCount covers.',
-      );
     } catch (e) {
       if (kDebugMode) print('Import error (backup): $e');
       return ImportExportResult(success: false, message: 'Restore failed: $e');
     }
+  }
+
+  /// Every table of a backup, into a library just emptied.
+  Future<ImportExportResult> _restoreRows(
+    List<List<dynamic>> Function(String prefix) csvRows,
+    void Function(String label, double done) step,
+    int coverCount,
+    Stopwatch clock,
+    String source,
+  ) async {
+    // Goals before books: screens reload their goals when the book list
+    // changes, so they have to be in place by the time books land.
+    step('Restoring goals…', 0);
+    final goalsCount = await _parseAndInsertGoals(
+      csvRows('goals_data'),
+      csvRows('goal_target_changes_data'),
+    );
+
+    // Books and tags first — sessions and book_tags reference them by id.
+    step('Restoring books…', 0.1);
+    final booksCount = await _parseAndInsertBooks(csvRows('books_data'));
+    final tagsCount = await _parseAndInsertTags(csvRows('tags_data'));
+    step('Restoring sessions…', 0.5);
+    final readLinks = <int, int>{};
+    final sessionsCount = await _parseAndInsertSessions(
+        csvRows('sessions_data'),
+        readLinks: readLinks);
+    // Reads as the backup has them, checked; a backup from before rereads
+    // has its reads made from the book rows, as the upgrade did.
+    final reads = _parseReads(csvRows('reads_data'));
+    final rebuilt = reads.isEmpty
+        ? await ReadRepository().deriveMissingReads(moveShelves: true)
+        : await ReadRepository().restoreReads(reads, readLinks);
+    if (kDebugMode) {
+      print(reads.isEmpty
+          ? 'Restore: reads made for $rebuilt books'
+          : 'Restore: ${reads.length} reads, $rebuilt books rebuilt');
+    }
+    step('Finishing up…', 0.9);
+    await _parseAndInsertBookTags(csvRows('book_tags_data'));
+    // After books, so series are already there by name. Absent from
+    // backups made before placeholders existed.
+    await SeriesRepository().restorePlaceholders([
+      for (final row in csvRows('series_placeholders_data'))
+        if (row.length >= 2)
+          {
+            'series_name': row[0].toString(),
+            'position': double.tryParse(row[1].toString()),
+            'title': row.length > 2 ? row[2].toString() : null,
+            'timeline':
+                row.length > 3 ? double.tryParse(row[3].toString()) : null,
+          },
+    ]);
+    // Absent from backups made before series had a reading order.
+    await SeriesRepository().restoreReadingOrders([
+      for (final row in csvRows('series_orders_data'))
+        if (row.length >= 2)
+          {
+            'series_name': row[0].toString(),
+            'reading_order': int.tryParse(row[1].toString()),
+          },
+    ]);
+    // Book ids survive a restore, so the picks point at the same books.
+    // Replaced even when the backup has none: whatever was chosen before
+    // pointed at the books just replaced.
+    await RecapStore.instance.replaceBookOfYearPicks({
+      for (final row in csvRows('wrapped_picks_data'))
+        if (row.length >= 2)
+          if ((int.tryParse(row[0].toString()), int.tryParse(row[1].toString()))
+              case (final int year, final int id))
+            year: id,
+    });
+    // The same, for the ranked lists: by book id, replaced even when the
+    // backup has none. Rows come out in rank order.
+    final topBooks = <String, List<int>>{};
+    for (final row in csvRows('top_books_data')) {
+      if (row.length < 3) continue;
+      final id = int.tryParse(row[2].toString());
+      if (id != null) topBooks.putIfAbsent(row[0].toString(), () => []).add(id);
+    }
+    await TopBooksStore.instance.replaceAll(topBooks);
+
+    if (kDebugMode) {
+      print('Restore: done in ${clock.elapsedMilliseconds} ms');
+    }
+    AnalyticsService.instance.dataImported(source);
+    return ImportExportResult(
+      success: true,
+      message: 'Restored $booksCount books, $sessionsCount sessions, '
+          '$tagsCount tags, $goalsCount goals, $coverCount covers.',
+    );
   }
 
   /// Import a single CSV from the old per-type export, identifying the table
@@ -728,9 +820,11 @@ class ImportExportService {
     final String type;
     if (header.contains('session_id')) {
       count = await _parseAndInsertSessions(data);
+      await ReadRepository().deriveMissingReads(moveShelves: true);
       type = 'sessions';
     } else if (header.contains('title') && header.contains('author')) {
       count = await _parseAndInsertBooks(data);
+      await ReadRepository().deriveMissingReads(moveShelves: true);
       type = 'books';
     } else if (header.contains('color')) {
       count = await _parseAndInsertTags(data);
@@ -907,17 +1001,30 @@ class ImportExportService {
       }
     }
     await SeriesRepository().resolveNames(books);
-    if (books.isNotEmpty) await bookRepository.addBooksBatch(books);
+    // Reads come after the sessions are in, so each lands in its read.
+    if (books.isNotEmpty) {
+      await bookRepository.addBooksBatch(books, deriveReads: false);
+    }
     return books.length;
   }
 
-  Future<int> _parseAndInsertSessions(List<List<dynamic>> rows) async {
+  /// Inserts the sessions in [rows] without their reads, which aren't in
+  /// yet; the read each was in goes into [readLinks], by session id, for
+  /// `restoreReads` to put back.
+  Future<int> _parseAndInsertSessions(List<List<dynamic>> rows,
+      {Map<int, int>? readLinks}) async {
     final sessions = <Session>[];
     for (final row in rows) {
       if (row.length < 5) continue;
       try {
+        final id = int.tryParse(row[0].toString()) ?? 0;
+        // Absent from backups made before rereads; their reads are made
+        // after.
+        final readId =
+            row.length > 10 ? int.tryParse(row[10].toString()) : null;
+        if (readId != null && id != 0) readLinks?[id] = readId;
         sessions.add(Session(
-          id: int.tryParse(row[0].toString()) ?? 0,
+          id: id,
           bookId: int.tryParse(row[1].toString()) ?? 0,
           pagesRead: int.tryParse(row[2].toString()) ?? 0,
           durationMinutes: int.tryParse(row[3].toString()) ?? 0,

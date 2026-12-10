@@ -1,8 +1,10 @@
 import 'package:intl/intl.dart';
 import 'package:read_stats/data/models/book_type.dart';
 import 'package:read_stats/data/models/goal.dart';
+import 'package:read_stats/data/models/read_state.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/domain/badges.dart';
+import 'package:read_stats/domain/read_history.dart';
 import 'package:read_stats/domain/reading_stats.dart';
 import 'package:read_stats/domain/seasons.dart';
 
@@ -17,6 +19,11 @@ class ActivityEntry {
 
   /// The book, for the book kinds.
   final Map<String, dynamic>? book;
+
+  /// For [ActivityKind.started], [ActivityKind.finished] and
+  /// [ActivityKind.setAside]: the book had been read before — a reread, or
+  /// a go after giving up.
+  final bool again;
 
   /// How many books, for [ActivityKind.addedBooks].
   final int count;
@@ -36,6 +43,7 @@ class ActivityEntry {
     required this.kind,
     required this.date,
     this.book,
+    this.again = false,
     this.count = 0,
     this.goal,
     this.target = 0,
@@ -82,14 +90,20 @@ class ReadingActivity {
     List<Map<String, dynamic>> sessions,
   ) {
     // A book set aside has no date of its own; its last session is when the
-    // reader stopped.
+    // reader stopped — the last of the read given up on, when sessions say
+    // which read they were in.
     final lastSession = <int, DateTime>{};
+    final lastOfRead = <int, DateTime>{};
+    void later(Map<int, DateTime> map, int id, DateTime date) {
+      final current = map[id];
+      if (current == null || date.isAfter(current)) map[id] = date;
+    }
+
     for (final s in sessions) {
       final date = _date(s['date']);
       if (date == null) continue;
-      final id = _int(s['book_id']);
-      final current = lastSession[id];
-      if (current == null || date.isAfter(current)) lastSession[id] = date;
+      later(lastSession, _int(s['book_id']), date);
+      if (s['read_id'] case final int readId) later(lastOfRead, readId, date);
     }
 
     final result = <ActivityEntry>[];
@@ -97,23 +111,35 @@ class ReadingActivity {
 
     for (final book in books) {
       final shelf = _int(book['shelf_id']);
-      final steps = <(ActivityKind, DateTime)>[
-        if (_date(book['date_added']) case final d?) (ActivityKind.added, d),
-        if (_date(book['date_started']) case final d?)
-          (ActivityKind.started, d),
-        if (shelf == Shelf.finished)
-          if (_date(book['date_finished']) case final d?)
-            (ActivityKind.finished, d),
-        if (shelf == Shelf.unfinished)
+      final reads = ReadHistory.ordered(ReadState.readsOf(book) ?? const []);
+      // Whether read [id] had one before it.
+      bool again(int? id) => reads.indexWhere((r) => r.id == id) > 0;
+      final steps = <(ActivityKind, DateTime, bool)>[
+        if (_date(book['date_added']) case final d?)
+          (ActivityKind.added, d, false),
+        // Each time it was begun, read to the end and given up on.
+        if (reads.isEmpty)
+          if (_date(book['date_started']) case final d?)
+            (ActivityKind.started, d, false),
+        for (final (i, r) in reads.indexed)
+          if (_date(r.startedAt) case final d?) (ActivityKind.started, d, i > 0),
+        for (final c in ReadState.completions(book))
+          if (c.finishedAt case final d?)
+            (ActivityKind.finished, d, again(c.readId)),
+        if (reads.isEmpty && shelf == Shelf.unfinished)
           if (lastSession[_int(book['id'])] ?? _date(book['date_finished'])
               case final d?)
-            (ActivityKind.setAside, d),
+            (ActivityKind.setAside, d, false),
+        for (final (i, r) in reads.indexed)
+          if (r.isAbandoned)
+            if (lastOfRead[r.id] ?? _date(r.finishedAt) case final d?)
+              (ActivityKind.setAside, d, i > 0),
       ];
 
       // One entry per book per day — the furthest it got. Added and started
       // the same evening is just "started"; older data has finish dates copied
       // from the add date, which would otherwise double every such book.
-      final byDay = <DateTime, (ActivityKind, DateTime)>{};
+      final byDay = <DateTime, (ActivityKind, DateTime, bool)>{};
       for (final step in steps) {
         final day = _day(step.$2);
         final kept = byDay[day];
@@ -121,7 +147,8 @@ class ReadingActivity {
       }
 
       for (final MapEntry(key: day, value: step) in byDay.entries) {
-        final entry = ActivityEntry(kind: step.$1, date: step.$2, book: book);
+        final entry = ActivityEntry(
+            kind: step.$1, date: step.$2, book: book, again: step.$3);
         if (step.$1 == ActivityKind.added) {
           addsByDay.putIfAbsent(day, () => []).add(entry);
         } else {
@@ -165,7 +192,7 @@ class ReadingActivity {
       final items = goal.metric == GoalMetric.booksFinished
           ? <(DateTime, int)>[
               for (final b in books)
-                if (_date(b['date_finished']) case final d?) (d, 1),
+                for (final d in ReadState.completedDates(b)) (d, 1),
             ]
           : <(DateTime, int)>[
               for (final s in sessions)
@@ -245,15 +272,14 @@ class ReadingActivity {
       final typeId = _int(book['book_type_id']);
       if (typeId == BookType.audiobook) audiobookIds.add(_int(book['id']));
 
-      final finished = _int(book['shelf_id']) == Shelf.finished
-          ? _date(book['date_finished'])
-          : null;
-      final judged = finished ?? _date(book['date_added']);
-
-      if (finished != null) {
-        final pages = _int(book['page_count']);
-        steps.add((finished, (t) => t.finish(typeId, pages)));
+      // Each completed read is a finish, as ReadingStats counts them.
+      final pages = _int(book['page_count']);
+      for (final d in ReadState.completedDates(book)) {
+        steps.add((d, (t) => t.finish(typeId, pages)));
       }
+      final judged =
+          ReadState.completedAt(book) ?? _date(book['date_added']);
+
       if (judged != null) {
         final rating = _double(book['rating']);
         if (rating != null && rating > 0) {

@@ -260,6 +260,13 @@ class ByRatingSlide extends StatelessWidget {
                 ),
               ),
             ),
+          // A drawn cover marks it itself.
+          if (book.hasCover && book.timesFinished > 1)
+            Positioned(
+              right: 2,
+              top: 2,
+              child: WrappedTimesBadge(book: book, width: w),
+            ),
           if (book.rating % 1 != 0)
             Positioned(
               right: 2,

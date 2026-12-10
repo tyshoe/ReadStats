@@ -8,6 +8,10 @@ String formatRating(double rating) => rating == rating.roundToDouble()
     ? rating.toInt().toString()
     : rating.toStringAsFixed(1);
 
+/// Which read a rated row is ("Read 2"), set on the rows of a book read more
+/// than once — each of its rated reads is its own row.
+const readLabelKey = 'read_label';
+
 double ratingOf(Map<String, dynamic> book) =>
     (book['rating'] as num?)?.toDouble() ?? 0;
 
@@ -34,6 +38,7 @@ Future<Map<String, dynamic>?> showRatedBooksSheet({
     groupOf: mixed
         ? (b) => (label: '${formatRating(ratingOf(b))}★', icon: Icons.star)
         : null,
+    noteOf: (b) => b[readLabelKey] as String?,
   );
 }
 

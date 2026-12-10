@@ -1,4 +1,5 @@
 import 'package:read_stats/data/models/book_type.dart';
+import 'package:read_stats/data/models/read_state.dart';
 import 'package:read_stats/data/models/shelf.dart';
 
 /// A filter on one measure of a book — its rating, its page count, or an
@@ -178,9 +179,9 @@ class LibraryFilter {
       };
 
       bool yearMatch = finishedYears.isEmpty;
-      if (!yearMatch && book['date_finished'] != null) {
-        final date = DateTime.tryParse(book['date_finished'].toString());
-        yearMatch = date != null && finishedYears.contains('${date.year}');
+      if (!yearMatch) {
+        yearMatch = ReadState.completedDates(book)
+            .any((d) => finishedYears.contains('${d.year}'));
       }
 
       bool tagMatch = tags.isEmpty;
@@ -295,8 +296,7 @@ class LibraryFilter {
   static List<String> finishedYearsOf(List<Map<String, dynamic>> books) {
     final years = <String>{
       for (final book in books)
-        if (book['date_finished'] case final String finished)
-          if (DateTime.tryParse(finished) case final date?) '${date.year}',
+        for (final date in ReadState.completedDates(book)) '${date.year}',
     };
     return years.toList()..sort((a, b) => b.compareTo(a));
   }

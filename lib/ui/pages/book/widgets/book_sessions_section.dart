@@ -3,7 +3,8 @@ import 'package:intl/intl.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
 
 /// The book's latest sessions, newest first, each opening its edit form;
-/// a link to the rest when there are more.
+/// a link to the rest when there are more. On a book read more than once, a
+/// session from an earlier read says which ("Read 1").
 class BookSessionsSection extends StatelessWidget {
   static const _recent = 3;
 
@@ -12,11 +13,16 @@ class BookSessionsSection extends StatelessWidget {
   final void Function(Map<String, dynamic> session) onTapSession;
   final VoidCallback onShowAll;
 
+  /// "Read 1" and so on by read id, for every read but the latest; empty on
+  /// a book read once.
+  final Map<int, String> earlierReads;
+
   const BookSessionsSection({
     super.key,
     required this.sessions,
     required this.onTapSession,
     required this.onShowAll,
+    this.earlierReads = const {},
   });
 
   @override
@@ -62,6 +68,10 @@ class BookSessionsSection extends StatelessWidget {
     final minutes = (s['duration_minutes'] as int?) ?? 0;
     final pages = (s['pages_read'] as int?) ?? 0;
     final notes = (s['notes'] as String?)?.trim() ?? '';
+    final subtitle = [
+      ?earlierReads[s['read_id']],
+      if (notes.isNotEmpty) notes,
+    ].join(' · ');
     final detail = [
       if (pages > 0) '$pages pp',
       if (pages > 0 && minutes > 0) '${(pages * 60 / minutes).round()}/hr',
@@ -113,9 +123,9 @@ class BookSessionsSection extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  if (notes.isNotEmpty)
+                  if (subtitle.isNotEmpty)
                     Text(
-                      notes,
+                      subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: muted,

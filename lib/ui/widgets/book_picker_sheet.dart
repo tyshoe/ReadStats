@@ -19,6 +19,9 @@ import 'package:read_stats/ui/widgets/book_type.dart';
 /// Set [showRating] to put each book's rating and favourite heart before its
 /// author — for picks made on how much the reader liked the book.
 ///
+/// Supply [noteOf] for a few words before a book's author — which read it
+/// is, when one book can be listed more than once.
+///
 /// Supply [groupOf] to split the list under headings — a label and an icon
 /// for each book. A heading is shown wherever the label changes, so [books]
 /// should already be sorted by it.
@@ -32,6 +35,7 @@ Future<Map<String, dynamic>?> showBookPickerSheet({
   void Function(List<Map<String, dynamic>>)? onRandomPick,
   BookGroup? Function(Map<String, dynamic>)? groupOf,
   bool showRating = false,
+  String? Function(Map<String, dynamic>)? noteOf,
 }) {
   return showModalBottomSheet<Map<String, dynamic>>(
     context: context,
@@ -49,6 +53,7 @@ Future<Map<String, dynamic>?> showBookPickerSheet({
       onRandomPick: onRandomPick,
       groupOf: groupOf,
       showRating: showRating,
+      noteOf: noteOf,
     ),
   );
 }
@@ -68,6 +73,7 @@ class _BookPickerSheet extends StatefulWidget {
   final void Function(List<Map<String, dynamic>>)? onRandomPick;
   final BookGroup? Function(Map<String, dynamic>)? groupOf;
   final bool showRating;
+  final String? Function(Map<String, dynamic>)? noteOf;
 
   const _BookPickerSheet({
     required this.books,
@@ -78,6 +84,7 @@ class _BookPickerSheet extends StatefulWidget {
     this.onRandomPick,
     this.groupOf,
     this.showRating = false,
+    this.noteOf,
   });
 
   @override
@@ -162,6 +169,16 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
       rows.add(_filtered[i]);
     }
     return rows;
+  }
+
+  /// "Read 2 · by Author": the note, when there is one, then the author.
+  Widget? _subtitle(Map<String, dynamic> book, String? author) {
+    final text = [
+      ?widget.noteOf?.call(book),
+      if (author?.isNotEmpty == true) 'by $author',
+    ].join(' · ');
+    if (text.isEmpty) return null;
+    return Text(text, maxLines: 1, overflow: TextOverflow.ellipsis);
   }
 
   /// The shelf's icon and name in the accent colour, so it stands apart from
@@ -373,13 +390,7 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
                           ),
                           subtitle: widget.showRating
                               ? _ratedSubtitle(theme, book, author)
-                              : author?.isNotEmpty == true
-                              ? Text(
-                                  'by $author',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                )
-                              : null,
+                              : _subtitle(book, author),
                           // One width for every format, so the icons and
                           // labels share a centre line down the list — sized
                           // to its own label, "eBook" sat further right than

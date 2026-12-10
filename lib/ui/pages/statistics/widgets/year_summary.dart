@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:read_stats/data/models/read_state.dart';
 
 /// The headline numbers for the year the Stats page is showing — books,
 /// time, pages and sessions — each with how it compares to the year before.
@@ -177,16 +178,24 @@ class _Totals {
     DateTime? from,
     DateTime? until,
   }) {
-    bool within(Object? value) {
-      final date = value is String ? DateTime.tryParse(value) : null;
+    bool inRange(DateTime? date) {
       if (date == null) return false;
       if (from != null && date.isBefore(from)) return false;
       return until == null || date.isBefore(until);
     }
 
+    bool within(Object? value) =>
+        inRange(value is String ? DateTime.tryParse(value) : null);
+
+    // Finished as every count of finished books has it (see ReadState): each
+    // completed read. All time takes undated finishes too, as the Profile
+    // count does.
+    final allTime = from == null && until == null;
     var finished = 0;
     for (final b in books) {
-      if (within(b['date_finished'])) finished++;
+      for (final c in ReadState.completions(b)) {
+        if (allTime || inRange(c.finishedAt)) finished++;
+      }
     }
     var minutes = 0, pages = 0, count = 0;
     for (final s in sessions) {

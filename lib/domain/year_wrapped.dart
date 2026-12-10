@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:intl/intl.dart';
 import 'package:read_stats/data/models/book_type.dart';
-import 'package:read_stats/data/models/shelf.dart';
+import 'package:read_stats/data/models/read_state.dart';
 import 'package:read_stats/data/utils/reading_clock.dart';
 import 'package:read_stats/domain/reader_personality.dart';
 import 'package:read_stats/domain/reading_stats.dart';
@@ -54,6 +54,11 @@ class WrappedBook {
   /// The year the work first came out, when known — not this edition's.
   final int? firstPublished;
 
+  /// How many times it was read to the end in the year: 2 for a book
+  /// finished and finished again, listed once and counted twice. 0 for one
+  /// read in the year but not finished in it.
+  final int timesFinished;
+
   const WrappedBook({
     required this.id,
     required this.title,
@@ -72,6 +77,7 @@ class WrappedBook {
     required this.pagesRead,
     required this.sessionCount,
     this.firstPublished,
+    this.timesFinished = 1,
   });
 
   bool get hasCover => coverPath != null && coverPath!.isNotEmpty;
@@ -104,9 +110,10 @@ class WrappedMoment {
 ///
 /// The rules for what belongs to the year:
 ///
-/// * A book counts as finished in the year its finish date falls in, and only
-///   if it isn't sitting on the Unfinished shelf — the book form lets a
-///   did-not-finish keep a finish date, and that is not a completion.
+/// * A book counts as finished in the year its finish date falls in, by the
+///   rule every count of finished books shares (see [ReadState]) — so not on
+///   the Unfinished shelf: the book form lets a did-not-finish keep a finish
+///   date, and that is not a completion.
 /// * A session belongs to the year its start time falls in.
 /// * Pages and minutes come from sessions. A book marked finished without any
 ///   sessions adds a book, not pages — see [displayPages] for the fallback.
@@ -256,9 +263,7 @@ class YearWrapped {
       if (d != null) years.add(d.year);
     }
     for (final b in books) {
-      if (_asInt(b['shelf_id']) == Shelf.unfinished) continue;
-      final d = _asDate(b['date_finished']);
-      if (d != null) years.add(d.year);
+      years.addAll(ReadState.completedDates(b).map((d) => d.year));
     }
     return years.where((y) => isYearUnlocked(y, now: now)).toList()
       ..sort((a, b) => b.compareTo(a));
@@ -275,12 +280,14 @@ class YearWrapped {
 
   bool get isEmpty => sessions == 0 && finished.isEmpty;
 
-  int get booksFinished => finished.length;
+  /// Every read finished in the year: a book finished twice counts twice.
+  int get booksFinished =>
+      finished.fold(0, (sum, b) => sum + b.timesFinished);
 
-  /// Pages across the year's finished books, for the reader who logs books but
-  /// not sessions. Never added to [pages] — they are different figures.
-  int get finishedBookPages =>
-      finished.fold(0, (sum, b) => sum + (b.pages > 0 ? b.pages : 0));
+  /// Pages across the year's finished reads, for the reader who logs books
+  /// but not sessions. Never added to [pages] — they are different figures.
+  int get finishedBookPages => finished.fold(
+      0, (sum, b) => sum + (b.pages > 0 ? b.pages * b.timesFinished : 0));
 
   /// Session pages when there are any, else the finished books' page counts.
   /// [pagesAreFromBooks] says which, so the label can be honest about it.
@@ -385,7 +392,7 @@ class YearWrapped {
   Map<WrappedFormat, int> get formatCounts {
     final counts = <WrappedFormat, int>{};
     for (final b in finished) {
-      counts[b.format] = (counts[b.format] ?? 0) + 1;
+      counts[b.format] = (counts[b.format] ?? 0) + b.timesFinished;
     }
     return counts;
   }
@@ -735,13 +742,20 @@ class YearWrapped {
       }
     }
 
-    WrappedBook buildBook(int id, Map<String, dynamic> row, DateTime? done) =>
+    // [read] is the year's last finished read of the book, which gives its
+    // dates and rating; null for a book read in the year but not finished.
+    WrappedBook buildBook(
+      int id,
+      Map<String, dynamic> row,
+      Completion? read, {
+      int times = 0,
+    }) =>
         WrappedBook(
           id: id,
           title: row['title']?.toString() ?? '',
           author: row['author']?.toString() ?? '',
           narrator: row['narrator']?.toString(),
-          rating: _asDouble(row['rating']),
+          rating: read == null ? _asDouble(row['rating']) : read.rating ?? 0,
           isFavorite: _asInt(row['is_favorite']) == 1,
           coverPath: row['cover_path'] as String?,
           coverShape: _asIntOrNull(row['cover_shape']),
@@ -750,8 +764,9 @@ class YearWrapped {
               ? _asInt(row['duration_minutes']).clamp(0, 1 << 30)
               : 0,
           format: formatOfRow(row),
-          finishedAt: done,
-          startedAt: _asDate(row['date_started']),
+          finishedAt: read?.finishedAt,
+          startedAt:
+              read == null ? _asDate(row['date_started']) : read.startedAt,
           minutes: minutesByBook[id] ?? 0,
           pagesRead: pagesByBook[id] ?? 0,
           sessionCount: sessionsByBook[id] ?? 0,
@@ -759,18 +774,25 @@ class YearWrapped {
             final y? when y > 0 => y,
             _ => null,
           },
+          timesFinished: times,
         );
 
     final finished = <WrappedBook>[];
     final finishedIds = <int>{};
     for (final row in books) {
-      final done = _asDate(row['date_finished']);
-      if (done == null || done.year != year) continue;
-      if (_asInt(row['shelf_id']) == Shelf.unfinished) continue;
+      // Every read finished in the year counts, each in its month; the book
+      // is listed once, as its last read of the year.
+      final reads = [
+        for (final c in ReadState.completions(row))
+          if (c.finishedAt?.year == year) c,
+      ];
+      if (reads.isEmpty) continue;
       final id = _asInt(row['id']);
-      finished.add(buildBook(id, row, done));
+      finished.add(buildBook(id, row, reads.last, times: reads.length));
       finishedIds.add(id);
-      booksByMonth[done.month - 1] += 1;
+      for (final c in reads) {
+        booksByMonth[c.finishedAt!.month - 1] += 1;
+      }
     }
     finished.sort((a, b) => a.finishedAt!.compareTo(b.finishedAt!));
 
@@ -780,9 +802,7 @@ class YearWrapped {
     final earlierAuthors = <String>{};
     var hasEarlierFinish = false;
     for (final row in books) {
-      final done = _asDate(row['date_finished']);
-      if (done == null || done.year >= year) continue;
-      if (_asInt(row['shelf_id']) == Shelf.unfinished) continue;
+      if (!ReadState.completedDates(row).any((d) => d.year < year)) continue;
       hasEarlierFinish = true;
       final key = authorKey(row['author']?.toString() ?? '');
       if (key.isNotEmpty) earlierAuthors.add(key);

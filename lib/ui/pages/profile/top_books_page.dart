@@ -1,6 +1,6 @@
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
-import 'package:read_stats/data/models/shelf.dart';
+import 'package:read_stats/data/models/read_state.dart';
 import 'package:read_stats/data/models/top_books_layout.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/top_books_store.dart';
@@ -57,22 +57,22 @@ class _TopBooksPageState extends State<TopBooksPage> {
     super.dispose();
   }
 
-  static int? _yearOf(Map<String, dynamic> book) =>
-      DateTime.tryParse(book['date_finished'] as String? ?? '')?.year;
 
-  /// The books a list can hold: finished in its year, or for all time any
-  /// finished book — dated or not, for ones read before the app.
+  /// The books a list can hold: finished in its year — any of them, for a
+  /// book read in several — or for all time any finished book, dated or not,
+  /// for ones read before the app. Finished as every count of finished books
+  /// has it (see ReadState).
   List<Map<String, dynamic>> _eligible(String key) {
     if (key == TopBooksStore.allTime) {
       return [
         for (final b in widget.books)
-          if (b['shelf_id'] == Shelf.finished || _yearOf(b) != null) b,
+          if (ReadState.isCompleted(b)) b,
       ];
     }
     final year = int.tryParse(key);
     return [
       for (final b in widget.books)
-        if (_yearOf(b) == year) b,
+        if (year != null && ReadState.completedIn(b, year)) b,
     ];
   }
 
@@ -81,7 +81,8 @@ class _TopBooksPageState extends State<TopBooksPage> {
   List<String> get _keys {
     final years = {
       DateTime.now().year,
-      for (final b in widget.books) ?_yearOf(b),
+      for (final b in widget.books)
+        ...ReadState.completedDates(b).map((d) => d.year),
       for (final key in _store.lists.value.keys) ?int.tryParse(key),
     }.toList()
       ..sort((a, b) => b.compareTo(a));

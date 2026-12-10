@@ -503,6 +503,8 @@ class BookShareSheet {
       DateTime startDateTime = DateTime.parse(startDate);
       DateTime finishDateTime = DateTime.parse(finishDate);
       int days = finishDateTime.difference(startDateTime).inDays;
+      // A finish before the start is an earlier read's (a reread going on).
+      if (days < 0) return 0;
       int adjustedDays = days == 0 ? 1 : days;
       return adjustedDays;
     }

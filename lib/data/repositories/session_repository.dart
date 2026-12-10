@@ -6,10 +6,6 @@ class SessionRepository {
 
   SessionRepository([DatabaseHelper? db]) : _databaseHelper = db ?? DatabaseHelper();
 
-  Future<int> addSession(Session session) async {
-    return await _databaseHelper.insertSession(session.toMap());
-  }
-
   Future<void> addSessionsBatch(List<Session> sessions) async {
     await _databaseHelper.addSessionsBatch(sessions);
   }
@@ -59,10 +55,6 @@ class SessionRepository {
 
   Future<List<int>> getSessionYears() async {
     return await _databaseHelper.getSessionYears();
-  }
-
-  Future<int> updateSession(Session session) async {
-    return await _databaseHelper.updateSession(session.toMap());
   }
 
   Future<int> deleteSession(int id) async {

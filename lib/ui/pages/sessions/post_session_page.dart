@@ -5,6 +5,7 @@ import 'package:read_stats/data/models/book_type.dart';
 import 'package:read_stats/data/models/session.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/data/repositories/book_repository.dart';
+import 'package:read_stats/data/repositories/read_repository.dart';
 import 'package:read_stats/data/repositories/session_repository.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/reading_timer_service.dart';
@@ -68,9 +69,18 @@ class _PostSessionPageState extends State<PostSessionPage> {
     _readingDates.load(
       parse(widget.book['date_started']),
       parse(widget.book['date_finished']),
+      shelfId: widget.book['shelf_id'] as int?,
     );
     final started = widget.timerService.startedAt ?? DateTime.now();
     _sessionDay = DateTime(started.year, started.month, started.day);
+    ReadRepository()
+        .firstSessionOfCurrentRead(widget.book['id'] as int)
+        .then((day) {
+      if (mounted) setState(() => _readingDates.firstSession = day);
+    }, onError: (_) {});
+    ReadRepository().getReads(widget.book['id'] as int).then((reads) {
+      if (mounted) setState(() => _readingDates.reads = reads);
+    }, onError: (_) {});
     _fillDurationFields(_timerMinutes);
     _pages.bookPageCount = _bookPageCount;
     _position.bookMinutes = widget.book['duration_minutes'] as int?;
@@ -158,13 +168,15 @@ class _PostSessionPageState extends State<PostSessionPage> {
     }
   }
 
-  /// A book's first session is when it gets started: the shelf opens on
+  /// A book's first session is when it gets started, and so is the first
+  /// session of a reread or of a book picked back up: the shelf opens on
   /// Reading and Started fills in, both visible and changeable before saving.
   Future<void> _presetFirstSession() async {
     final bookId = widget.book['id'] as int;
     final sessions = await widget.sessionRepository.getSessionsByBookId(bookId);
+    final newRead = await ReadRepository().startsNewRead(bookId, _sessionDay);
     // Leave it if the reader already picked a shelf while this was loading.
-    if (sessions.isNotEmpty ||
+    if ((sessions.isNotEmpty && !newRead) ||
         !mounted ||
         _targetShelfId != widget.book['shelf_id']) {
       return;
@@ -188,6 +200,7 @@ class _PostSessionPageState extends State<PostSessionPage> {
       started: _readingDates.started,
       finished: _readingDates.finished,
       fallback: _sessionDay,
+      finishIsEarlierRead: _readingDates.finishIsEarlierRead,
     );
     if (date == null) return;
     setState(() => isStart
@@ -355,21 +368,18 @@ class _PostSessionPageState extends State<PostSessionPage> {
             : _notesController.text.trim(),
       );
 
-      await widget.sessionRepository.addSession(session);
-
       final originalShelfId = widget.book['shelf_id'] as int?;
       final isFinalSession = _targetShelfId == Shelf.finished;
 
-      // Only the dates the user saw change are written — the shelf filled
-      // them in on screen, so nothing is set behind the reader's back.
-      await widget.bookRepository.updateReadingDates(
-        widget.book['id'],
-        _readingDates.changes,
+      // The session, the shelf and only the dates the user saw change, in one
+      // write — the shelf filled them in on screen, so nothing is set behind
+      // the reader's back, and the session lands in the read it belongs to.
+      await ReadRepository().saveSessionWithMove(
+        session,
+        shelfId: _targetShelfId != originalShelfId ? _targetShelfId : null,
+        dates: _readingDates.changes,
+        day: _sessionDay,
       );
-
-      if (_targetShelfId != null && _targetShelfId != originalShelfId) {
-        await widget.bookRepository.updateBookShelf(widget.book['id'], _targetShelfId!);
-      }
 
       final bookTypeId = widget.book['book_type_id'] as int?;
       AnalyticsService.instance
@@ -655,6 +665,8 @@ class _PostSessionPageState extends State<PostSessionPage> {
                       ReadingDatesRow(
                         started: _readingDates.started,
                         finished: _readingDates.finished,
+                        startedLabel: _readingDates.startedLabel,
+                        finishedLabel: _readingDates.finishedLabel,
                         onPickStarted: () => _pickReadingDate(true),
                         onPickFinished: () => _pickReadingDate(false),
                         onClearStarted: () => _clearReadingDate(true),

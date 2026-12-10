@@ -29,6 +29,13 @@ class MilestoneService {
 
   static const _seasonSnapshotKey = 'seasonMilestoneSnapshot';
 
+  /// Raised whenever what the medals count changes under them, so the first
+  /// check after the update adopts the new numbers rather than celebrating
+  /// them. 1: finished books counted by ReadState, which can add books on
+  /// Reading or To Read that carry a finish date from an earlier read.
+  static const _countingVersion = 1;
+  static const _countingVersionKey = 'milestoneCountingVersion';
+
   static bool _resyncPending = false;
   static bool _seasonResyncPending = false;
   static bool _bulkInProgress = false;
@@ -71,6 +78,12 @@ class MilestoneService {
   static Future<List<MilestoneUnlock>> check(ReadingStats stats) async {
     if (_bulkInProgress) return const [];
     final prefs = await SharedPreferences.getInstance();
+    // Both snapshots adopt: [checkSeason] runs straight after this one.
+    if ((prefs.getInt(_countingVersionKey) ?? 0) < _countingVersion) {
+      _resyncPending = true;
+      _seasonResyncPending = true;
+      await prefs.setInt(_countingVersionKey, _countingVersion);
+    }
     final current = {for (final g in kGoals) g.id: g.achievedIndex(stats)};
 
     if (!(prefs.getBool(_seededKey) ?? false) || _resyncPending) {

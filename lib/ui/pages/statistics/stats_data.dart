@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:read_stats/data/models/book.dart';
 import 'package:read_stats/data/models/book_type.dart';
+import 'package:read_stats/data/models/read_state.dart';
 import 'package:read_stats/data/models/session.dart';
 import 'package:read_stats/data/repositories/book_repository.dart';
 import 'package:read_stats/data/repositories/session_repository.dart';
@@ -201,10 +202,14 @@ class StatsData {
     final booksDaily = <DateTime, int>{};
     final authorCounts = <String, int>{};
     for (final b in books) {
-      if (b.dateFinished != null) {
-        final key = periodKey(b.dateFinished!);
+      // Each time it was read to the end, and when — see ReadState.
+      for (final c in ReadState.bookCompletions(b)) {
+        final finished = c.finishedAt;
+        // A year's books can have been finished in other years too.
+        if (finished == null || (year != 0 && finished.year != year)) continue;
+        final key = periodKey(finished.toIso8601String());
         booksDist[key] = (booksDist[key] ?? 0) + 1;
-        final day = dayOf(b.dateFinished!);
+        final day = dayOf(finished.toIso8601String());
         booksDaily[day] = (booksDaily[day] ?? 0) + 1;
 
         final author = b.author.trim();

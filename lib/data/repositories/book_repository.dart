@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:read_stats/data/database/database_helper.dart';
 import 'package:read_stats/data/models/book.dart';
 import 'package:read_stats/data/services/cover_service.dart';
@@ -21,9 +23,11 @@ class BookRepository {
           {int yearFilter = 0, int? shelfId}) =>
       _databaseHelper.getBooks(yearFilter: yearFilter, shelfId: shelfId);
 
-  Future<void> addBooksBatch(List<Book> books) async {
-    await _databaseHelper.addBooksBatch(books);
-  }
+  /// Adds [books] with the reads their rows describe; a restore passes
+  /// false for [deriveReads] and adds the reads itself. Returns their ids, in
+  /// order (0 for one not inserted).
+  Future<List<int>> addBooksBatch(List<Book> books, {bool deriveReads = true}) =>
+      _databaseHelper.addBooksBatch(books, deriveReads: deriveReads);
 
   Future<List<Book>> getBooks({int yearFilter = 0, int? shelfId}) async {
     final booksMap = await _databaseHelper.getBooks(
@@ -56,6 +60,18 @@ class BookRepository {
   Future<void> updateCoverPath(int bookId, String? path) async {
     await _databaseHelper.updateCoverPath(bookId, path);
   }
+
+  /// A copy of the whole library as it stands, to put back with
+  /// [rollBackLibrary] if replacing it fails partway.
+  Future<File> snapshotLibrary() => _databaseHelper.snapshot();
+
+  Future<void> rollBackLibrary(File snapshot) =>
+      _databaseHelper.rollBack(snapshot);
+
+  /// Every book row (and with them their sessions, reads, tags and planner
+  /// entries), keeping the cover files — for a restore, which has just
+  /// unpacked the backup's covers.
+  Future<int> deleteAllBookRows() => _databaseHelper.deleteAllBooks();
 
   Future<int> deleteAllBooks() async {
     await CoverService.deleteAllCovers();
@@ -93,18 +109,23 @@ class BookRepository {
         bookId, text == null || text.isEmpty ? null : text);
   }
 
-  /// Writes just the reading dates named in [dates] (`date_started` and/or
-  /// `date_finished`, ISO strings or null to clear).
+  /// Moves a book to [shelfId] (null leaves it where it is) with just the
+  /// reading dates named in [dates] (`date_started` and/or `date_finished`,
+  /// ISO strings or null to clear), through its reads, in one write. What a
+  /// shelf move does to the dates on screen is `ReadingDates`' to decide;
+  /// what it does to the reads is `ReadMoves.move`'s. Returns the book row as
+  /// it now is.
   ///
   /// Keys left out are untouched, so a caller holding a stale copy of the book
   /// can't overwrite a date it never showed the reader.
-  Future<void> updateReadingDates(
-    int bookId,
-    Map<String, String?> dates,
-  ) async {
-    if (dates.isEmpty) return;
-    await _databaseHelper.updateBookPartial(bookId, dates);
-  }
+  Future<Map<String, dynamic>?> moveToShelf(
+    int bookId, {
+    int? shelfId,
+    Map<String, String?> dates = const {},
+    DateTime? day,
+  }) =>
+      _databaseHelper.moveBookToShelf(bookId,
+          shelfId: shelfId, dates: dates, day: day);
 
   Future<bool> doesBookExist(String title, String author, {int? excludeId}) async {
     final books = await _databaseHelper.getBooksByTitleAndAuthor(title, author);
@@ -123,10 +144,6 @@ class BookRepository {
 
   Future<void> toggleFavoriteStatus(int bookId, bool isFavorite) async {
     await _databaseHelper.updateBookFavoriteStatus(bookId, isFavorite ? 1 : 0);
-  }
-
-  Future<void> updateBookShelf(int bookId, int shelfId) async {
-    await _databaseHelper.updateBookShelf(bookId, shelfId);
   }
 
   Future<List<Map<String, dynamic>>> getBookCountsPerType() async {

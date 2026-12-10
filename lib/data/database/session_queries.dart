@@ -2,13 +2,6 @@ part of 'database_helper.dart';
 
 /// Reading sessions.
 extension SessionQueries on DatabaseHelper {
-  Future<int> insertSession(Map<String, dynamic> session) async {
-    final db = await database;
-    final id = await db.insert('sessions', session);
-    DatabaseHelper.sessionsChanged.notify();
-    return id;
-  }
-
   Future<List<Map<String, dynamic>>> getSessionsWithBooks({int yearFilter = 0}) async {
     try {
       final db = await database;
@@ -86,18 +79,6 @@ extension SessionQueries on DatabaseHelper {
     }
   }
 
-  Future<int> updateSession(Map<String, dynamic> session) async {
-    final db = await database;
-    final result = await db.update(
-      'sessions',
-      session,
-      where: 'id = ?',
-      whereArgs: [session['id']],
-    );
-    DatabaseHelper.sessionsChanged.notify();
-    return result;
-  }
-
   Future<int> deleteSession(int id) async {
     final db = await database;
     final result = await db.delete(
@@ -121,11 +102,12 @@ extension SessionQueries on DatabaseHelper {
   Future<({int page, bool exact})?> getLastPage(
       int bookId, String before) async {
     final db = await database;
+    final scope = await _readScope(db, bookId, before);
     final last = await db.query(
       'sessions',
       columns: ['end_page', 'date'],
-      where: 'book_id = ? AND end_page IS NOT NULL AND date < ?',
-      whereArgs: [bookId, before],
+      where: '${scope.where} AND end_page IS NOT NULL AND date < ?',
+      whereArgs: [...scope.args, before],
       orderBy: 'date DESC',
       limit: 1,
     );
@@ -133,9 +115,9 @@ extension SessionQueries on DatabaseHelper {
     final counted = await db.rawQuery(
       '''
       SELECT COALESCE(SUM(pages_read), 0) AS pages FROM sessions
-      WHERE book_id = ? AND date < ? AND date > ?
+      WHERE ${scope.where} AND date < ? AND date > ?
       ''',
-      [bookId, before, last.isEmpty ? '' : last.first['date']],
+      [...scope.args, before, last.isEmpty ? '' : last.first['date']],
     );
     final extra = (counted.first['pages'] as num).toInt();
     if (lastPage == null && extra == 0) return null;
@@ -150,6 +132,7 @@ extension SessionQueries on DatabaseHelper {
       int bookId, String date,
       {int? excludeId}) async {
     final db = await database;
+    final scope = await _readScope(db, bookId, date, sessionId: excludeId);
     final rows = await db.rawQuery(
       '''
       SELECT
@@ -157,9 +140,9 @@ extension SessionQueries on DatabaseHelper {
         COALESCE(SUM(CASE WHEN date > ? THEN pages_read END), 0) AS after,
         COUNT(CASE WHEN date > ? THEN 1 END) AS later
       FROM sessions
-      WHERE book_id = ? AND id != ?
+      WHERE ${scope.where} AND id != ?
       ''',
-      [date, date, date, bookId, excludeId ?? -1],
+      [date, date, date, ...scope.args, excludeId ?? -1],
     );
     return (
       pagesBefore: (rows.first['before'] as num).toInt(),
@@ -197,12 +180,13 @@ extension SessionQueries on DatabaseHelper {
     bool down(Map<String, Object?> row) =>
         (row['start_position'] as int) >= (row['end_position'] as int);
 
+    final scope = await _readScope(db, bookId, before);
     final last = await db.query(
       'sessions',
       columns: ['start_position', 'end_position', 'date'],
-      where: 'book_id = ? AND start_position IS NOT NULL '
+      where: '${scope.where} AND start_position IS NOT NULL '
           'AND end_position IS NOT NULL AND date < ?',
-      whereArgs: [bookId, before],
+      whereArgs: [...scope.args, before],
       orderBy: 'date DESC',
       limit: 1,
     );
@@ -210,9 +194,9 @@ extension SessionQueries on DatabaseHelper {
       '''
       SELECT COALESCE(SUM(duration_minutes), 0) AS minutes, COUNT(*) AS sessions
       FROM sessions
-      WHERE book_id = ? AND date < ? AND date > ?
+      WHERE ${scope.where} AND date < ? AND date > ?
       ''',
-      [bookId, before, last.isEmpty ? '' : last.first['date']],
+      [...scope.args, before, last.isEmpty ? '' : last.first['date']],
     );
     final minutesSince = (since.first['minutes'] as num).toInt();
     if (last.isNotEmpty) {
@@ -252,20 +236,54 @@ extension SessionQueries on DatabaseHelper {
   Future<({int before, int after})> getMinutesAround(int bookId, String date,
       {int? excludeId}) async {
     final db = await database;
+    final scope = await _readScope(db, bookId, date, sessionId: excludeId);
     final rows = await db.rawQuery(
       '''
       SELECT
         COALESCE(SUM(CASE WHEN date < ? THEN duration_minutes END), 0) AS before,
         COALESCE(SUM(CASE WHEN date > ? THEN duration_minutes END), 0) AS after
       FROM sessions
-      WHERE book_id = ? AND id != ?
+      WHERE ${scope.where} AND id != ?
       ''',
-      [date, date, bookId, excludeId ?? -1],
+      [date, date, ...scope.args, excludeId ?? -1],
     );
     return (
       before: (rows.first['before'] as num).toInt(),
       after: (rows.first['after'] as num).toInt(),
     );
+  }
+
+  /// The sessions a session of [bookId] at [date] is read alongside, as a
+  /// `WHERE` condition: those of the read it falls in — the one
+  /// [ReadHistory.forSession] picks, where saving it would put it — or, for
+  /// the session [sessionId] being edited, of the read it is in. A reread's
+  /// pages and times start over from its own first session, and a session
+  /// that starts a new read ([ReadHistory.startsNewRead]) has none before
+  /// it. Every session of the book when it has no reads.
+  Future<({String where, List<Object?> args})> _readScope(
+    DatabaseExecutor db,
+    int bookId,
+    String date, {
+    int? sessionId,
+  }) async {
+    int? readId;
+    if (sessionId != null) {
+      final own = await db.query('sessions',
+          columns: ['read_id'],
+          where: 'id = ? AND book_id = ?',
+          whereArgs: [sessionId, bookId]);
+      readId = own.isEmpty ? null : own.first['read_id'] as int?;
+    }
+    if (readId == null) {
+      final reads = await _readsOf(db, bookId);
+      if (sessionId == null && ReadHistory.startsNewRead(reads, date)) {
+        return (where: '0', args: const <Object?>[]);
+      }
+      readId = ReadHistory.forSession(reads, date)?.id;
+    }
+    return readId == null
+        ? (where: 'book_id = ?', args: <Object?>[bookId])
+        : (where: 'book_id = ? AND read_id = ?', args: <Object?>[bookId, readId]);
   }
 
   Future<List<Map<String, dynamic>>> getSessionsByBookId(int bookId) async {

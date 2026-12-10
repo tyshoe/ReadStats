@@ -18,6 +18,10 @@ class Book {
   String? isbn;
   String? userReview;
   int? durationMinutes;
+
+  /// The book's finished reads as the books query lists them, for
+  /// `ReadState.bookCompletions`; null when the row came without them.
+  final String? finishedReads;
   int shelfId;
   String? coverPath;
   /// How the cover is framed — see CoverShape.portrait/Square.
@@ -73,6 +77,7 @@ class Book {
     this.isbn,
     this.userReview,
     this.durationMinutes,
+    this.finishedReads,
     this.shelfId = Shelf.wantToRead,
     this.coverPath,
     this.coverShape = CoverShape.portrait,
@@ -143,6 +148,9 @@ class Book {
       isbn: map['isbn'],
       userReview: map['user_review'],
       durationMinutes: map['duration_minutes'] as int?,
+      finishedReads: map.containsKey('finished_reads')
+          ? (map['finished_reads'] as String? ?? '')
+          : null,
       shelfId: (map['shelf_id'] as int?) ?? Shelf.wantToRead,
       coverPath: map['cover_path'] as String?,
       coverShape:

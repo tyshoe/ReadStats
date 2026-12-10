@@ -508,7 +508,9 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${books.length} ${books.length == 1 ? 'book' : 'books'} finished',
+              // Reads, not books: one finished twice counts twice.
+              '${_recap.booksFinishedCount} '
+              '${_recap.booksFinishedCount == 1 ? 'book' : 'books'} finished',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurface.withAlpha(153),
               ),
@@ -557,25 +559,34 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
                         // stay lined up across the strip.
                         SizedBox(
                           height: 14,
-                          child: book.rating > 0
-                              ? Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.star_rounded,
-                                      size: 13,
-                                      color: _starColor,
-                                    ),
-                                    const SizedBox(width: 2),
-                                    Text(
-                                      book.rating.toStringAsFixed(1),
-                                      style: theme.textTheme.labelSmall
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                    ),
-                                  ],
-                                )
-                              : null,
+                          child: Row(
+                            children: [
+                              if (book.rating > 0) ...[
+                                const Icon(
+                                  Icons.star_rounded,
+                                  size: 13,
+                                  color: _starColor,
+                                ),
+                                const SizedBox(width: 2),
+                                Text(
+                                  book.rating.toStringAsFixed(1),
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                              const Spacer(),
+                              // Finished more than once this month.
+                              if (book.timesFinished > 1)
+                                Text(
+                                  '×${book.timesFinished}',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: theme.colorScheme.primary,
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Expanded(

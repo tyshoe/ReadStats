@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:read_stats/data/models/shelf.dart';
+import 'package:read_stats/data/models/read_state.dart';
 import 'package:read_stats/domain/badges.dart';
 import 'package:read_stats/domain/reading_stats.dart';
 
@@ -98,29 +98,27 @@ class Season {
 /// What was read within one season — [ReadingStats] over only the sessions
 /// logged in it and the books finished in it — for measuring [kSeasonGoals].
 ///
-/// A finished book with no finish date can't be placed in a season and is
-/// left out, as it is from the activity feed.
+/// A book counts in the season its read was completed in (see [ReadState]).
+/// One finished without a date can't be placed in a season and is left out,
+/// as it is from the activity feed.
 ReadingStats seasonStats(
   Season season,
   List<Map<String, dynamic>> books,
   List<Map<String, dynamic>> sessions,
 ) {
+  bool within(DateTime? d) => d != null && season.contains(d);
   DateTime? date(Object? v) => v is String ? DateTime.tryParse(v) : null;
-  bool within(Object? v) {
-    final d = date(v);
-    return d != null && season.contains(d);
-  }
 
   return ReadingStats.from(
+    // Each book with only the reads it finished in this season.
     books: [
       for (final b in books)
-        if (b['shelf_id'] == Shelf.finished &&
-            within(b['date_finished']))
-          b,
+        if (ReadState.completions(b).any((c) => within(c.finishedAt)))
+          ReadState.keeping(b, (c) => within(c.finishedAt)),
     ],
     sessions: [
       for (final s in sessions)
-        if (within(s['date'])) s,
+        if (within(date(s['date']))) s,
     ],
   );
 }
@@ -144,7 +142,9 @@ List<Season> seasonsWithReading(
     add(s['date']);
   }
   for (final b in books) {
-    if (b['shelf_id'] == Shelf.finished) add(b['date_finished']);
+    for (final d in ReadState.completedDates(b)) {
+      if (d.isBefore(current.end)) seen.add(Season.of(d));
+    }
   }
   return seen.toList()..sort((a, b) => b.start.compareTo(a.start));
 }

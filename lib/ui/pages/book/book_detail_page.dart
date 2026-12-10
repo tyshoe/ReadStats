@@ -9,20 +9,24 @@ import 'package:intl/intl.dart';
 import 'package:read_stats/data/database/database_helper.dart';
 import 'package:read_stats/data/models/book_type.dart';
 import 'package:read_stats/data/models/cover_shape.dart';
+import 'package:read_stats/data/models/read.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/data/models/tag.dart';
 import 'package:read_stats/data/repositories/book_repository.dart';
+import 'package:read_stats/data/repositories/read_repository.dart';
 import 'package:read_stats/data/repositories/series_repository.dart';
 import 'package:read_stats/data/repositories/session_repository.dart';
 import 'package:read_stats/data/repositories/tag_repository.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/cover_service.dart';
 import 'package:read_stats/data/services/reading_timer_service.dart';
+import 'package:read_stats/domain/read_history.dart';
 import 'package:read_stats/domain/series_progress.dart';
 import 'package:read_stats/ui/pages/book/book_form_page.dart';
 import 'package:read_stats/ui/pages/book/book_review_page.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_details_section.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_reading_card.dart';
+import 'package:read_stats/ui/pages/book/widgets/book_reading_history.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_review_section.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_series_section.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_sessions_content.dart';
@@ -31,11 +35,13 @@ import 'package:read_stats/ui/pages/book/widgets/book_share_sheet.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_tags_row.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
 import 'package:read_stats/ui/pages/book/widgets/rate_book_sheet.dart';
+import 'package:read_stats/ui/pages/book/widgets/read_edit_sheet.dart';
 import 'package:read_stats/ui/pages/library/widgets/bulk_tag_sheet.dart';
 import 'package:read_stats/ui/pages/series/series_page.dart';
 import 'package:read_stats/ui/pages/series/widgets/next_in_series_sheet.dart';
 import 'package:read_stats/ui/pages/sessions/fullscreen_timer_page.dart';
 import 'package:read_stats/ui/pages/sessions/session_form_page.dart';
+import 'package:read_stats/ui/pages/sessions/widgets/reading_dates_row.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
@@ -123,6 +129,15 @@ class _BookDetailPageState extends State<BookDetailPage> {
   late bool _pinned = widget.isPinned;
   Map<String, dynamic> _stats = const {};
   List<Map<String, dynamic>> _sessions = const [];
+
+  /// The sessions of the book's latest read — the one being read, else the
+  /// last one ended — which the reading card's time left is worked out from.
+  /// A reread counts from its own first session. [_sessions] stays every
+  /// session, for the list.
+  List<Map<String, dynamic>> _readSessions = const [];
+
+  /// Every read of the book, for the reading history.
+  List<Read> _reads = const [];
   List<Tag> _tags = const [];
   List<Map<String, dynamic>> _shelves = const [];
   SeriesProgress? _series;
@@ -190,6 +205,14 @@ class _BookDetailPageState extends State<BookDetailPage> {
             a['date'] as String? ?? '',
           ),
         );
+    final reads = await ReadRepository().getReads(_id);
+    final latest = ReadHistory.latest(reads);
+    final readSessions = latest == null
+        ? sessions
+        : [
+            for (final s in sessions)
+              if (s['read_id'] == latest.id) s,
+          ];
     final last = await sessionRepo.getLastPage(
       _id,
       DateTime.now().add(const Duration(days: 1)),
@@ -220,6 +243,8 @@ class _BookDetailPageState extends State<BookDetailPage> {
       _book = book;
       _stats = stats;
       _sessions = sessions;
+      _readSessions = readSessions;
+      _reads = reads;
       _currentPage = last?.page ?? 0;
       _tags = tags;
       _shelves = shelves;
@@ -278,8 +303,11 @@ class _BookDetailPageState extends State<BookDetailPage> {
 
   String _dateRange() {
     final start = DetailFormat.parse(_book['date_started']);
-    final finish = DetailFormat.parse(_book['date_finished']);
+    var finish = DetailFormat.parse(_book['date_finished']);
     final f = _dateFormat;
+    // While a book is read again it shows the last finish before this read:
+    // not this read's end.
+    if (_shelfId == Shelf.currentlyReading) finish = null;
     if (start != null && finish != null) {
       return '${f.format(start)} - ${f.format(finish)}';
     }
@@ -363,16 +391,36 @@ class _BookDetailPageState extends State<BookDetailPage> {
     }
   }
 
-  /// Puts the book on [shelfId]; finishing it asks for a rating, then offers
-  /// the next in its series, as finishing anywhere else does.
-  Future<void> _moveToShelf(int shelfId) async {
+  /// Puts the book on [shelfId], with the dates a shelf move gives it today —
+  /// the same rule as the session pages (see [ReadingDates]): Finished
+  /// finishes it today, and every shelf but To Read fills an empty start
+  /// (with the read's first session, if earlier). Finishing asks for a
+  /// rating, then offers the next in its series, as finishing anywhere else
+  /// does.
+  Future<void> _moveToShelf(int shelfId, {String source = 'shelf'}) async {
     if (shelfId == _shelfId) return;
-    await widget.bookRepository.updateBookShelf(_id, shelfId);
+    final from = _shelfId;
+    final now = DateTime.now();
+    final changes = ReadingDates.forMove(_book, shelfId, now,
+        firstSession: await ReadRepository().firstSessionOfCurrentRead(_id));
+    final row = await widget.bookRepository.moveToShelf(
+      _id,
+      shelfId: shelfId,
+      dates: changes,
+      day: now,
+    );
     if (shelfId == Shelf.finished) {
       AnalyticsService.instance
           .bookFinished(bookTypeId: _book['book_type_id'] as int?);
     }
-    setState(() => _book = {..._book, 'shelf_id': shelfId});
+    if (shelfId == Shelf.currentlyReading &&
+        (from == Shelf.finished || from == Shelf.unfinished)) {
+      AnalyticsService.instance.rereadStarted(
+          source: source, bookTypeId: _book['book_type_id'] as int?);
+    }
+    if (!mounted) return;
+    // The reads decide the dates the book now shows.
+    setState(() => _book = {..._book, ...?row});
     widget.refreshCallback();
     if (shelfId == Shelf.finished && mounted) {
       await afterFinishingBook(
@@ -383,6 +431,21 @@ class _BookDetailPageState extends State<BookDetailPage> {
       );
     }
   }
+
+  /// A finished or given-up book read again: a new read starting today, on
+  /// Reading. The earlier reads stay in its history.
+  Future<void> _readAgain() =>
+      _moveToShelf(Shelf.currentlyReading, source: 'button');
+
+  /// Opens one read from the history to correct or delete. The page reloads
+  /// itself from the write.
+  Future<void> _openRead(Read read, int number) => showReadEditSheet(
+    context: context,
+    read: read,
+    number: number,
+    sessionCount: _sessions.where((s) => s['read_id'] == read.id).length,
+    useStars: widget.settingsViewModel.defaultRatingStyleNotifier.value == 0,
+  );
 
   Future<void> _openSeries() async {
     final seriesId = _book['series_id'] as int?;
@@ -940,6 +1003,59 @@ class _BookDetailPageState extends State<BookDetailPage> {
       shape: shape,
     );
 
+    if (_shelfId == Shelf.finished || _shelfId == Shelf.unfinished) {
+      // A finished book is mostly shared, rarely reread: Share leads and Read
+      // again stands back. One given up on has picking it back up as the
+      // main thing left to do.
+      final finished = _shelfId == Shelf.finished;
+      const readAgainIcon = Icon(Icons.replay, size: 18);
+      const readAgainLabel = Text('Read again');
+      final shareStyle = IconButton.styleFrom(
+        fixedSize: const Size(height, height),
+        shape: shape,
+      );
+      const shareIcon = Icon(FluentIcons.share_16_filled, size: 20);
+      return Row(
+        children: [
+          Expanded(child: shelf),
+          const SizedBox(width: 8),
+          if (finished) ...[
+            Expanded(
+              child: FilledButton.tonalIcon(
+                onPressed: _readAgain,
+                style: primaryStyle,
+                icon: readAgainIcon,
+                label: readAgainLabel,
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton.filled(
+              onPressed: _share,
+              tooltip: 'Share',
+              style: shareStyle,
+              icon: shareIcon,
+            ),
+          ] else ...[
+            IconButton.filledTonal(
+              onPressed: _share,
+              tooltip: 'Share',
+              style: shareStyle,
+              icon: shareIcon,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: _readAgain,
+                style: primaryStyle,
+                icon: readAgainIcon,
+                label: readAgainLabel,
+              ),
+            ),
+          ],
+        ],
+      );
+    }
+
     if (!Shelf.acceptsSessions(_shelfId)) {
       return Row(
         children: [
@@ -1023,11 +1139,20 @@ class _BookDetailPageState extends State<BookDetailPage> {
     final readingCard = BookReadingCard(
       book: _book,
       stats: _stats,
-      sessions: _sessions,
+      sessions: _readSessions,
       currentPage: _currentPage,
       dateFormat: _dateFormat,
       onOpenSession: _timingThisBook ? _openTimer : null,
     );
+    final historySection = _reads.length >= 2
+        ? BookReadingHistory(
+            reads: _reads,
+            sessions: _sessions,
+            isAudio: _book['book_type_id'] == BookType.audiobook,
+            dateFormat: _dateFormat,
+            onTapRead: _openRead,
+          )
+        : null;
     final series = _series;
     final seriesSection = series != null && _book['series_name'] != null
         ? BookSeriesSection(
@@ -1043,6 +1168,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
       // A finished book leads with what they thought of it; one still being
       // read, with the sessions.
       if (!reading) reviewSection,
+      if (!reading) historySection,
       // Once a book's done, what comes next in its series matters more than
       // how the sessions went.
       if (!reading) seriesSection,
@@ -1051,8 +1177,14 @@ class _BookDetailPageState extends State<BookDetailPage> {
           sessions: _sessions,
           onTapSession: _editSession,
           onShowAll: _allSessions,
+          // Every read but the latest ([_reads] is oldest first).
+          earlierReads: {
+            for (final (i, r) in _reads.indexed)
+              if (r.id != null && i < _reads.length - 1) r.id!: 'Read ${i + 1}',
+          },
         ),
       if (reading) reviewSection,
+      if (reading) historySection,
       if (reading) seriesSection,
       BookDetailsSection(
         book: _book,
