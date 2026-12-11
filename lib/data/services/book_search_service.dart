@@ -651,10 +651,26 @@ class BookSearchService {
     );
   }
 
-  /// The series a book is in and its number, as far as Open Library knows:
-  /// the [edition]'s own series line first, then the work's series record
-  /// (which gives a number), then a "series:" subject (which doesn't). Null
-  /// when none says, or on any failure — a nicety, never an error.
+  /// The edition saved with a book ("/books/OL7353617M"), read afresh, and
+  /// the work it belongs to — or null if Open Library no longer has it (a
+  /// merged or deleted record).
+  ///
+  /// Throws [BookSearchException] on network or server errors.
+  static Future<({BookEdition edition, String? workKey})?> editionByKey(
+    String key,
+  ) async {
+    final id = RegExp(r'OL\d+M').firstMatch(key)?.group(0);
+    if (id == null) return null;
+    final json = await _getJson('https://openlibrary.org/books/$id.json');
+    if (json == null) return null;
+    final edition = BookEdition.fromJson(json);
+    if (edition == null) return null;
+    final works = json['works'];
+    final work = works is List && works.isNotEmpty ? works.first : null;
+    final workKey = work is Map ? work['key'] : null;
+    return (edition: edition, workKey: workKey is String ? workKey : null);
+  }
+
   /// The author of the work [workKey] — "Suzanne Collins" — or several,
   /// comma-separated. From the work rather than an edition, whose author
   /// list can lead with a translator or spell the name another way. Null if
@@ -683,6 +699,10 @@ class BookSearchService {
     }
   }
 
+  /// The series a book is in and its number, as far as Open Library knows:
+  /// the [edition]'s own series line first, then the work's series record
+  /// (which gives a number), then a "series:" subject (which doesn't). Null
+  /// when none says, or on any failure — a nicety, never an error.
   static Future<({String name, double? position})?> seriesFor({
     BookEdition? edition,
     String? workKey,

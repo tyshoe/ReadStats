@@ -193,6 +193,10 @@ class AnalyticsService {
   /// A book's "View on Open Library" link was opened.
   void openLibraryOpened() => _log('open_library_opened');
 
+  /// A book's edition was read from Open Library again (the edit form's
+  /// Edition row refresh).
+  void detailsRefreshed() => _log('details_refreshed');
+
   /// Automatic backup was pointed somewhere. [destination]: `drive` or
   /// `folder`.
   void backupDestinationSet(String destination) =>

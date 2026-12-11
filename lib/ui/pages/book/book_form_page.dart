@@ -151,6 +151,9 @@ class _BookFormPageState extends State<BookFormPage> {
   /// ISBN goes back to along with it.
   BookEdition? _editionBeforePick;
 
+  /// The Edition row's refresh is reading Open Library.
+  bool _refreshingEdition = false;
+
   // What Open Library last put in the series fields, so a later lookup may
   // replace it but never what the reader typed; and a count so a slow
   // lookup can't land over a newer one.
@@ -769,12 +772,63 @@ class _BookFormPageState extends State<BookFormPage> {
         builder: (_) => EditionPickerPage(
           workKey: _workKey,
           isbn: _isbnController.text,
+          title: _titleController.text,
+          author: _authorController.text,
         ),
       ),
     );
     final edition = choice?.edition;
     if (edition == null || !mounted) return;
     _applyEdition(edition, choice!.workKey);
+  }
+
+  /// Whether the Edition row can refresh: the book names an edition, by
+  /// the key saved with it or by its ISBN.
+  bool get _canRefreshEdition =>
+      (_edition?.key.startsWith('/books/') ?? false) ||
+      BookSearchService.asIsbn(_isbnController.text) != null;
+
+  /// Reads the book's own edition from Open Library again and applies it as
+  /// if just picked: every field it changes says so and can be undone, and
+  /// nothing is kept until Save.
+  Future<void> _refreshEdition() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final isbn = _isbnController.text.trim();
+    final key = _edition?.key ?? '';
+    setState(() => _refreshingEdition = true);
+    ({BookEdition edition, String? workKey})? found;
+    try {
+      if (key.startsWith('/books/')) {
+        found = await BookSearchService.editionByKey(key);
+      }
+      if (found == null && BookSearchService.asIsbn(isbn) != null) {
+        found = await BookSearchService.editionByIsbn(isbn);
+      }
+    } on BookSearchException catch (e) {
+      if (mounted) {
+        setState(() => _refreshingEdition = false);
+        AppSnackbar.show(e.message, isError: true);
+      }
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _refreshingEdition = false);
+    if (found == null) {
+      AppSnackbar.show(
+        "Open Library doesn't have this edition. Tap Edition to pick another.",
+      );
+      return;
+    }
+    // A record without the ISBN the book has keeps it, rather than the
+    // refresh clearing it (see [_applyEdition]).
+    var edition = found.edition;
+    if (edition.isbns.isEmpty && isbn.isNotEmpty) {
+      edition = BookEdition(key: edition.key, title: edition.title, isbns: [isbn])
+          .filledFrom(edition);
+    }
+    _applyEdition(edition, found.workKey);
+    AnalyticsService.instance.detailsRefreshed();
+    AppSnackbar.show('Refreshed from Open Library — changes are marked');
   }
 
   /// Makes the book the edition the reader picked: its cover, ISBN and page
@@ -937,7 +991,14 @@ class _BookFormPageState extends State<BookFormPage> {
                         onUndo: _cover.undoReplace,
                       ),
                     const SizedBox(height: 8),
-                    EditionRow(edition: _edition, onTap: _chooseEdition),
+                    EditionRow(
+                      edition: _edition,
+                      onTap: _chooseEdition,
+                      onRefresh: widget.isEditing && _canRefreshEdition
+                          ? _refreshEdition
+                          : null,
+                      refreshing: _refreshingEdition,
+                    ),
                     const SizedBox(height: 16),
                     TitleCaseField(
                       controller: _titleController,

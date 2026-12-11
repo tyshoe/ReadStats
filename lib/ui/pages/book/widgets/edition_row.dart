@@ -7,7 +7,20 @@ class EditionRow extends StatelessWidget {
   final BookEdition? edition;
   final VoidCallback onTap;
 
-  const EditionRow({super.key, required this.edition, required this.onTap});
+  /// Reads this edition from Open Library again, when there's one to read.
+  /// Null hides the button.
+  final VoidCallback? onRefresh;
+
+  /// A refresh is under way: the button spins and can't be pressed again.
+  final bool refreshing;
+
+  const EditionRow({
+    super.key,
+    required this.edition,
+    required this.onTap,
+    this.onRefresh,
+    this.refreshing = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +68,19 @@ class EditionRow extends StatelessWidget {
                   ],
                 ),
               ),
+              if (onRefresh != null)
+                IconButton(
+                  tooltip: 'Refresh from Open Library',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: refreshing ? null : onRefresh,
+                  icon: refreshing
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Icon(Icons.sync, color: muted),
+                ),
               Icon(Icons.chevron_right, color: muted),
             ],
           ),

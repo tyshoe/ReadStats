@@ -38,7 +38,19 @@ class EditionPickerPage extends StatefulWidget {
   /// edition", so a reader who doesn't mind which is one tap from the form.
   final BookSearchResult? general;
 
-  const EditionPickerPage({super.key, this.workKey, this.isbn, this.general});
+  /// The book's title and author, which find the work when neither
+  /// [workKey] nor [isbn] does — a book typed in by hand.
+  final String? title;
+  final String? author;
+
+  const EditionPickerPage({
+    super.key,
+    this.workKey,
+    this.isbn,
+    this.general,
+    this.title,
+    this.author,
+  });
 
   @override
   State<EditionPickerPage> createState() => _EditionPickerPageState();
@@ -91,7 +103,7 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
     _currentIsbn = widget.isbn == null
         ? null
         : BookSearchService.asIsbn(widget.isbn!);
-    _starting = _workKey == null && _currentIsbn != null;
+    _starting = _workKey == null && (_currentIsbn != null || _canFindByName);
     _scrollController.addListener(_onScroll);
     _loadLanguage();
     _start();
@@ -126,22 +138,35 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
     super.dispose();
   }
 
-  /// Loads the first editions, finding the work from the book's ISBN first
-  /// when it isn't known. Also what "Try Again" runs.
+  bool get _canFindByName =>
+      (widget.title?.trim().isNotEmpty ?? false) &&
+      (widget.author?.trim().isNotEmpty ?? false);
+
+  /// Loads the first editions, finding the work from the book's ISBN — or,
+  /// failing that, its title and author — first when it isn't known. Also
+  /// what "Try Again" runs.
   Future<void> _start() async {
-    if (_workKey == null && _currentIsbn != null) {
+    if (_workKey == null && (_currentIsbn != null || _canFindByName)) {
       if (!_starting) {
         setState(() {
           _starting = true;
           _error = null;
         });
       }
-      try {
-        final found = await BookSearchService.editionByIsbn(_currentIsbn!);
-        _workKey = found?.workKey;
-        _currentEdition = found;
-      } on BookSearchException catch (e) {
-        _error = e.message;
+      if (_currentIsbn != null) {
+        try {
+          final found = await BookSearchService.editionByIsbn(_currentIsbn!);
+          _workKey = found?.workKey;
+          _currentEdition = found;
+        } on BookSearchException catch (e) {
+          _error = e.message;
+        }
+      }
+      if (_workKey == null && _error == null && _canFindByName) {
+        _workKey = await BookSearchService.findWorkKey(
+          widget.title!.trim(),
+          widget.author!.trim(),
+        );
       }
       if (!mounted) return;
       setState(() => _starting = false);
