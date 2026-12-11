@@ -63,6 +63,11 @@ class LibraryFilter {
 
   /// 'all', 'with' or 'without' a cover.
   final String coverFilter;
+
+  /// 'all', 'linked' or 'unlinked': whether the book is linked to an Open
+  /// Library work or edition — what its links and "Update from Open
+  /// Library" need. Unlinked ones are mostly typed in or imported.
+  final String openLibraryFilter;
   final List<String> finishedYears;
   final List<String> tags;
 
@@ -86,6 +91,7 @@ class LibraryFilter {
     required this.shelfId,
     required this.seriesOnly,
     required this.coverFilter,
+    this.openLibraryFilter = 'all',
     required this.finishedYears,
     required this.tags,
     required this.tagMode,
@@ -178,6 +184,15 @@ class LibraryFilter {
         _ => true,
       };
 
+      final linked =
+          ((book['open_library_key'] as String?)?.isNotEmpty ?? false) ||
+          ((book['open_library_edition_key'] as String?)?.isNotEmpty ?? false);
+      final openLibraryMatch = switch (openLibraryFilter) {
+        'linked' => linked,
+        'unlinked' => !linked,
+        _ => true,
+      };
+
       bool yearMatch = finishedYears.isEmpty;
       if (!yearMatch) {
         yearMatch = ReadState.completedDates(book)
@@ -215,6 +230,7 @@ class LibraryFilter {
           shelfMatch &&
           seriesMatch &&
           coverMatch &&
+          openLibraryMatch &&
           yearMatch &&
           tagMatch &&
           ratingMatch &&

@@ -72,6 +72,8 @@ import 'package:read_stats/data/services/top_books_store.dart';
 ///   books with real Open Library editions show differences (the demo's own
 ///   descriptions, pages and covers against theirs), bare ones get a cover to
 ///   add, and books known only by a made-up ISBN come back "not found".
+///   Those last are also unlinked, so the Library's Open Library filter
+///   (Linked / Not linked) has books on both sides.
 /// * Series: Sherlock Holmes #1 and #3 (a gap at #2 on purpose), plus #2
 ///   sitting unlinked with the series in its title, for "Find series in
 ///   titles"; and The d'Artagnan Romances with #1 in progress and #2 waiting,

@@ -30,6 +30,7 @@ class SettingsViewModel {
   final ValueNotifier<bool> librarySeriesOnlyNotifier;
   // Cover filter: 'all', 'with' or 'without'.
   final ValueNotifier<String> libraryCoverFilterNotifier;
+  final ValueNotifier<String> libraryOpenLibraryFilterNotifier;
   // The measure filters: rating in stars, page count, and listening time in
   // minutes — each a range with open ends, or "no value" only.
   final ValueNotifier<MeasureRange> libraryRatingFilterNotifier;
@@ -79,6 +80,7 @@ class SettingsViewModel {
     bool groupSeries = true,
     bool seriesOnly = false,
     String coverFilter = 'all',
+    String openLibraryFilter = 'all',
     Map<String, String> shelfSorts = const {},
     MeasureRange ratingFilter = MeasureRange.any,
     MeasureRange pagesFilter = MeasureRange.any,
@@ -86,6 +88,7 @@ class SettingsViewModel {
   })  : libraryGroupSeriesNotifier = ValueNotifier(groupSeries),
         librarySeriesOnlyNotifier = ValueNotifier(seriesOnly),
         libraryCoverFilterNotifier = ValueNotifier(coverFilter),
+        libraryOpenLibraryFilterNotifier = ValueNotifier(openLibraryFilter),
         libraryRatingFilterNotifier = ValueNotifier(ratingFilter),
         libraryPagesFilterNotifier = ValueNotifier(pagesFilter),
         libraryListeningFilterNotifier = ValueNotifier(listeningFilter),
@@ -304,6 +307,18 @@ class SettingsViewModel {
   static Future<String> getLibraryCoverFilter() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     return prefs.getString('libraryCoverFilter') ?? 'all';
+  }
+
+  /// 'all', 'linked' or 'unlinked' to Open Library.
+  Future<void> setLibraryOpenLibraryFilter(String filter) async {
+    libraryOpenLibraryFilterNotifier.value = filter;
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    prefs.setString('libraryOpenLibraryFilter', filter);
+  }
+
+  static Future<String> getLibraryOpenLibraryFilter() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    return prefs.getString('libraryOpenLibraryFilter') ?? 'all';
   }
 
   // A measure filter is stored as 'min|max|missing', an open end left

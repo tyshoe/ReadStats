@@ -173,6 +173,8 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
     final groupSeries = await SettingsViewModel.getLibraryGroupSeries();
     final seriesOnly = await SettingsViewModel.getLibrarySeriesOnly();
     final coverFilter = await SettingsViewModel.getLibraryCoverFilter();
+    final openLibraryFilter =
+        await SettingsViewModel.getLibraryOpenLibraryFilter();
     final (ratingFilter, pagesFilter, listeningFilter) =
         await SettingsViewModel.getLibraryMeasureFilters();
     final pinnedBookIds = await SettingsViewModel.getPinnedBookIds();
@@ -231,6 +233,7 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
         groupSeries: groupSeries,
         seriesOnly: seriesOnly,
         coverFilter: coverFilter,
+        openLibraryFilter: openLibraryFilter,
         shelfSorts: shelfSorts,
         ratingFilter: ratingFilter,
         pagesFilter: pagesFilter,

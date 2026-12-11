@@ -240,8 +240,8 @@ class AnalyticsService {
 
   /// The Library's View sheet applied with filters on that weren't before.
   /// [kinds] are fixed words — `favorites`, `reviewed`, `series`, `format`,
-  /// `finished_year`, `tags`, `rating`, `pages`, `listening`, `cover` —
-  /// never the formats, years, tags or ranges chosen.
+  /// `finished_year`, `tags`, `rating`, `pages`, `listening`, `cover`,
+  /// `open_library` — never the formats, years, tags or ranges chosen.
   void libraryFiltered(List<String> kinds) => _log('library_filtered', {
     'filters': kinds.join(','),
     'count': kinds.length,

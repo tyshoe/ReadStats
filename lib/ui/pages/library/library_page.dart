@@ -81,6 +81,7 @@ class _LibraryPageState extends State<LibraryPage> {
   bool _groupSeries = true;
   bool _seriesOnly = false;
   String _coverFilter = 'all';
+  String _openLibraryFilter = 'all';
   MeasureRange _rating = MeasureRange.any;
   MeasureRange _pages = MeasureRange.any;
   MeasureRange _listening = MeasureRange.any;
@@ -146,6 +147,8 @@ class _LibraryPageState extends State<LibraryPage> {
     _groupSeries = widget.settingsViewModel.libraryGroupSeriesNotifier.value;
     _seriesOnly = widget.settingsViewModel.librarySeriesOnlyNotifier.value;
     _coverFilter = widget.settingsViewModel.libraryCoverFilterNotifier.value;
+    _openLibraryFilter =
+        widget.settingsViewModel.libraryOpenLibraryFilterNotifier.value;
     _rating = widget.settingsViewModel.libraryRatingFilterNotifier.value;
     _pages = widget.settingsViewModel.libraryPagesFilterNotifier.value;
     _listening = widget.settingsViewModel.libraryListeningFilterNotifier.value;
@@ -557,6 +560,7 @@ class _LibraryPageState extends State<LibraryPage> {
         shelfId: _selectedShelfId,
         seriesOnly: o.seriesOnly,
         coverFilter: o.coverFilter,
+        openLibraryFilter: o.openLibraryFilter,
         finishedYears: o.finishedYears,
         tags: o.tags,
         tagMode: o.tagFilterMode,
@@ -609,6 +613,7 @@ class _LibraryPageState extends State<LibraryPage> {
         groupSeries: _groupSeries,
         seriesOnly: _seriesOnly,
         coverFilter: _coverFilter,
+        openLibraryFilter: _openLibraryFilter,
         rating: _rating,
         pages: _pages,
         listening: _listening,
@@ -657,6 +662,7 @@ class _LibraryPageState extends State<LibraryPage> {
       _groupSeries = options.groupSeries;
       _seriesOnly = options.seriesOnly;
       _coverFilter = options.coverFilter;
+      _openLibraryFilter = options.openLibraryFilter;
       _rating = options.rating;
       _pages = options.pages;
       _listening = options.listening;
@@ -672,6 +678,7 @@ class _LibraryPageState extends State<LibraryPage> {
     settings.setLibraryGroupSeries(_groupSeries);
     settings.setLibrarySeriesOnly(_seriesOnly);
     settings.setLibraryCoverFilter(_coverFilter);
+    settings.setLibraryOpenLibraryFilter(_openLibraryFilter);
     settings.setLibraryRatingFilter(_rating);
     settings.setLibraryPagesFilter(_pages);
     settings.setLibraryListeningFilter(_listening);
@@ -719,6 +726,10 @@ class _LibraryPageState extends State<LibraryPage> {
       if (o.coverFilter != 'all')
         ActiveFilter(o.coverFilter == 'with' ? 'Has cover' : 'No cover',
             onRemove: () => apply(o.copyWith(coverFilter: 'all'))),
+      if (o.openLibraryFilter != 'all')
+        ActiveFilter(
+            o.openLibraryFilter == 'linked' ? 'Linked' : 'Not linked',
+            onRemove: () => apply(o.copyWith(openLibraryFilter: 'all'))),
     ];
   }
 

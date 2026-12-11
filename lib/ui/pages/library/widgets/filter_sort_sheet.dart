@@ -28,6 +28,9 @@ class SortFilterOptions {
   /// 'all', 'with' (has a cover) or 'without'.
   final String coverFilter;
 
+  /// 'all', 'linked' (to Open Library) or 'unlinked'.
+  final String openLibraryFilter;
+
   /// See [LibraryFilter.rating], [LibraryFilter.pages] and
   /// [LibraryFilter.listening].
   final MeasureRange rating;
@@ -47,6 +50,7 @@ class SortFilterOptions {
     this.groupSeries = true,
     this.seriesOnly = false,
     this.coverFilter = 'all',
+    this.openLibraryFilter = 'all',
     this.rating = MeasureRange.any,
     this.pages = MeasureRange.any,
     this.listening = MeasureRange.any,
@@ -65,6 +69,7 @@ class SortFilterOptions {
     if (pages.isActive) 'pages',
     if (listening.isActive) 'listening',
     if (coverFilter != 'all') 'cover',
+    if (openLibraryFilter != 'all') 'open_library',
   ];
 
   /// How many separate filters are narrowing the list.
@@ -74,6 +79,7 @@ class SortFilterOptions {
     isReviewed,
     seriesOnly,
     coverFilter != 'all',
+    openLibraryFilter != 'all',
     finishedYears.isNotEmpty,
     tags.isNotEmpty,
     rating.isActive,
@@ -104,6 +110,7 @@ class SortFilterOptions {
     bool? groupSeries,
     bool? seriesOnly,
     String? coverFilter,
+    String? openLibraryFilter,
     MeasureRange? rating,
     MeasureRange? pages,
     MeasureRange? listening,
@@ -121,6 +128,7 @@ class SortFilterOptions {
       groupSeries: groupSeries ?? this.groupSeries,
       seriesOnly: seriesOnly ?? this.seriesOnly,
       coverFilter: coverFilter ?? this.coverFilter,
+      openLibraryFilter: openLibraryFilter ?? this.openLibraryFilter,
       rating: rating ?? this.rating,
       pages: pages ?? this.pages,
       listening: listening ?? this.listening,
@@ -1122,6 +1130,28 @@ class _SortFilterViewState extends State<_SortFilterView> {
     ];
   }
 
+  /// Linked to Open Library or not — one choice, like the cover. For
+  /// finding typed-in and imported books to match up, so it comes last.
+  List<Widget> _openLibraryBody() {
+    void link(String value) => _set(_o.copyWith(
+      openLibraryFilter: _o.openLibraryFilter == value ? 'all' : value,
+    ));
+    return [
+      _chips([
+        _chip(
+          'Linked',
+          selected: _o.openLibraryFilter == 'linked',
+          onTap: () => link('linked'),
+        ),
+        _chip(
+          'Not linked',
+          selected: _o.openLibraryFilter == 'unlinked',
+          onTap: () => link('unlinked'),
+        ),
+      ]),
+    ];
+  }
+
   /// The most-used tags, with the rest a tap away. Chosen tags always show.
   List<Widget> _tagBody() {
     final theme = Theme.of(context);
@@ -1351,6 +1381,15 @@ class _SortFilterViewState extends State<_SortFilterView> {
         value: switch (_o.coverFilter) {
           'with' => 'Has cover',
           'without' => 'No cover',
+          _ => null,
+        },
+      ),
+      _filter(
+        'Open Library',
+        _openLibraryBody(),
+        value: switch (_o.openLibraryFilter) {
+          'linked' => 'Linked',
+          'unlinked' => 'Not linked',
           _ => null,
         },
       ),
