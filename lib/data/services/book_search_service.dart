@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:read_stats/data/utils/paragraphs.dart';
 import 'package:read_stats/data/utils/series_title.dart';
 
 /// One published edition of a book, as Open Library records it. A work (the
@@ -37,6 +38,12 @@ class BookEdition {
   final String? seriesName;
   final double? seriesPosition;
 
+  /// The edition's own description, usually the publisher's blurb — see
+  /// [BookSearchService.cleanDescription]. Most editions have none; the
+  /// work's is preferred where there is one (see
+  /// [BookSearchService.descriptionFor]).
+  final String? description;
+
   const BookEdition({
     required this.key,
     required this.title,
@@ -51,6 +58,7 @@ class BookEdition {
     this.language,
     this.seriesName,
     this.seriesPosition,
+    this.description,
   });
 
   /// This edition with [other]'s details wherever this one has none.
@@ -71,6 +79,7 @@ class BookEdition {
         seriesName: seriesName ?? other.seriesName,
         seriesPosition:
             seriesName == null ? other.seriesPosition : seriesPosition,
+        description: description ?? other.description,
       );
 
   /// The series line that says the most: one with a number over one
@@ -249,6 +258,7 @@ class BookEdition {
       language: language,
       seriesName: series?.name,
       seriesPosition: series?.position,
+      description: BookSearchService.cleanDescription(map['description']),
     );
   }
 
@@ -336,6 +346,17 @@ class BookEdition {
     'tha': 28,
     'lat': 29,
   };
+
+  /// The languages offered for a book, most read first — one code each,
+  /// where [_languageOrder] has two for some (bibliographic and
+  /// terminological, "fre" and "fra").
+  static List<String> get commonLanguages {
+    final seen = <int>{};
+    return [
+      for (final e in _languageOrder.entries)
+        if (seen.add(e.value)) e.key,
+    ];
+  }
 
   static const _languageNames = {
     'eng': 'English',
@@ -671,6 +692,70 @@ class BookSearchService {
     return (edition: edition, workKey: workKey is String ? workKey : null);
   }
 
+  /// What the book is about: the work's description — the book's, whatever
+  /// the edition — else [edition]'s own, which is usually a publisher's
+  /// blurb. Null when neither has one, or on any failure — a nicety, never
+  /// an error.
+  static Future<String?> descriptionFor({
+    BookEdition? edition,
+    String? workKey,
+  }) async {
+    final id =
+        workKey == null ? null : RegExp(r'OL\d+W').firstMatch(workKey)?.group(0);
+    if (id != null) {
+      try {
+        final work = await _getJson('$_worksBase/$id.json');
+        final text = cleanDescription(work?['description']);
+        if (text != null) return text;
+      } catch (_) {
+        // The edition's will do.
+      }
+    }
+    return edition?.description;
+  }
+
+  /// A description as Open Library stores it — text, or {type, value} —
+  /// as plain paragraphs. Records are written in Markdown by many hands, so
+  /// this drops what doesn't read as prose: a "----------" tail ("Also
+  /// contained in:" and its links), "([source][1])" credits and their
+  /// "[1]: https://…" lines, link targets, emphasis marks, and the "###" of
+  /// headings, which keep a paragraph of their own. A long block with no
+  /// breaks is split where paragraphs most likely go (see
+  /// [Paragraphs.guess]). Null when nothing is left.
+  static String? cleanDescription(dynamic raw) {
+    final value = raw is Map ? raw['value'] : raw;
+    if (value is! String) return null;
+    var s = value.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+    final rule = RegExp(r'^\s*-{3,}\s*$', multiLine: true).firstMatch(s);
+    if (rule != null) s = s.substring(0, rule.start);
+    s = s
+        .replaceAll(RegExp(r'^\s*\[\d+\]:\s*\S+.*$', multiLine: true), '')
+        .replaceAll(
+          RegExp(r'\(?\[source\]\[\d+\]\)?', caseSensitive: false),
+          '',
+        )
+        // [text](url) and [text][1] → text
+        .replaceAllMapped(
+          RegExp(r'\[([^\]\n]+)\](?:\([^)\s]*\)|\[\d+\])'),
+          (m) => m[1]!,
+        )
+        // ***both***, **bold**, *italic*, __bold__, _italic_ → plain
+        .replaceAllMapped(
+          RegExp(r'(\*{1,3}|_{1,3})(\S(?:[^*_\n]*\S)?)\1'),
+          (m) => m[2]!,
+        )
+        // "### Plot Summary" → its own paragraph, "Plot Summary"
+        .replaceAllMapped(
+          RegExp(r'^[ \t]*#{1,6}[ \t]*(.+?)[ \t#]*$', multiLine: true),
+          (m) => '\n${m[1]}\n',
+        )
+        .replaceAll(RegExp(r'[ \t]+\n'), '\n')
+        .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+        .trim();
+    s = Paragraphs.guess(s);
+    return s.isEmpty ? null : s;
+  }
+
   /// The author of the work [workKey] — "Suzanne Collins" — or several,
   /// comma-separated. From the work rather than an edition, whose author
   /// list can lead with a translator or spell the name another way. Null if
@@ -849,8 +934,27 @@ class BookSearchService {
     return years.firstWhere((y) => counts[y]! >= 2, orElse: () => years.first);
   }
 
+  /// Answers kept for a few minutes, by URL: one lookup reads the same work
+  /// record for its description, series and author, and Open Library asks
+  /// apps to cache. Only successes are kept (404s included), never errors.
+  static final _cache = <String, ({DateTime at, Map<String, dynamic>? json})>{};
+  static const _cacheFor = Duration(minutes: 10);
+  static const _cacheSize = 60;
+
   /// The JSON object at [url], or null if there is nothing there (404).
   static Future<Map<String, dynamic>?> _getJson(String url) async {
+    final cached = _cache[url];
+    if (cached != null && DateTime.now().difference(cached.at) < _cacheFor) {
+      return cached.json;
+    }
+    final json = await _fetchJson(url);
+    _cache.remove(url); // re-added last, so the oldest go first
+    if (_cache.length >= _cacheSize) _cache.remove(_cache.keys.first);
+    _cache[url] = (at: DateTime.now(), json: json);
+    return json;
+  }
+
+  static Future<Map<String, dynamic>?> _fetchJson(String url) async {
     final http.Response response;
     try {
       response =

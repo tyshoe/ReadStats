@@ -396,7 +396,7 @@ class ImportExportService {
         'cover_shape', 'narrator', 'series_name', 'series_position',
         'price_paid', 'date_purchased', 'open_library_edition_key',
         'edition_publisher', 'edition_year', 'first_published',
-        'series_timeline',
+        'series_timeline', 'description', 'language',
       ],
       ...books.map((b) => [
         b.id.toString(),
@@ -433,6 +433,8 @@ class ImportExportService {
         b.editionYear?.toString() ?? '',
         b.firstPublished?.toString() ?? '',
         b.seriesTimeline?.toString() ?? '',
+        b.description ?? '',
+        b.language ?? '',
       ]),
     ];
   }
@@ -995,6 +997,9 @@ class ImportExportService {
               row.length > 27 ? int.tryParse(row[27].toString()) : null,
           seriesTimeline:
               row.length > 28 ? double.tryParse(row[28].toString()) : null,
+          // Absent from backups made before descriptions and languages.
+          description: row.length > 29 ? _nullableString(row[29]) : null,
+          language: row.length > 30 ? _nullableString(row[30]) : null,
         ));
       } catch (e) {
         if (kDebugMode) print('Skipping book row: $e');

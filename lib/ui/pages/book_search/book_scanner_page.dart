@@ -58,6 +58,9 @@ class _ScanItem {
   String? seriesName;
   double? seriesPosition;
   Future<void>? seriesFetch;
+  // What the book is about, looked up at scan time the same way.
+  String? description;
+  Future<void>? descriptionFetch;
   // Per-book tags chosen in the edit screen (merged with the batch-wide tags).
   Set<int> tagIds = {};
   // Full field map returned by the edit screen — persisted verbatim so every
@@ -210,6 +213,10 @@ class _BookScannerPageState extends State<BookScannerPage> {
       item.seriesName = series.name;
       item.seriesPosition = series.position;
     });
+    item.descriptionFetch = BookSearchService.descriptionFor(
+      edition: result.edition,
+      workKey: result.workKey,
+    ).then((text) => item.description = text);
     // Newest first — front of the strip (left) and top of the review list.
     setState(() => _items.insert(0, item));
   }
@@ -261,6 +268,9 @@ class _BookScannerPageState extends State<BookScannerPage> {
         if (!i.coverEdited && i.coverFetch != null) i.coverFetch!,
       for (final i in toSave)
         if (i.editedData == null && i.seriesFetch != null) i.seriesFetch!,
+      for (final i in toSave)
+        if (i.editedData == null && i.descriptionFetch != null)
+          i.descriptionFetch!,
     ]);
     final seriesRepo = SeriesRepository();
     final covers = [for (final i in toSave) i.cover.value];
@@ -309,6 +319,9 @@ class _BookScannerPageState extends State<BookScannerPage> {
           narrator: item.bookTypeId == BookType.audiobook ? r.edition?.narrator : null,
           seriesName: item.seriesName,
           seriesPosition: item.seriesName == null ? null : item.seriesPosition,
+          description: item.description,
+          // The scanned edition's, like its key.
+          language: scanned?.language,
         );
       }
       try {
@@ -580,6 +593,9 @@ class _ReviewSheetState extends State<_ReviewSheet> {
             'edition_publisher': item.editedData?['edition_publisher'],
             'edition_year': item.editedData?['edition_year'],
             'first_published': item.editedData?['first_published'],
+            'description':
+                item.editedData?['description'] ?? item.description,
+            'language': item.editedData?['language'],
           },
           onSubmitData: (data, cover, tagIds) {
             item.editedData = data;

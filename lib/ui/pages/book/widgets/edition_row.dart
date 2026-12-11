@@ -7,19 +7,16 @@ class EditionRow extends StatelessWidget {
   final BookEdition? edition;
   final VoidCallback onTap;
 
-  /// Reads this edition from Open Library again, when there's one to read.
-  /// Null hides the button.
-  final VoidCallback? onRefresh;
-
-  /// A refresh is under way: the button spins and can't be pressed again.
-  final bool refreshing;
+  /// Opens the "Update from Open Library" page, shown as a button under
+  /// the row — apart from it, since picking another edition is a different
+  /// thing. Null hides it.
+  final VoidCallback? onUpdate;
 
   const EditionRow({
     super.key,
     required this.edition,
     required this.onTap,
-    this.onRefresh,
-    this.refreshing = false,
+    this.onUpdate,
   });
 
   @override
@@ -37,7 +34,7 @@ class EditionRow extends StatelessWidget {
     } else {
       label = edition.title.isEmpty ? 'Chosen' : edition.title;
     }
-    return Material(
+    final row = Material(
       color: theme.colorScheme.surfaceContainerHighest,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
@@ -68,24 +65,27 @@ class EditionRow extends StatelessWidget {
                   ],
                 ),
               ),
-              if (onRefresh != null)
-                IconButton(
-                  tooltip: 'Refresh from Open Library',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: refreshing ? null : onRefresh,
-                  icon: refreshing
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Icon(Icons.sync, color: muted),
-                ),
               Icon(Icons.chevron_right, color: muted),
             ],
           ),
         ),
       ),
+    );
+    if (onUpdate == null) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        row,
+        TextButton.icon(
+          onPressed: onUpdate,
+          icon: const Icon(Icons.sync, size: 18),
+          label: const Text('Update from Open Library'),
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            visualDensity: VisualDensity.compact,
+          ),
+        ),
+      ],
     );
   }
 }

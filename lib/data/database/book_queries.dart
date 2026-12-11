@@ -185,6 +185,15 @@ extension BookQueries on DatabaseHelper {
     DatabaseHelper.booksChanged.notify();
   }
 
+  /// Sets only the given columns of one book — for details taken from Open
+  /// Library on the book page, which never touch its reads.
+  Future<void> updateBookDetails(int id, Map<String, Object?> fields) async {
+    if (fields.isEmpty) return;
+    final db = await database;
+    await db.update('books', fields, where: 'id = ?', whereArgs: [id]);
+    DatabaseHelper.booksChanged.notify();
+  }
+
   Future<int> deleteBook(int id) async {
     final db = await database;
     final result = await db.delete(

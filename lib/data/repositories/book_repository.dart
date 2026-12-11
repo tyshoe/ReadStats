@@ -45,6 +45,10 @@ class BookRepository {
   Future<void> setFirstPublished(Map<int, int> yearsById) =>
       _databaseHelper.updateFirstPublished(yearsById);
 
+  /// Sets just the given columns of book [id].
+  Future<void> updateDetails(int id, Map<String, Object?> fields) =>
+      _databaseHelper.updateBookDetails(id, fields);
+
   Future<int> deleteBook(int id) async {
     await CoverService.delete(id);
     return await _databaseHelper.deleteBook(id);

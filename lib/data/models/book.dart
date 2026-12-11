@@ -55,6 +55,12 @@ class Book {
   /// When this copy was bought. Null means "when it was added", which is
   /// what spending counts from in that case.
   String? datePurchased;
+  /// What the book is about, from Open Library (the work's description, else
+  /// the edition's) or typed by the reader.
+  String? description;
+  /// The language of the reader's edition, as Open Library writes it: a
+  /// three-letter MARC code ("eng", "fre").
+  String? language;
   // Denormalized from JOIN — populated when loaded from DB, not written back
   final String? shelfName;
   /// Joined series name on reads. Also carries a name to resolve into
@@ -92,6 +98,8 @@ class Book {
     this.seriesTimeline,
     this.pricePaid,
     this.datePurchased,
+    this.description,
+    this.language,
     this.shelfName,
     this.seriesName,
   });
@@ -128,6 +136,8 @@ class Book {
       'series_timeline': seriesTimeline,
       'price_paid': pricePaid,
       'date_purchased': datePurchased,
+      'description': description,
+      'language': language,
       // tags stored separately in book_tags
     };
   }
@@ -166,6 +176,8 @@ class Book {
       seriesTimeline: (map['series_timeline'] as num?)?.toDouble(),
       pricePaid: (map['price_paid'] as num?)?.toDouble(),
       datePurchased: map['date_purchased'] as String?,
+      description: map['description'] as String?,
+      language: map['language'] as String?,
       shelfName: map['shelf_name'] as String?,
       seriesName: map['series_name'] as String?,
     );

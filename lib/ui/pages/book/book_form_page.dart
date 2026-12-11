@@ -12,9 +12,11 @@ import 'package:read_stats/data/repositories/tag_repository.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
 import 'package:read_stats/data/services/cover_service.dart';
+import 'package:read_stats/data/services/open_library_update_service.dart';
 import 'package:read_stats/data/utils/money.dart';
 import 'package:read_stats/data/utils/series_title.dart';
 import 'package:read_stats/ui/pages/book/book_tag_editor_page.dart';
+import 'package:read_stats/ui/pages/book/open_library_update_page.dart';
 import 'package:read_stats/ui/pages/book/widgets/added_date_line.dart';
 import 'package:read_stats/ui/pages/book/widgets/audiobook_fields.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_cover_controller.dart';
@@ -107,6 +109,16 @@ class _BookFormPageState extends State<BookFormPage> {
       TextEditingController();
   final TextEditingController _firstPublishedController =
       TextEditingController();
+  final TextEditingController _descriptionController = TextEditingController();
+
+  /// The edition's language, a MARC code ("eng"); null when not known.
+  String? _language;
+
+  /// The language before an edition set it, so its note can undo.
+  ({String? before, String filled})? _languageFill;
+
+  /// Counts description lookups, so a slow one can't land over a newer one.
+  int _descriptionRequest = 0;
   final FocusNode _seriesFocus = FocusNode();
   List<String> _seriesNames = const [];
   final DateTime _dateToday = DateTime.now();
@@ -150,10 +162,6 @@ class _BookFormPageState extends State<BookFormPage> {
   /// The edition before the first pick in this visit, which undoing the
   /// ISBN goes back to along with it.
   BookEdition? _editionBeforePick;
-
-  /// The Edition row's refresh is reading Open Library.
-  bool _refreshingEdition = false;
-
   // What Open Library last put in the series fields, so a later lookup may
   // replace it but never what the reader typed; and a count so a slow
   // lookup can't land over a newer one.
@@ -214,6 +222,10 @@ class _BookFormPageState extends State<BookFormPage> {
       if (d['first_published'] case final int year) {
         _firstPublishedController.text = '$year';
       }
+      if (d['description'] case final String text) {
+        _descriptionController.text = text;
+      }
+      if (d['language'] case final String code) _language = code;
       _selectedTagIds = {...?widget.initialTagIds};
       final shape = d['cover_shape'] as int?;
       if (shape != null) {
@@ -261,6 +273,8 @@ class _BookFormPageState extends State<BookFormPage> {
           _formatSeriesPosition(widget.book!['series_position']);
       _firstPublishedController.text =
           widget.book!['first_published']?.toString() ?? '';
+      _descriptionController.text = widget.book!['description'] ?? '';
+      _language = widget.book!['language'] as String?;
       _isbnController.text = widget.book!['isbn'] ?? '';
       _userReviewController.text = widget.book!['user_review'] ?? '';
       _dateStarted = widget.book!['date_started'] != null
@@ -324,6 +338,7 @@ class _BookFormPageState extends State<BookFormPage> {
     _seriesPositionController.dispose();
     _yearFill.reset(); // A lookup still out lands nowhere.
     _firstPublishedController.dispose();
+    _descriptionController.dispose();
     _seriesFocus.dispose();
     _cover.dispose();
     super.dispose();
@@ -467,6 +482,10 @@ class _BookFormPageState extends State<BookFormPage> {
       "open_library_edition_key": _edition?.key,
       "edition_publisher": _edition?.publisher,
       "edition_year": _edition?.year,
+      "description": _descriptionController.text.trim().isEmpty
+          ? null
+          : _descriptionController.text.trim(),
+      "language": _language,
     };
 
     // A cover picked from search or a URL may still be downloading — wait for
@@ -616,6 +635,10 @@ class _BookFormPageState extends State<BookFormPage> {
     _seriesPositionController.clear();
     _firstPublishedController.clear();
     _seriesRequest++;
+    _descriptionController.clear();
+    _descriptionRequest++;
+    _language = null;
+    _languageFill = null;
     _yearFill.reset();
     _authorRequest++;
     _filledSeriesName = null;
@@ -651,7 +674,9 @@ class _BookFormPageState extends State<BookFormPage> {
     final type = result.edition?.bookTypeId;
     if (type != null) _selectedBookType = type - 1;
     _fillAudio(result.edition);
+    _fillLanguage(result.edition?.language);
     _fillSeries(result.edition, result.workKey);
+    _fillDescription(result.edition, result.workKey);
     _yearFill.fetch(result.workKey);
     final cover = result.coverUrl ?? result.thumbnailUrl;
     if (cover != null && !widget.coverSettled) _cover.loadFromUrl(cover);
@@ -709,15 +734,7 @@ class _BookFormPageState extends State<BookFormPage> {
     if (minutes != null) {
       final values = ['${minutes ~/ 60}', '${minutes % 60}'];
       if (track) {
-        _fills.fill(
-          'Length',
-          [_durationHoursController, _durationMinutesController],
-          values,
-          show: (v) => [
-            if (v[0].trim().isNotEmpty) '${v[0].trim()} h',
-            if (v[1].trim().isNotEmpty) '${v[1].trim()} min',
-          ].join(' '),
-        );
+        _fillLength(minutes);
       } else {
         _durationHoursController.text = values[0];
         _durationMinutesController.text = values[1];
@@ -725,6 +742,69 @@ class _BookFormPageState extends State<BookFormPage> {
     }
     final narrator = edition?.narrator;
     if (narrator != null) _put('Narrator', _narratorController, narrator, track);
+  }
+
+  /// Fills in what the book is about once Open Library says (see
+  /// [BookSearchService.descriptionFor]). With [track] — an edition the
+  /// reader picked — it replaces what's there and notes it, undoably, like
+  /// the other fields; otherwise it only fills an empty field.
+  Future<void> _fillDescription(
+    BookEdition? edition,
+    String? workKey, {
+    bool track = false,
+  }) async {
+    final request = ++_descriptionRequest;
+    final text = await BookSearchService.descriptionFor(
+      edition: edition,
+      workKey: workKey,
+    );
+    if (text == null || !mounted || request != _descriptionRequest) return;
+    setState(() {
+      if (track) {
+        _fillDescriptionText(text);
+      } else if (_descriptionController.text.trim().isEmpty) {
+        _descriptionController.text = text;
+      }
+    });
+  }
+
+  /// Puts [text] in the description, noting what it replaced.
+  void _fillDescriptionText(String text) => _fills.fill(
+    'Description',
+    [_descriptionController],
+    [text],
+    // The whole old text would bury the note.
+    show: (v) {
+      final old = v.first.trim().replaceAll(RegExp(r'\s+'), ' ');
+      return old.length <= 40 ? old : '${old.substring(0, 40)}…';
+    },
+  );
+
+  /// Puts an audiobook's length in its two fields, noting what it replaced.
+  void _fillLength(int minutes) => _fills.fill(
+    'Length',
+    [_durationHoursController, _durationMinutesController],
+    ['${minutes ~/ 60}', '${minutes % 60}'],
+    show: (v) => [
+      if (v[0].trim().isNotEmpty) '${v[0].trim()} h',
+      if (v[1].trim().isNotEmpty) '${v[1].trim()} min',
+    ].join(' '),
+  );
+
+  /// Sets the language to an edition's. With [track] it replaces the
+  /// reader's and remembers theirs from before the first edition, so Undo
+  /// can put it back (like [_fillFormat]); otherwise it only fills a gap.
+  void _fillLanguage(String? code, {bool track = false}) {
+    if (code == null || code == _language) return;
+    if (!track) {
+      _language ??= code;
+      return;
+    }
+    final fill = _languageFill;
+    final before =
+        fill != null && fill.filled == _language ? fill.before : _language;
+    _language = code;
+    _languageFill = before == code ? null : (before: before, filled: code);
   }
 
   /// Sets a field from Open Library. With [track] — an edition the reader
@@ -782,53 +862,126 @@ class _BookFormPageState extends State<BookFormPage> {
     _applyEdition(edition, choice!.workKey);
   }
 
-  /// Whether the Edition row can refresh: the book names an edition, by
-  /// the key saved with it or by its ISBN.
-  bool get _canRefreshEdition =>
-      (_edition?.key.startsWith('/books/') ?? false) ||
-      BookSearchService.asIsbn(_isbnController.text) != null;
+  /// The form's fields in a book row's shape, for the update page to set
+  /// against Open Library.
+  Map<String, dynamic> get _fieldsAsRow {
+    final hours = int.tryParse(_durationHoursController.text.trim()) ?? 0;
+    final minutes = int.tryParse(_durationMinutesController.text.trim()) ?? 0;
+    final length = hours * 60 + minutes;
+    return {
+      'title': _titleController.text,
+      'author': _authorController.text,
+      'series_name': _seriesController.text,
+      'series_position': double.tryParse(_seriesPositionController.text.trim()),
+      'first_published': FirstPublishedField.yearOf(_firstPublishedController),
+      'description': _descriptionController.text,
+      'book_type_id': _selectedBookType + 1,
+      'page_count': int.tryParse(_pageCountController.text.trim()),
+      'duration_minutes': length > 0 ? length : null,
+      'narrator': _narratorController.text,
+      'isbn': _isbnController.text,
+      'language': _language,
+      'edition_publisher': _edition?.publisher,
+      'edition_year': _edition?.year,
+      'open_library_key': _workKey,
+      'open_library_edition_key': _edition?.key,
+    };
+  }
 
-  /// Reads the book's own edition from Open Library again and applies it as
-  /// if just picked: every field it changes says so and can be undone, and
-  /// nothing is kept until Save.
-  Future<void> _refreshEdition() async {
+  /// Opens the "Update from Open Library" page and fills the form with what
+  /// the reader chooses there.
+  Future<void> _updateFromOpenLibrary() async {
     FocusManager.instance.primaryFocus?.unfocus();
-    final isbn = _isbnController.text.trim();
-    final key = _edition?.key ?? '';
-    setState(() => _refreshingEdition = true);
-    ({BookEdition edition, String? workKey})? found;
-    try {
-      if (key.startsWith('/books/')) {
-        found = await BookSearchService.editionByKey(key);
+    final choice = await openOpenLibraryUpdate(
+      context: context,
+      book: _fieldsAsRow,
+      coverPath: _cover.file?.path,
+      coverShape: _cover.shape,
+    );
+    if (choice == null || choice.chosen.isEmpty || !mounted) return;
+    _applyUpdate(choice);
+    AnalyticsService.instance.openLibraryUpdated(
+      source: 'edit_form',
+      changes: choice.chosen.length,
+    );
+  }
+
+  /// Puts the changes the reader chose into the form, each field noting
+  /// what it replaced with Undo, as picking an edition does. Nothing is kept
+  /// until Save.
+  void _applyUpdate(OpenLibraryUpdateChoice choice) {
+    final update = choice.update;
+    final chosen = {for (final c in choice.chosen) c.detail: c};
+    // Lookups still out from an earlier pick would land over these.
+    _seriesRequest++;
+    _descriptionRequest++;
+    _authorRequest++;
+    _yearFill.reset();
+    setState(() {
+      _workKey = update.workKey ?? _workKey;
+      if (update.edition case final found?) {
+        if (_fills.of(_isbnController) == null) _editionBeforePick = _edition;
+        // Linked to the edition looked up, keeping the reader's publisher
+        // and year unless they took Open Library's.
+        final year =
+            chosen[BookDetail.editionYear]?.value as int? ?? _edition?.year;
+        _edition = BookEdition(
+          key: found.key,
+          title: found.title,
+          publisher: chosen[BookDetail.publisher]?.value as String? ??
+              _edition?.publisher,
+          publishDate: year?.toString(),
+          format: found.format,
+          isbns: found.isbns,
+          coverId: found.coverId,
+          language: found.language,
+        );
       }
-      if (found == null && BookSearchService.asIsbn(isbn) != null) {
-        found = await BookSearchService.editionByIsbn(isbn);
+      for (final change in choice.chosen) {
+        final value = change.value;
+        switch (change.detail) {
+          case BookDetail.title:
+            _put('Title', _titleController, value as String, true);
+          case BookDetail.author:
+            _put('Author', _authorController, value as String, true);
+          case BookDetail.series:
+            final series = value as ({String name, double? position});
+            _put('Series', _seriesController, series.name, true);
+            _put(
+              'Number',
+              _seriesPositionController,
+              series.position == null
+                  ? ''
+                  : SeriesTitle.formatPosition(series.position!),
+              true,
+            );
+          case BookDetail.firstPublished:
+            _put('First published', _firstPublishedController, '$value', true);
+          case BookDetail.description:
+            _fillDescriptionText(value as String);
+          case BookDetail.format:
+            _fillFormat((value as int) - 1);
+          case BookDetail.pages:
+            _put('Pages', _pageCountController, '$value', true);
+          case BookDetail.length:
+            _fillLength(value as int);
+          case BookDetail.narrator:
+            _put('Narrator', _narratorController, value as String, true);
+          case BookDetail.isbn:
+            _put('ISBN', _isbnController, value as String, true);
+          case BookDetail.language:
+            _fillLanguage(value as String, track: true);
+          // Set with the edition above; the cover loads below.
+          case BookDetail.publisher ||
+              BookDetail.editionYear ||
+              BookDetail.cover:
+            break;
+        }
       }
-    } on BookSearchException catch (e) {
-      if (mounted) {
-        setState(() => _refreshingEdition = false);
-        AppSnackbar.show(e.message, isError: true);
-      }
-      return;
+    });
+    if (chosen[BookDetail.cover] case final cover?) {
+      _cover.loadFromUrl(cover.value as String, undoable: true);
     }
-    if (!mounted) return;
-    setState(() => _refreshingEdition = false);
-    if (found == null) {
-      AppSnackbar.show(
-        "Open Library doesn't have this edition. Tap Edition to pick another.",
-      );
-      return;
-    }
-    // A record without the ISBN the book has keeps it, rather than the
-    // refresh clearing it (see [_applyEdition]).
-    var edition = found.edition;
-    if (edition.isbns.isEmpty && isbn.isNotEmpty) {
-      edition = BookEdition(key: edition.key, title: edition.title, isbns: [isbn])
-          .filledFrom(edition);
-    }
-    _applyEdition(edition, found.workKey);
-    AnalyticsService.instance.detailsRefreshed();
-    AppSnackbar.show('Refreshed from Open Library — changes are marked');
   }
 
   /// Makes the book the edition the reader picked: its cover, ISBN and page
@@ -857,7 +1010,9 @@ class _BookFormPageState extends State<BookFormPage> {
         _put('Pages', _pageCountController, '${edition.pageCount}', true);
       }
       _fillAudio(edition, track: true);
+      _fillLanguage(edition.language, track: true);
       _fillSeries(edition, _workKey, track: true);
+      _fillDescription(edition, _workKey, track: true);
       _yearFill.fetch(_workKey);
       _fillAuthor(_workKey);
       final type = edition.bookTypeId;
@@ -888,12 +1043,14 @@ class _BookFormPageState extends State<BookFormPage> {
     }
     _yearFill.guess(result.firstPublishYear);
     _fillSeries(result.edition, result.workKey);
+    _fillDescription(result.edition, result.workKey);
     _yearFill.fetch(result.workKey);
     setState(() {
       // The scanned ISBN is this edition, unless the reader has typed on.
       final found = result.edition;
       if (found != null && found.hasIsbn(_isbnController.text.trim())) {
         _edition = found;
+        _fillLanguage(found.language);
       }
     });
     final cover = result.coverUrl ?? result.thumbnailUrl;
@@ -994,10 +1151,10 @@ class _BookFormPageState extends State<BookFormPage> {
                     EditionRow(
                       edition: _edition,
                       onTap: _chooseEdition,
-                      onRefresh: widget.isEditing && _canRefreshEdition
-                          ? _refreshEdition
+                      onUpdate: widget.isEditing &&
+                              OpenLibraryUpdate.canCheck(_fieldsAsRow)
+                          ? _updateFromOpenLibrary
                           : null,
-                      refreshing: _refreshingEdition,
                     ),
                     const SizedBox(height: 16),
                     TitleCaseField(
@@ -1034,6 +1191,13 @@ class _BookFormPageState extends State<BookFormPage> {
                     _note(_seriesPositionController),
                     const SizedBox(height: 16),
                     FirstPublishedField(controller: _firstPublishedController),
+                    _note(_firstPublishedController),
+                    const SizedBox(height: 16),
+                    DescriptionField(
+                      controller: _descriptionController,
+                      onChanged: () => setState(() {}),
+                    ),
+                    _note(_descriptionController),
 
                     const Divider(height: 32),
 
@@ -1102,6 +1266,28 @@ class _BookFormPageState extends State<BookFormPage> {
                       _isbnController,
                       onUndo: () => _edition = _editionBeforePick,
                     ),
+                    const SizedBox(height: 16),
+                    LanguageDropdown(
+                      value: _language,
+                      onChanged: (v) => setState(() {
+                        _language = v;
+                        _languageFill = null; // The reader's own choice now.
+                      }),
+                    ),
+                    if (_languageFill case final fill?)
+                      ChangeNote(
+                        added: fill.before == null,
+                        label: 'Language',
+                        was: fill.before == null
+                            ? null
+                            : BookEdition.languageNameOf(fill.before!),
+                        onUndo: fill.before == null
+                            ? null
+                            : () => setState(() {
+                                _language = fill.before;
+                                _languageFill = null;
+                              }),
+                      ),
 
                     const Divider(height: 32),
 

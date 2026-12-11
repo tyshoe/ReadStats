@@ -19,12 +19,16 @@ import 'package:read_stats/data/repositories/session_repository.dart';
 import 'package:read_stats/data/repositories/tag_repository.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/cover_service.dart';
+import 'package:read_stats/data/services/open_library_update_service.dart';
 import 'package:read_stats/data/services/reading_timer_service.dart';
 import 'package:read_stats/domain/read_history.dart';
 import 'package:read_stats/domain/series_progress.dart';
 import 'package:read_stats/ui/pages/book/book_form_page.dart';
 import 'package:read_stats/ui/pages/book/book_review_page.dart';
+import 'package:read_stats/ui/pages/book/open_library_update_page.dart';
+import 'package:read_stats/ui/pages/book/widgets/book_about_section.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_details_section.dart';
+import 'package:read_stats/ui/pages/book/widgets/book_open_library_section.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_reading_card.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_reading_history.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_review_section.dart';
@@ -43,6 +47,7 @@ import 'package:read_stats/ui/pages/sessions/fullscreen_timer_page.dart';
 import 'package:read_stats/ui/pages/sessions/session_form_page.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/reading_dates_row.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
 
@@ -1122,6 +1127,31 @@ class _BookDetailPageState extends State<BookDetailPage> {
     );
   }
 
+  /// Looks the book up on Open Library and saves what the reader chooses
+  /// on the update page. This page reloads itself on the write (booksChanged).
+  Future<void> _updateFromOpenLibrary() async {
+    final choice = await openOpenLibraryUpdate(
+      context: context,
+      book: _book,
+      coverPath: _cover,
+      coverShape: _book['cover_shape'] as int?,
+    );
+    if (choice == null || choice.chosen.isEmpty) return;
+    final saved = await choice.update.apply(_id, choice.chosen);
+    AnalyticsService.instance
+        .openLibraryUpdated(source: 'book_page', changes: saved);
+    final lostCover = saved < choice.chosen.length;
+    final details = saved == 1 ? '1 detail' : '$saved details';
+    AppSnackbar.show(
+      saved == 0
+          ? "The cover couldn't be downloaded"
+          : lostCover
+              ? "Updated $details, but the cover couldn't be downloaded"
+              : 'Updated $details',
+      isError: lostCover,
+    );
+  }
+
   // ── Sections ───────────────────────────────────────────────────────────
 
   List<Widget> _sections() {
@@ -1163,8 +1193,19 @@ class _BookDetailPageState extends State<BookDetailPage> {
           )
         : null;
 
+    final description = (_book['description'] as String? ?? '').trim();
+    final aboutSection = description.isEmpty
+        ? null
+        : BookAboutSection(
+            key: const ValueKey('about'),
+            description: description,
+          );
+
     final sections = <Widget?>[
       if (!readingCard.isEmpty) readingCard,
+      // A book not yet started is one being decided on: what it's about
+      // comes first. Once begun, it sits with the other facts at the end.
+      if (wantToRead) aboutSection,
       // A finished book leads with what they thought of it; one still being
       // read, with the sessions.
       if (!reading) reviewSection,
@@ -1186,12 +1227,19 @@ class _BookDetailPageState extends State<BookDetailPage> {
       if (reading) reviewSection,
       if (reading) historySection,
       if (reading) seriesSection,
+      if (!wantToRead) aboutSection,
       BookDetailsSection(
         book: _book,
         settingsViewModel: widget.settingsViewModel,
         length: _length(),
         onEdit: () => widget.navigateToEditBookPage(_book),
       ),
+      if (BookOpenLibrarySection.hasLinks(_book))
+        BookOpenLibrarySection(
+          book: _book,
+          onUpdate:
+              OpenLibraryUpdate.canCheck(_book) ? _updateFromOpenLibrary : null,
+        ),
     ];
     final shown = sections.nonNulls.toList();
     return [

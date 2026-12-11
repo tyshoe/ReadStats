@@ -35,7 +35,7 @@ class DatabaseHelper {
 
   static Database? _database;
 
-  static const int _databaseVersion = 19;
+  static const int _databaseVersion = 20;
 
   /// Fires after any write that changes what [getBooks] returns, so the
   /// app-level book list can reload itself.
@@ -175,6 +175,8 @@ class DatabaseHelper {
         edition_year INTEGER,
         first_published INTEGER,
         series_timeline REAL,
+        description TEXT,
+        language TEXT,
         FOREIGN KEY(book_type_id) REFERENCES book_types(id),
         FOREIGN KEY(shelf_id) REFERENCES shelves(id)
       )
@@ -592,6 +594,23 @@ class DatabaseHelper {
       final changed =
           await _deriveMissingReads(db, moveShelves: true, check: false);
       if (kDebugMode) print('v19: reads made for $changed books');
+    }
+
+    if (oldVersion < 20) {
+      // From Open Library: what the book is about (the work's description,
+      // else the edition's), and the language of the reader's edition as a
+      // three-letter MARC code ("eng"). Both editable; neither is backfilled —
+      // a book gets them when an edition is picked or it's updated from
+      // Open Library.
+      final cols = {
+        for (final c in await db.rawQuery('PRAGMA table_info(books)')) c['name'],
+      };
+      if (!cols.contains('description')) {
+        await db.execute('ALTER TABLE books ADD COLUMN description TEXT');
+      }
+      if (!cols.contains('language')) {
+        await db.execute('ALTER TABLE books ADD COLUMN language TEXT');
+      }
     }
   }
 

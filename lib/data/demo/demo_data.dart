@@ -64,6 +64,14 @@ import 'package:read_stats/data/services/top_books_store.dart';
 ///   sections and halves to mark.
 /// * ISBNs on three books in four (made up, valid check digits), so the book
 ///   page's Details shows the row and its absence.
+/// * Descriptions on most titles (one long enough to fold behind "More"),
+///   so the book page has About sections, with and without; languages on
+///   seven books in eight — English, plus one French and one Spanish — for
+///   the Details row and the form's Language field.
+/// * "Update from Open Library" (book page, edit form) has all three states:
+///   books with real Open Library editions show differences (the demo's own
+///   descriptions, pages and covers against theirs), bare ones get a cover to
+///   add, and books known only by a made-up ISBN come back "not found".
 /// * Series: Sherlock Holmes #1 and #3 (a gap at #2 on purpose), plus #2
 ///   sitting unlinked with the series in its title, for "Find series in
 ///   titles"; and The d'Artagnan Romances with #1 in progress and #2 waiting,
@@ -825,6 +833,143 @@ const _firstPublished = <String, int>{
   "Alice's Adventures in Wonderland": 1865,
 };
 
+/// What each book is about, written for the demo — as Open Library's work
+/// descriptions read. Some titles have none, as many books there don't, so
+/// the book page shows both with and without its About section; one runs
+/// long enough to fold behind "More".
+const _descriptions = <String, String>{
+  'Pride and Prejudice':
+      'When the wealthy Mr. Bingley takes a house near the Bennet family, '
+      'Mrs. Bennet sees a husband for one of her five daughters. Elizabeth, '
+      'the sharpest of them, is far less impressed by his proud friend Mr. '
+      'Darcy — and the more she learns, the less sure she is of her own '
+      'judgement.',
+  'The Time Machine':
+      'A Victorian inventor travels to the year 802,701 and finds humanity '
+      'split in two: the gentle Eloi above ground, and the Morlocks who work '
+      'the machinery below.',
+  'Dracula':
+      'Told through letters, diaries and newspaper clippings, the story of '
+      'a Transylvanian count who comes to England, and the small band who '
+      'set out to stop him.',
+  'The Hound of the Baskervilles':
+      'A family legend of a spectral hound, a baronet found dead on the '
+      'moor, and an heir newly arrived from Canada. Sherlock Holmes sends '
+      'Dr. Watson to Dartmoor to watch over him.',
+  'Frankenstein':
+      'A young scientist builds a living creature from the dead, then '
+      'abandons it in horror. Rejected by everyone it meets, the creature '
+      'turns on the man who made it.',
+  'Great Expectations':
+      'Pip, an orphan raised by his sister in the Kent marshes, comes into a '
+      'fortune from an unknown benefactor and leaves for London to become a '
+      'gentleman — and learns what it costs.',
+  'Meditations':
+      'The private notebooks of a Roman emperor, written for no one but '
+      'himself: reminders on duty, mortality, and keeping a steady mind.',
+  'Jane Eyre':
+      'An orphaned governess takes a post at Thornfield Hall, falls in love '
+      'with its brooding master, and discovers the secret kept in its attic.',
+  'Treasure Island':
+      'Young Jim Hawkins finds a treasure map in a dead pirate\'s sea chest '
+      'and sails for a distant island — with a crew that includes the '
+      'one-legged cook Long John Silver.',
+  'The War of the Worlds':
+      'Cylinders fall on the Surrey countryside, and from them come Martian '
+      'war machines that no army can stand against.',
+  'Moby-Dick':
+      'Ishmael signs on to the whaler Pequod and discovers that its captain, '
+      'Ahab, means to hunt one whale above all others: the white whale that '
+      'took his leg.\n\n'
+      'Between the chase, the book ranges across the whole of whaling — its '
+      'science, its history, its dangers and its trade — as it builds to '
+      'a final confrontation at sea. Part adventure, part encyclopedia, part '
+      'meditation on obsession, it was little read in its own day and is now '
+      'counted among the great American novels.',
+  'Little Women':
+      'Four sisters — Meg, Jo, Beth and Amy — grow up in New England while '
+      'their father is away at the Civil War.',
+  'Wuthering Heights':
+      'On the Yorkshire moors, the foundling Heathcliff and Catherine '
+      'Earnshaw form a bond that outlasts marriage, death and a generation '
+      'of revenge.',
+  'The Picture of Dorian Gray':
+      'A beautiful young man wishes that his portrait would age in his '
+      'place. The wish is granted, and the painting records every sin he '
+      'commits.',
+  'Crime and Punishment':
+      'A penniless former student in St. Petersburg murders a pawnbroker to '
+      'prove a theory, then finds he cannot live with what he has done.',
+  'Anne of Green Gables':
+      'Matthew and Marilla Cuthbert send for an orphan boy to help on their '
+      'farm and get Anne Shirley instead: red-haired, talkative, and '
+      'impossible to send back.',
+  'Anne of Avonlea':
+      'Anne, now sixteen, becomes the schoolteacher in Avonlea and takes on '
+      'a pair of orphaned twins.',
+  'The Three Musketeers':
+      'D\'Artagnan arrives in Paris hoping to join the King\'s Musketeers '
+      'and, within a day, has challenged three of them to duels.',
+  'The Count of Monte Cristo':
+      'Falsely imprisoned on his wedding day, Edmond Dantès escapes after '
+      'fourteen years with a hidden fortune and a long plan for revenge.',
+  'Around the World in Eighty Days':
+      'Phileas Fogg bets his fortune that he can circle the globe in eighty '
+      'days, and sets off that evening with his new valet, Passepartout.',
+  'Twenty Thousand Leagues Under the Seas':
+      'A professor hunting a sea monster is taken aboard the submarine '
+      'Nautilus by the mysterious Captain Nemo.',
+  'Don Quixote':
+      'A country gentleman reads so many tales of chivalry that he becomes '
+      'a knight-errant himself, with a farmer as his squire.',
+  'The Odyssey':
+      'After the fall of Troy, Odysseus spends ten years trying to get home '
+      'to Ithaca, where suitors are courting his wife.',
+  'Walden':
+      'An account of two years spent in a cabin by Walden Pond, living '
+      'simply and asking what a person really needs.',
+  'The Art of War':
+      'An ancient Chinese treatise on strategy: when to fight, when not to, '
+      'and how to win without fighting at all.',
+  'The Secret Garden':
+      'Sent to live at her uncle\'s house on the Yorkshire moors, a spoiled '
+      'orphan finds a locked, forgotten garden and sets about bringing it '
+      'back.',
+  'The Call of the Wild':
+      'Buck, a pampered dog stolen from California, is sold as a sled dog in '
+      'the Klondike and learns to survive.',
+  'A Christmas Carol':
+      'On Christmas Eve, the miser Ebenezer Scrooge is visited by the ghost '
+      'of his partner and three spirits.',
+  'The Wind in the Willows':
+      'Mole, Rat, Badger and the reckless Mr. Toad share adventures along '
+      'the riverbank.',
+  'Strange Case of Dr Jekyll and Mr Hyde':
+      'A London lawyer looks into the connection between his respectable '
+      'friend Dr. Jekyll and the brutal Edward Hyde.',
+  'The Mysterious Affair at Styles':
+      'A wealthy widow is poisoned at her country house, and a Belgian '
+      'refugee named Hercule Poirot is asked to help.',
+  'Heart of Darkness':
+      'Marlow travels up the Congo River in search of Kurtz, an ivory trader '
+      'rumored to have gone beyond all restraint.',
+  'Narrative of the Life of Frederick Douglass':
+      'Douglass\'s own account of his life in slavery, his self-education, '
+      'and his escape to freedom.',
+};
+
+/// The language of each book's edition: English for most, two read in the
+/// original (so the book page shows another language), and none for one in
+/// eight, as for books typed in by hand. From the id, never the random draw.
+String? _language(int id, String title) {
+  if (id % 8 == 6) return null;
+  return switch (title) {
+    'Around the World in Eighty Days' => 'fre',
+    'Don Quixote' => 'spa',
+    _ => 'eng',
+  };
+}
+
 const _reviews = [
   'Slow first half, but the ending made every page worth it.',
   'Characters I\'ll be thinking about for a long time.',
@@ -1533,6 +1678,8 @@ class _Generator {
       // Resolved to a series id by the loader.
       seriesName: t.series,
       seriesPosition: t.position,
+      description: _descriptions[t.title],
+      language: _language(id, t.title),
     ));
     for (final tag in t.tags) {
       bookTags.add(BookTag(bookId: id, tagId: tagIds[tag]!));

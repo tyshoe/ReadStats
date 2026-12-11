@@ -190,12 +190,14 @@ class AnalyticsService {
 
   void backupExported() => _log('backup_exported');
 
-  /// A book's "View on Open Library" link was opened.
+  /// One of a book's Open Library links (its work or edition) was opened.
   void openLibraryOpened() => _log('open_library_opened');
 
-  /// A book's edition was read from Open Library again (the edit form's
-  /// Edition row refresh).
-  void detailsRefreshed() => _log('details_refreshed');
+  /// Details from the "Update from Open Library" page were taken. [source]:
+  /// `book_page` (saved at once) or `edit_form` (filled into the form);
+  /// [changes], how many.
+  void openLibraryUpdated({required String source, required int changes}) =>
+      _log('open_library_updated', {'source': source, 'changes': changes});
 
   /// Automatic backup was pointed somewhere. [destination]: `drive` or
   /// `folder`.
