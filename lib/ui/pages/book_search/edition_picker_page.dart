@@ -6,6 +6,7 @@ import 'package:read_stats/data/models/book_type.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
 import 'package:read_stats/ui/pages/book_search/barcode_scanner_page.dart';
+import 'package:read_stats/ui/widgets/edition_completeness.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The edition the reader picked, and the work it belongs to. A null
@@ -789,29 +790,34 @@ class _EditionTile extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text('ISBN $isbn', style: small),
                   ],
-                  if (published.isEmpty && details.isEmpty && isbn == null) ...[
-                    const SizedBox(height: 4),
-                    Text('No details on Open Library', style: small),
-                  ],
-                  if (isCurrent) ...[
-                    const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 1,
-                      ),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.tertiaryContainer,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        'Current ISBN',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.onTertiaryContainer,
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      // How much of the book this edition would fill in;
+                      // tapping it explains, and can pick it from there.
+                      EditionCompletenessBadge(edition: edition, onUse: onTap),
+                      if (isCurrent)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.tertiaryContainer,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            'Current ISBN',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onTertiaryContainer,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ],
               ),
             ),

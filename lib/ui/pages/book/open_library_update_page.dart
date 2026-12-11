@@ -5,6 +5,7 @@ import 'package:read_stats/data/models/cover_shape.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
 import 'package:read_stats/data/services/open_library_update_service.dart';
+import 'package:read_stats/ui/widgets/edition_completeness.dart';
 
 /// What the reader chose: the changes to make, and the lookup they came
 /// from (its edition and work are linked when they're applied).
@@ -328,6 +329,10 @@ class _ComparedWith extends StatelessWidget {
                     ),
                     for (final fact in facts)
                       Text(fact, style: theme.textTheme.bodyMedium),
+                    if (edition != null) ...[
+                      const SizedBox(height: 8),
+                      EditionCompletenessBadge(edition: edition),
+                    ],
                     if (update.otherFormat case final other?)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),

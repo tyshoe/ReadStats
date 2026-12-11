@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:read_stats/data/models/book_type.dart';
 import 'package:read_stats/data/utils/paragraphs.dart';
 import 'package:read_stats/data/utils/series_title.dart';
 
@@ -156,6 +157,33 @@ class BookEdition {
   /// "978-0-439-02352-8" matches "9780439023528".
   bool hasIsbn(String isbn) =>
       isbns.contains(BookSearchService.asIsbn(isbn) ?? isbn.trim());
+
+  /// The edition details the app can fill a book from, each with whether
+  /// this edition has it and, for the ones that read as text, what it says
+  /// — its "6 of 7 details". An audiobook counts its narrator where a book
+  /// counts pages, but not its length: Open Library almost never records
+  /// one (about 1 edition in 100), so counting it would only keep every
+  /// audiobook from being complete. What belongs to the book rather than
+  /// the edition (author, series, description, first published) comes from
+  /// its work, the same for every edition, so it isn't counted.
+  List<({String label, bool has, String? value})> get detailChecks {
+    ({String label, bool has, String? value}) text(String label, String? v) =>
+        (label: label, has: v != null, value: v);
+    final audio = bookTypeId == BookType.audiobook;
+    final pages = pageCount;
+    return [
+      (label: 'Cover', has: coverId != null, value: null),
+      text('Format', bookTypeId == null ? null : formatLabel),
+      if (audio)
+        text('Narrator', narrator)
+      else
+        text('Pages', pages == null || pages <= 0 ? null : '$pages'),
+      text('Publisher', publisher),
+      text('Published', year?.toString()),
+      text('ISBN', isbn),
+      text('Language', languageName),
+    ];
+  }
 
   /// Small cover for lists.
   String? get thumbnailUrl =>
