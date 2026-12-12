@@ -264,7 +264,7 @@ class SettingsPage extends StatelessWidget {
                           AutoBackupStatus(connected: false) => 'Off',
                           AutoBackupStatus(error: String()) =>
                             'Needs attention',
-                          AutoBackupStatus(auto: false) => 'Paused',
+                          AutoBackupStatus(auto: false) => 'Manual only',
                           AutoBackupStatus(kind: BackupDestinationKind.drive) =>
                             'Google Drive',
                           _ => 'Folder',
@@ -284,11 +284,7 @@ class SettingsPage extends StatelessWidget {
                         refreshBooks();
                         refreshSessions();
                       },
-                      onExportFile: () => _handleExport(context),
-                      onRestoreFile: () => _handleImport(
-                          context,
-                          (report) => importExportService.importBackup(
-                              onProgress: report)),
+                      io: importExportService,
                     ),
                   ),
                 ),
@@ -482,7 +478,10 @@ class SettingsPage extends StatelessWidget {
     await _handleImportExport(context, () async {
       try {
         return await importExportService.exportBackup(onProgress: (value) {
-          importBanner.value = value.fraction == 1 ? null : value;
+          // Down as the share sheet goes up.
+          importBanner.value = value.step == BackupStep.save
+              ? null
+              : ImportProgress(value.label, value.fraction);
         });
       } finally {
         importBanner.value = null;

@@ -174,16 +174,56 @@ class BackupFolderChannel(private val activity: Activity, messenger: BinaryMesse
         return files
     }
 
-    /** Copies [src] into the folder as [name], over a file already called that. */
+    /**
+     * Copies [src] into the folder as [name], over a file already called that.
+     *
+     * Written under a temporary name first, and only put in its place once
+     * whole: a copy cut short (the app closed, the disk full) never takes the
+     * place of a complete backup, and the one it replaces is kept until then.
+     * A folder whose provider can't rename gets the file written in place.
+     */
     private fun write(tree: Uri, name: String, src: String, mime: String) {
-        val existing = list(tree).firstOrNull { it["name"] == name }?.get("ref") as String?
-        val target = existing?.let(Uri::parse)
-            ?: DocumentsContract.createDocument(resolver, folderDocument(tree), mime, name)
-            ?: throw IOException("Couldn't create $name")
+        val partialName = "$name.partial"
+        val files = list(tree)
+        // Left by a write cut short before.
+        files.filter { it["name"] == partialName }
+            .forEach { DocumentsContract.deleteDocument(resolver, Uri.parse(it["ref"] as String)) }
+
+        val partial = DocumentsContract.createDocument(
+            resolver, folderDocument(tree), "application/octet-stream", partialName,
+        ) ?: throw IOException("Couldn't create $partialName")
+        try {
+            copy(src, partial)
+        } catch (e: Exception) {
+            DocumentsContract.deleteDocument(resolver, partial)
+            throw e
+        }
+
+        val existing = (files.firstOrNull { it["name"] == name }?.get("ref") as String?)
+            ?.let(Uri::parse)
+        if (!supportsRename(partial)) {
+            val target = existing
+                ?: DocumentsContract.createDocument(resolver, folderDocument(tree), mime, name)
+                ?: throw IOException("Couldn't create $name")
+            copy(src, target)
+            DocumentsContract.deleteDocument(resolver, partial)
+            return
+        }
+        existing?.let { DocumentsContract.deleteDocument(resolver, it) }
+        DocumentsContract.renameDocument(resolver, partial, name)
+            ?: throw IOException("Couldn't name $name")
+    }
+
+    private fun copy(src: String, target: Uri) {
         val out = resolver.openOutputStream(target, "wt")
-            ?: throw IOException("Couldn't write $name")
+            ?: throw IOException("Couldn't write ${target.lastPathSegment}")
         out.use { stream -> File(src).inputStream().use { it.copyTo(stream, 1 shl 16) } }
     }
+
+    private fun supportsRename(document: Uri): Boolean =
+        resolver.query(document, arrayOf(Document.COLUMN_FLAGS), null, null, null)?.use {
+            it.moveToFirst() && (it.getInt(0) and Document.FLAG_SUPPORTS_RENAME) != 0
+        } ?: false
 
     private fun read(ref: Uri, dest: String) {
         val input = resolver.openInputStream(ref) ?: throw FileNotFoundException("Backup not found")

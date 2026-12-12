@@ -28,6 +28,8 @@ import 'package:read_stats/ui/pages/profile/milestone_celebration_page.dart';
 import 'package:read_stats/ui/pages/profile/profile_page.dart';
 import 'package:read_stats/ui/pages/series/widgets/next_in_series_sheet.dart';
 import 'package:read_stats/ui/pages/sessions/post_session_page.dart';
+import 'package:read_stats/ui/pages/settings/auto_backup_page.dart';
+import 'package:read_stats/ui/pages/settings/widgets/backup_result.dart';
 import 'package:read_stats/ui/pages/statistics/monthly_recap_page.dart';
 import 'package:read_stats/ui/pages/statistics/statistics_page.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_page.dart';
@@ -35,6 +37,7 @@ import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/themes/app_theme.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/import_progress_dialog.dart';
+import 'package:read_stats/ui/widgets/top_notice.dart';
 
 /// The root widget: loads the books and sessions every tab shares, keeps them
 /// fresh, and hands them to the tab shell (or onboarding on first run).
@@ -127,6 +130,9 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
     _loadSessions();
     // The daily automatic backup, when set up.
     AutoBackupService.instance.start(widget.importExportService);
+    // A backup that ends away from Backup & Restore — the daily one, or one
+    // the reader left running — says so at the top of the app.
+    AutoBackupService.instance.outcome.addListener(_onBackupOutcome);
     // Covers cropped before the editor saved JPEGs are PNGs of several MB;
     // re-saved in the background, once each.
     unawaited(CoverService.compactStored());
@@ -268,7 +274,15 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
     LiveActivityService.instance.finishRequested.removeListener(
       _handleFinishRequest,
     );
+    AutoBackupService.instance.outcome.removeListener(_onBackupOutcome);
     super.dispose();
+  }
+
+  /// On Backup & Restore the result shows on the page itself.
+  void _onBackupOutcome() {
+    final outcome = AutoBackupService.instance.outcome.value;
+    if (outcome == null || AutoBackupPage.isOpen) return;
+    showTopNotice(backupOutcomeNotice(outcome));
   }
 
   /// Open the save page for the session whose Finish was tapped on the Live
@@ -554,8 +568,11 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
                   scaffoldMessengerKey: scaffoldMessengerKey,
                   navigatorKey: _navigatorKey,
                   navigatorObservers: [_stackObserver],
-                  builder: (context, child) =>
-                      ImportBannerHost(child: child ?? const SizedBox.shrink()),
+                  builder: (context, child) => ImportBannerHost(
+                    child: TopNoticeHost(
+                      child: child ?? const SizedBox.shrink(),
+                    ),
+                  ),
                   theme: AppTheme.lightTheme(_settingsViewModel),
                   darkTheme: AppTheme.darkTheme(_settingsViewModel),
                   themeMode: themeMode,

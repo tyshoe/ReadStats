@@ -72,6 +72,16 @@ class BookRepository {
   Future<void> rollBackLibrary(File snapshot) =>
       _databaseHelper.rollBack(snapshot);
 
+  /// Changes as anything in the library is written: the same before and
+  /// after reading it table by table means the reads saw one moment.
+  Future<int> changeCount() => _databaseHelper.totalChanges();
+
+  /// Puts back the library a replacement the app closed during had begun to
+  /// change. Before the database is first opened; returns whether there was
+  /// one.
+  static Future<bool> rollBackUnfinishedReplace() =>
+      DatabaseHelper.rollBackUnfinished();
+
   /// Every book row (and with them their sessions, reads, tags and planner
   /// entries), keeping the cover files — for a restore, which has just
   /// unpacked the backup's covers.

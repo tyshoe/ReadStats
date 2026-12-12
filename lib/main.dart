@@ -31,6 +31,9 @@ void main() async {
   LibrarySnapshotService.instance.init();
   await RatingService.instance.registerAppStart();
 
+  // Before the database opens: a restore the app closed during is put back
+  // as it was, rather than left half done.
+  await ImportExportService.recoverInterruptedRestore();
   final dbHelper = DatabaseHelper();
   await dbHelper.database;
 

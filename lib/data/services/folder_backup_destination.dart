@@ -94,7 +94,11 @@ class FolderBackupDestination implements BackupDestination {
       final day = match.group(1)!;
       final manual = match.group(2) != null;
       final modified = f['modified'] as int?;
+      // [books, sessions, covers, tags, goals, last session], as saved;
+      // shorter for backups saved before all of them were kept.
       final known = counts[name] as List?;
+      Object? at(int i) =>
+          known != null && known.length > i ? known[i] : null;
       backups.add(BackupFile(
         id: f['ref']! as String,
         name: name,
@@ -106,8 +110,12 @@ class FolderBackupDestination implements BackupDestination {
                 ? '${day}T${match.group(2)}:${match.group(3)}'
                 : day),
         sizeBytes: f['size'] as int?,
-        books: known?[0] as int?,
-        sessions: known?[1] as int?,
+        books: at(0) as int?,
+        sessions: at(1) as int?,
+        covers: at(2) as int?,
+        tags: at(3) as int?,
+        goals: at(4) as int?,
+        lastSession: DateTime.tryParse('${at(5)}'),
       ));
     }
     backups.sort((a, b) => b.modified.compareTo(a.modified));
@@ -118,14 +126,24 @@ class FolderBackupDestination implements BackupDestination {
   Future<void> save(File zip,
       {required String name,
       required BackupFile? replace,
-      required BackupMeta meta}) async {
+      required BackupMeta meta,
+      // Copied natively in one go, so there is nothing to count.
+      void Function(int done, int total)? progress}) async {
     await _channel.invokeMethod<void>('write', {
       'id': _id,
       'name': name,
       'src': zip.path,
       'mime': 'application/zip',
     });
-    final counts = _counts()..[name] = [meta.books, meta.sessions];
+    final counts = _counts()
+      ..[name] = [
+        meta.books,
+        meta.sessions,
+        meta.covers,
+        meta.tags,
+        meta.goals,
+        meta.lastSession?.toIso8601String(),
+      ];
     await _prefs.setString(_countsKey, jsonEncode(counts));
   }
 

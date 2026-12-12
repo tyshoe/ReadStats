@@ -11,6 +11,7 @@ import 'package:read_stats/data/services/import_export_service.dart';
 import 'package:read_stats/data/services/milestone_service.dart';
 import 'package:read_stats/data/services/notification_service.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/widgets/drive_logo.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -311,13 +312,14 @@ class _ImportContentState extends State<_ImportContent> {
     Widget source(
       BuildContext sheet, {
       required IconData icon,
+      Widget? logo,
       required String title,
       required String hint,
       required Future<ImportExportResult> Function(ImportProgressCallback) run,
     }) =>
         ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-          leading: Icon(icon, color: colors.onSurfaceVariant),
+          leading: logo ?? Icon(icon, color: colors.onSurfaceVariant),
           title: Text(title, style: TextStyle(color: colors.onSurface)),
           subtitle:
               Text(hint, style: TextStyle(color: colors.onSurfaceVariant)),
@@ -371,6 +373,8 @@ class _ImportContentState extends State<_ImportContent> {
             source(
               sheet,
               icon: Icons.add_to_drive,
+              // Icon-sized, level with the folder and file icons below.
+              logo: const DriveLogo(size: 24),
               title: 'Google Drive',
               hint: 'Your automatic backups',
               run: (report) => _restoreFromAutoBackup(
@@ -417,7 +421,8 @@ class _ImportContentState extends State<_ImportContent> {
       if (backups.isEmpty) {
         return const ImportExportResult(
           success: false,
-          message: 'No backups there yet. New ones will be saved there daily.',
+          message: 'No backups there yet. New ones will be saved there '
+              'automatically.',
         );
       }
       // A whole library at once isn't something to celebrate medal by medal.
@@ -696,8 +701,8 @@ class _BackupContentState extends State<_BackupContent> {
 
   static String _doneMessage(BackupDestinationKind kind, String label) =>
       kind == BackupDestinationKind.drive
-          ? 'Backing up daily to $label'
-          : 'Backing up daily to “$label”';
+          ? 'Backing up automatically to $label'
+          : 'Backing up automatically to “$label”';
 
   /// One destination at a time: once one is chosen, or while one is being
   /// chosen, the other is out.
@@ -797,7 +802,8 @@ class _BackupContentState extends State<_BackupContent> {
               ),
               const SizedBox(height: 28),
               _ImportTile(
-                leading: badge(Icons.add_to_drive),
+                // Drive's own icon, as the import tiles show Goodreads'.
+                leading: const DriveLogo(),
                 title: 'Back up to Google Drive',
                 subtitle: 'Safe even if you lose your phone',
                 state: _states[BackupDestinationKind.drive]!,

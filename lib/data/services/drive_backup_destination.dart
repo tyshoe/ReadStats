@@ -112,7 +112,8 @@ class DriveBackupDestination implements BackupDestination {
   Future<void> save(File zip,
       {required String name,
       required BackupFile? replace,
-      required BackupMeta meta}) async {
+      required BackupMeta meta,
+      void Function(int done, int total)? progress}) async {
     final length = await zip.length();
     final id = replace?.id;
     final metadata = <String, Object>{
@@ -120,12 +121,19 @@ class DriveBackupDestination implements BackupDestination {
       'description': '${meta.books} books · ${meta.sessions} sessions · '
           '${meta.covers} covers. Restore it in ReadStats → Settings → '
           'Backup & Restore.',
+      // What it holds, so the backups list can show it without
+      // downloading each one.
       'appProperties': {
         'readstats': 'backup',
         'day': meta.day,
         'kind': meta.manual ? 'manual' : 'daily',
         'books': '${meta.books}',
         'sessions': '${meta.sessions}',
+        'covers': '${meta.covers}',
+        'tags': '${meta.tags}',
+        'goals': '${meta.goals}',
+        if (meta.lastSession != null)
+          'last_session': meta.lastSession!.toIso8601String(),
       },
       if (id == null) ...{
         'parents': [_folderId!],
@@ -133,7 +141,8 @@ class DriveBackupDestination implements BackupDestination {
       },
     };
     // Resumable, so a library's worth of covers goes up as one stream rather
-    // than in memory.
+    // than in memory — and Drive only creates the file, or a new version of
+    // [replace], once every byte has arrived.
     final start = await _send(
       id == null ? 'POST' : 'PATCH',
       Uri.https('www.googleapis.com',
@@ -153,8 +162,14 @@ class DriveBackupDestination implements BackupDestination {
     final put = http.StreamedRequest('PUT', Uri.parse(location))
       ..contentLength = length
       ..headers['Content-Type'] = 'application/zip';
+    var sent = 0;
+    final counted = zip.openRead().map((chunk) {
+      sent += chunk.length;
+      progress?.call(sent, length);
+      return chunk;
+    });
     unawaited(put.sink
-        .addStream(zip.openRead())
+        .addStream(counted)
         .whenComplete(put.sink.close)
         .catchError((_) {}));
     final done = await http.Response.fromStream(await _client.send(put));
@@ -398,6 +413,10 @@ class DriveBackupDestination implements BackupDestination {
       sizeBytes: int.tryParse('${f['size']}'),
       books: int.tryParse('${props['books']}'),
       sessions: int.tryParse('${props['sessions']}'),
+      covers: int.tryParse('${props['covers']}'),
+      tags: int.tryParse('${props['tags']}'),
+      goals: int.tryParse('${props['goals']}'),
+      lastSession: DateTime.tryParse('${props['last_session']}'),
       manual: props['kind'] == 'manual',
     );
   }

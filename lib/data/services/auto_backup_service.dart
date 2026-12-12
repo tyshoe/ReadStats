@@ -45,6 +45,13 @@ class AutoBackupStatus {
   /// A backup is being made right now.
   final bool running;
 
+  /// How far the backup being made has got; null when none is.
+  final BackupProgress? progress;
+
+  /// Whether the backup being made was asked for (Back up now) rather than
+  /// the daily one.
+  final bool manualRun;
+
   const AutoBackupStatus({
     this.kind,
     this.label,
@@ -53,6 +60,8 @@ class AutoBackupStatus {
     this.error,
     this.needsReconnect = false,
     this.running = false,
+    this.progress,
+    this.manualRun = false,
   });
 
   bool get connected => kind != null;
@@ -63,6 +72,8 @@ class AutoBackupStatus {
     bool? auto,
     bool? needsReconnect,
     bool? running,
+    BackupProgress? Function()? progress,
+    bool? manualRun,
   }) =>
       AutoBackupStatus(
         kind: kind,
@@ -72,7 +83,37 @@ class AutoBackupStatus {
         error: error != null ? error() : this.error,
         needsReconnect: needsReconnect ?? this.needsReconnect,
         running: running ?? this.running,
+        progress: progress != null ? progress() : this.progress,
+        manualRun: manualRun ?? this.manualRun,
       );
+}
+
+/// How a backup ended, for the screens that announce it: saved (with what
+/// went in), or why not.
+@immutable
+class BackupOutcome {
+  /// Why it didn't finish, in words for the reader; null when it did.
+  final String? error;
+
+  /// Made with Back up now rather than by the daily backup.
+  final bool manual;
+  final BackupDestinationKind kind;
+  final int? books;
+  final int? sessions;
+  final int? covers;
+  final int? sizeBytes;
+
+  const BackupOutcome({
+    required this.manual,
+    required this.kind,
+    this.error,
+    this.books,
+    this.sessions,
+    this.covers,
+    this.sizeBytes,
+  });
+
+  bool get saved => error == null;
 }
 
 /// One backup at its destination.
@@ -87,8 +128,15 @@ class BackupFile {
   /// replaces.
   final String? day;
   final int? sizeBytes;
+
+  /// What it holds, as recorded when it was saved. Backups from before a
+  /// count was recorded don't know it.
   final int? books;
   final int? sessions;
+  final int? covers;
+  final int? tags;
+  final int? goals;
+  final DateTime? lastSession;
 
   /// Made with Back up now rather than by the daily backup.
   final bool manual;
@@ -101,6 +149,10 @@ class BackupFile {
     this.sizeBytes,
     this.books,
     this.sessions,
+    this.covers,
+    this.tags,
+    this.goals,
+    this.lastSession,
     this.manual = false,
   });
 }
@@ -113,6 +165,9 @@ class BackupMeta {
   final int books;
   final int sessions;
   final int covers;
+  final int tags;
+  final int goals;
+  final DateTime? lastSession;
 
   const BackupMeta({
     required this.day,
@@ -120,6 +175,9 @@ class BackupMeta {
     required this.books,
     required this.sessions,
     required this.covers,
+    required this.tags,
+    required this.goals,
+    required this.lastSession,
   });
 }
 
@@ -151,11 +209,14 @@ abstract class BackupDestination {
   /// Every backup there, newest first.
   Future<List<BackupFile>> list();
 
-  /// Saves [zip] as [name], over [replace] if given.
+  /// Saves [zip] as [name], over [replace] if given — only once all of it
+  /// has arrived, so one cut short never takes an older backup's place.
+  /// Reports bytes sent to [progress] where it can count them.
   Future<void> save(File zip,
       {required String name,
       required BackupFile? replace,
-      required BackupMeta meta});
+      required BackupMeta meta,
+      void Function(int done, int total)? progress});
 
   /// Removes an old backup (to Drive's trash, for Drive).
   Future<void> remove(BackupFile file);
@@ -211,6 +272,11 @@ class AutoBackupService {
   static const _fingerprintKey = 'auto_backup_fingerprint';
 
   final status = ValueNotifier<AutoBackupStatus>(const AutoBackupStatus());
+
+  /// How the latest backup ended — set as each one saved or failed, not
+  /// when one was skipped for having nothing new, nor for a daily one that
+  /// was only offline (it tries again).
+  final outcome = ValueNotifier<BackupOutcome?>(null);
 
   BackupDestination? _destination;
   ImportExportService? _io;
@@ -390,12 +456,24 @@ class AutoBackupService {
   /// A [manual] backup (Back up now) is always made, as its own file. Any
   /// other is today's one-per-day file, skipped when the library is empty,
   /// the demo one, or unchanged, and quiet when offline.
+  ///
+  /// All or nothing: the library is read at one moment, the packed file
+  /// checked before it goes anywhere, and saved so that one cut short never
+  /// replaces a backup already there. Old backups are only cleared out, and
+  /// the backup only counted as made, once it has landed — so one that fails
+  /// or is cut off (the app closed) is simply tried again.
   Future<bool> _backUp({required bool manual}) async {
     final automatic = !manual;
     final io = _io!;
     final destination = _destination!;
     final prefs = await SharedPreferences.getInstance();
-    status.value = status.value.copyWith(running: true);
+    void report(BackupProgress progress) =>
+        status.value = status.value.copyWith(progress: () => progress);
+    status.value = status.value.copyWith(
+      running: true,
+      manualRun: manual,
+      progress: () => const BackupProgress(BackupStep.read),
+    );
     try {
       final contents = await io.backupCsvs();
       if (automatic &&
@@ -410,10 +488,25 @@ class AutoBackupService {
       }
 
       await destination.prepare(interactive: !automatic);
-      final packed = await io.packBackupZip(contents.csvs,
-          fileName: 'readstats_auto_backup.zip');
+      final packed = await io.packBackupZip(
+        contents.csvs,
+        fileName: 'readstats_auto_backup.zip',
+        books: contents.books,
+        sessions: contents.sessions,
+        onProgress: report,
+      );
       final file = File(packed.path);
+      final size = await file.length();
+      // Books' covers, without the originals packed beside some.
+      var covers = packed.covers;
       try {
+        report(const BackupProgress(BackupStep.check));
+        covers = await io.checkBackupZip(file.path,
+            books: contents.books,
+            sessions: contents.sessions,
+            covers: packed.covers);
+
+        report(const BackupProgress(BackupStep.save));
         final now = DateTime.now();
         final day = _today();
         final existing = !manual
@@ -432,13 +525,27 @@ class AutoBackupService {
             manual: manual,
             books: contents.books,
             sessions: contents.sessions,
-            covers: packed.covers,
+            covers: covers,
+            tags: contents.tags,
+            goals: contents.goals,
+            lastSession: contents.lastSession,
           ),
+          progress: (done, total) => report(BackupProgress(
+            BackupStep.save,
+            fraction: done / total,
+            detail: '${_megabytes(done)} of ${_megabytes(total)}',
+          )),
         );
       } finally {
         if (await file.exists()) await file.delete();
       }
-      await _prune(destination);
+      report(const BackupProgress(BackupStep.tidy));
+      // Saved already: old ones left over are cleared out next time.
+      try {
+        await _prune(destination);
+      } catch (e) {
+        if (kDebugMode) debugPrint('Clearing out old backups failed: $e');
+      }
 
       final now = DateTime.now();
       await prefs.setString(_lastBackupKey, now.toIso8601String());
@@ -453,10 +560,20 @@ class AutoBackupService {
       );
       AnalyticsService.instance
           .autoBackupSaved(destination.kind.name, automatic: automatic);
+      outcome.value = BackupOutcome(
+        manual: manual,
+        kind: destination.kind,
+        books: contents.books,
+        sessions: contents.sessions,
+        covers: covers,
+        sizeBytes: size,
+      );
       return true;
     } catch (e) {
       if (kDebugMode) debugPrint('Backup failed: $e');
-      final failure = destination.describe(e);
+      final failure = e is BackupFormatException
+          ? BackupException(e.message)
+          : destination.describe(e);
       // An automatic backup that couldn't get online just waits for the next
       // try; anything else is worth showing on the backup page.
       if (!automatic || e is! SocketException) {
@@ -464,10 +581,15 @@ class AutoBackupService {
           error: () => failure.message,
           needsReconnect: failure.needsReconnect,
         );
+        outcome.value = BackupOutcome(
+          manual: manual,
+          kind: destination.kind,
+          error: failure.message,
+        );
       }
       throw failure;
     } finally {
-      status.value = status.value.copyWith(running: false);
+      status.value = status.value.copyWith(running: false, progress: () => null);
     }
   }
 
@@ -525,29 +647,51 @@ class AutoBackupService {
     }
   }
 
-  /// Fetches [backup] and restores it like "Restore from a file" does.
+  /// Downloads [backup] to a temporary file of its own and returns it, to be
+  /// read and restored, then deleted. Throws [BackupException] with a
+  /// message to show if it can't.
+  Future<File> fetchBackup(BackupFile backup,
+      {ImportProgressCallback? onProgress}) async {
+    final destination = _destination!;
+    // Its own name, so a sheet closed mid-download and another opened can't
+    // share — or delete — each other's file.
+    final file = File(p.join((await getTemporaryDirectory()).path,
+        'readstats_restore_${DateTime.now().microsecondsSinceEpoch}.zip'));
+    try {
+      await destination.prepare(interactive: true);
+      onProgress?.call(const ImportProgress.step('Fetching backup…',
+          step: RestoreStep.download));
+      await destination.fetch(backup, file, progress: (done, total) {
+        if (total == null || total <= 0) return;
+        final detail = '${_megabytes(done)} of ${_megabytes(total)}';
+        onProgress?.call(ImportProgress.step(
+          'Fetching backup · $detail',
+          step: RestoreStep.download,
+          fraction: done / total,
+          stepFraction: done / total,
+          detail: detail,
+        ));
+      });
+      return file;
+    } catch (e) {
+      if (kDebugMode) debugPrint('Backup fetch failed: $e');
+      if (await file.exists()) await file.delete();
+      throw destination.describe(e);
+    }
+  }
+
+  /// Fetches [backup] and restores it straight away, for onboarding, where
+  /// there is no library yet to compare it with.
   Future<ImportExportResult> restore(BackupFile backup,
       {ImportProgressCallback? onProgress}) async {
     final io = _io!;
     final destination = _destination!;
-    final file = File(p.join(
-        (await getTemporaryDirectory()).path, 'readstats_auto_restore.zip'));
+    final File file;
     try {
-      await destination.prepare(interactive: true);
-      onProgress?.call(const ImportProgress('Fetching backup…'));
-      await destination.fetch(backup, file, progress: (done, total) {
-        if (total == null || total <= 0) return;
-        onProgress?.call(ImportProgress(
-          'Fetching backup · ${_megabytes(done)} of ${_megabytes(total)}',
-          done / total,
-        ));
-      });
-    } catch (e) {
-      if (kDebugMode) debugPrint('Backup fetch failed: $e');
-      if (await file.exists()) await file.delete();
+      file = await fetchBackup(backup, onProgress: onProgress);
+    } on BackupException catch (e) {
       return ImportExportResult(
-          success: false,
-          message: 'Restore failed: ${destination.describe(e).message}');
+          success: false, message: '${e.message} Your library wasn’t changed.');
     }
     try {
       return await io.restoreBackupFile(file.path,

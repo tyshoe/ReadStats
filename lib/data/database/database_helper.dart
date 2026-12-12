@@ -74,11 +74,46 @@ class DatabaseHelper {
   /// A copy of the database file as it stands, for [rollBack] to put back
   /// if a change that replaces the library fails halfway. Taken inside a
   /// transaction, so no write is half done in the file being copied.
+  ///
+  /// The replacement is done once the copy is deleted. Until then it is
+  /// unfinished, and a launch that finds the copy — the app closed partway
+  /// — puts it back with [rollBackUnfinished].
   Future<File> snapshot() async {
     final db = await database;
-    final copy = File('${db.path}.snapshot');
+    final copy = File(_snapshotPath(db.path));
     await db.transaction((_) => File(db.path).copy(copy.path));
     return copy;
+  }
+
+  static String _snapshotPath(String dbPath) => '$dbPath.before_restore';
+
+  /// How many rows every write since the database opened has changed. Equal
+  /// before and after a series of reads, nothing was written in between.
+  Future<int> totalChanges() async {
+    final db = await database;
+    return Sqflite.firstIntValue(
+            await db.rawQuery('SELECT total_changes()')) ??
+        0;
+  }
+
+  /// Puts back the copy [snapshot] took for a replacement the app closed
+  /// during, so the library is as it was rather than half replaced. Call
+  /// before the database is first opened. Returns whether there was one.
+  static Future<bool> rollBackUnfinished() async {
+    final path = join(await getDatabasesPath(), 'books.db');
+    // Named `.snapshot` by earlier versions, which never looked for it at
+    // launch: one found now could be from any time, so it isn't trusted.
+    final legacy = File('$path.snapshot');
+    if (await legacy.exists()) await legacy.delete();
+
+    final snapshot = File(_snapshotPath(path));
+    if (!await snapshot.exists()) return false;
+    await snapshot.copy(path);
+    final journal = File('$path-journal');
+    if (await journal.exists()) await journal.delete();
+    await snapshot.delete();
+    if (kDebugMode) print('Database: put back an unfinished restore');
+    return true;
   }
 
   /// Puts back the database [snapshot] took, and has every screen reload.

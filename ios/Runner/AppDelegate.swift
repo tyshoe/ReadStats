@@ -233,12 +233,23 @@ class BackupFolderChannel: NSObject, UIDocumentPickerDelegate {
     return files
   }
 
+  /// Copied beside the target under a temporary name, then swapped in: a
+  /// copy cut short never takes the place of a whole backup, and the one it
+  /// replaces is kept until then.
   private func write(_ src: URL, to dest: URL) throws {
     try coordinate(writing: dest, options: .forReplacing) { target in
-      if FileManager.default.fileExists(atPath: target.path) {
-        try FileManager.default.removeItem(at: target)
+      let files = FileManager.default
+      let partial = target.deletingLastPathComponent()
+        .appendingPathComponent(target.lastPathComponent + ".partial")
+      if files.fileExists(atPath: partial.path) {
+        try files.removeItem(at: partial)
       }
-      try FileManager.default.copyItem(at: src, to: target)
+      try files.copyItem(at: src, to: partial)
+      if files.fileExists(atPath: target.path) {
+        _ = try files.replaceItemAt(target, withItemAt: partial)
+      } else {
+        try files.moveItem(at: partial, to: target)
+      }
     }
   }
 

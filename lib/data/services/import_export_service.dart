@@ -38,13 +38,26 @@ import 'package:read_stats/data/utils/series_title.dart';
 import 'package:read_stats/domain/imported_reads.dart';
 import 'package:share_plus/share_plus.dart';
 
+part 'import_export_archive.dart';
 part 'import_export_bookmory.dart';
 part 'import_export_goodreads.dart';
 
 class ImportExportResult {
   final bool success;
   final String message;
-  const ImportExportResult({required this.success, required this.message});
+
+  /// For a restore that landed: what it brought back.
+  final RestoreSummary? summary;
+
+  /// Not a failure: the reader backed out (closed the share sheet).
+  final bool cancelled;
+
+  const ImportExportResult({
+    required this.success,
+    required this.message,
+    this.summary,
+    this.cancelled = false,
+  });
 }
 
 /// How far along an import is, for the screen that started it.
@@ -56,90 +69,30 @@ class ImportProgress {
   /// nothing to count yet.
   final double? fraction;
 
-  const ImportProgress(this.label, [this.fraction]);
+  /// For a restore: which step it is on, how far along that step is (0 to
+  /// 1, or null when it can't be counted), and its count in words ("12 of
+  /// 69", "3.1 of 8.6 MB").
+  final RestoreStep? step;
+  final double? stepFraction;
+  final String? detail;
+
+  const ImportProgress(
+    this.label, [
+    this.fraction,
+  ])  : step = null,
+        stepFraction = null,
+        detail = null;
+
+  const ImportProgress.step(
+    this.label, {
+    required RestoreStep this.step,
+    this.fraction,
+    this.stepFraction,
+    this.detail,
+  });
 }
 
 typedef ImportProgressCallback = void Function(ImportProgress progress);
-
-/// Unpacks a backup zip off the UI thread: writes every cover into
-/// [coversPath] and hands back the text of each CSV by filename.
-///
-/// The covers are most of a backup — tens of megabytes — and inflating them
-/// where the app draws froze it for the length of the restore. [progress]
-/// is sent `[done, total]` as each cover lands.
-///
-/// Top-level so the isolate's closure can only capture what is passed in.
-Future<({Map<String, String> csvs, int covers})> _unpackBackup(
-    String zipPath, String coversPath, SendPort progress) {
-  return Isolate.run(() {
-    final archive = ZipDecoder().decodeBytes(File(zipPath).readAsBytesSync());
-    final csvs = <String, String>{};
-    final covers = <(String, ArchiveFile)>[];
-    for (final file in archive.files) {
-      if (!file.isFile) continue;
-      final name = file.name.replaceAll('\\', '/');
-      final base = p.basename(name);
-      if (base.isEmpty) continue;
-      if (name.startsWith('covers/')) {
-        covers.add((base, file));
-      } else if (base.endsWith('.csv')) {
-        csvs[base] = utf8.decode(file.content as List<int>);
-        file.clear();
-      }
-    }
-
-    Directory(coversPath).createSync(recursive: true);
-    progress.send([0, covers.length]);
-    for (var i = 0; i < covers.length; i++) {
-      final (base, file) = covers[i];
-      File(p.join(coversPath, base))
-          .writeAsBytesSync(file.content as List<int>);
-      file.clear();
-      progress.send([i + 1, covers.length]);
-    }
-    return (csvs: csvs, covers: covers.length);
-  });
-}
-
-/// Packs a backup zip off the UI thread: [csvs] by filename, then every file
-/// in [coversPath], written straight to [zipPath]. Returns how many covers
-/// went in.
-///
-/// The covers are read and written one at a time, so the backup is never
-/// held whole in memory, and stored rather than deflated — a cover is
-/// already compressed, and squeezing it again only cost time. [progress] is
-/// sent `[done, total]` as each one is packed.
-///
-/// Top-level so the isolate's closure can only capture what is passed in.
-Future<int> _packBackup(String zipPath, Map<String, String> csvs,
-    String coversPath, SendPort progress) {
-  return Isolate.run(() {
-    final output = OutputFileStream(zipPath);
-    try {
-      final encoder = ZipEncoder()..startEncode(output);
-      csvs.forEach((name, text) {
-        final bytes = utf8.encode(text);
-        encoder.addFile(ArchiveFile(name, bytes.length, bytes));
-      });
-
-      final dir = Directory(coversPath);
-      final covers = dir.existsSync()
-          ? dir.listSync().whereType<File>().toList()
-          : const <File>[];
-      progress.send([0, covers.length]);
-      for (var i = 0; i < covers.length; i++) {
-        final bytes = covers[i].readAsBytesSync();
-        encoder.addFile(ArchiveFile.noCompress(
-            'covers/${p.basename(covers[i].path)}', bytes.length, bytes));
-        progress.send([i + 1, covers.length]);
-      }
-      encoder.endEncode();
-      return covers.length;
-    } finally {
-      output.closeSync();
-    }
-  });
-}
 
 class ImportExportService {
   final BookRepository bookRepository;
@@ -260,13 +213,13 @@ class ImportExportService {
   /// single zip. Bundling the images is what lets covers survive an uninstall:
   /// the CSVs only reference cover filenames, they don't contain the pixels.
   ///
-  /// [onProgress] follows the packing; it goes quiet once the share sheet is
-  /// up, since what happens to the file from there — an upload to a cloud
-  /// folder, say — is the receiving app's and can't be seen from here.
+  /// [onProgress] follows each step up to the share sheet; what happens to
+  /// the file from there — an upload to a cloud folder, say — is the
+  /// receiving app's and can't be seen from here.
   Future<ImportExportResult> exportBackup(
-      {ImportProgressCallback? onProgress}) async {
+      {BackupProgressCallback? onProgress}) async {
     try {
-      onProgress?.call(const ImportProgress('Preparing backup…'));
+      onProgress?.call(const BackupProgress(BackupStep.read));
       final clock = Stopwatch()..start();
       final contents = await backupCsvs();
 
@@ -286,6 +239,8 @@ class ImportExportService {
       final (:path, :covers) = await packBackupZip(
         contents.csvs,
         fileName: 'readstats_backup_$stamp.zip',
+        books: contents.books,
+        sessions: contents.sessions,
         onProgress: onProgress,
       );
       if (kDebugMode) {
@@ -293,16 +248,32 @@ class ImportExportService {
             '${File(path).lengthSync() ~/ 1024} KB, in '
             '${clock.elapsedMilliseconds} ms');
       }
+      onProgress?.call(const BackupProgress(BackupStep.check));
+      await checkBackupZip(path,
+          books: contents.books, sessions: contents.sessions, covers: covers);
 
       // Over to the share sheet: nothing more to show from here.
-      onProgress?.call(const ImportProgress('Backup ready', 1));
-      await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
+      onProgress?.call(const BackupProgress(BackupStep.save));
+      final shared =
+          await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
+      // Backed out of the share sheet: the file went nowhere. ("Unavailable"
+      // is a platform that can't tell, so it counts as sent.)
+      if (shared.status == ShareResultStatus.dismissed) {
+        return const ImportExportResult(
+          success: false,
+          cancelled: true,
+          message: 'Export cancelled. Nothing was saved or sent.',
+        );
+      }
 
       AnalyticsService.instance.backupExported();
       return ImportExportResult(
         success: true,
-        message: 'Backup exported: ${contents.books} books, $covers covers.',
+        message: 'Exported ${contents.books} books and $covers covers '
+            '(${(File(path).lengthSync() / (1024 * 1024)).toStringAsFixed(1)} MB).',
       );
+    } on BackupFormatException catch (e) {
+      return ImportExportResult(success: false, message: e.message);
     } catch (e) {
       if (kDebugMode) print('Export error: $e');
       return ImportExportResult(success: false, message: 'Export failed: $e');
@@ -346,8 +317,23 @@ class ImportExportService {
   /// books and sessions went in — the part of a backup that is cheap to
   /// build, so the Drive backup can tell from it whether anything changed
   /// before packing the covers.
-  Future<({Map<String, String> csvs, int books, int sessions})>
-      backupCsvs() async {
+  ///
+  /// The tables are read one by one while the app stays usable, so a save
+  /// landing between two reads would give a backup of a library that never
+  /// existed — a session without its book. Read again until nothing was
+  /// written during the reading.
+  Future<BackupContents> backupCsvs() async {
+    for (var attempt = 1;; attempt++) {
+      final before = await bookRepository.changeCount();
+      final contents = await _readBackupCsvs();
+      if (await bookRepository.changeCount() == before || attempt == 5) {
+        return contents;
+      }
+      if (kDebugMode) print('Backup: library changed while read, reading again');
+    }
+  }
+
+  Future<BackupContents> _readBackupCsvs() async {
     final books = await bookRepository.getBooks();
     final sessions = await sessionRepository.getSessions();
     final tags = await tagRepository.getAllTags();
@@ -391,34 +377,78 @@ class ImportExportService {
         for (final (i, id) in e.value.indexed)
           [e.key, (i + 1).toString(), id.toString()],
     ]);
-    return (csvs: csvs, books: books.length, sessions: sessions.length);
+    DateTime? lastSession;
+    for (final session in sessions) {
+      final date = DateTime.tryParse(session.date);
+      if (date != null && (lastSession == null || date.isAfter(lastSession))) {
+        lastSession = date;
+      }
+    }
+    return (
+      csvs: csvs,
+      books: books.length,
+      sessions: sessions.length,
+      tags: tags.length,
+      goals: goals.length,
+      lastSession: lastSession,
+    );
   }
 
   /// Packs [csvs] and every cover into [fileName] in the temp folder, with
-  /// the packing reported to [onProgress]. Returns the zip's path and how
-  /// many covers went in.
+  /// the packing reported to [onProgress]. [books] and [sessions] are how
+  /// many the CSVs hold, written in for a restore to show before it starts.
+  /// Returns the zip's path and how many covers went in.
   Future<({String path, int covers})> packBackupZip(
     Map<String, String> csvs, {
     required String fileName,
-    ImportProgressCallback? onProgress,
+    required int books,
+    required int sessions,
+    BackupProgressCallback? onProgress,
   }) async {
     final tempDir = await getTemporaryDirectory();
     final zipPath = p.join(tempDir.path, fileName);
     final coversDir = await CoverService.coversDirectory();
+    onProgress?.call(const BackupProgress(BackupStep.pack));
     final port = ReceivePort();
     port.listen((message) {
       final [done as int, total as int] = message as List;
       if (total == 0) return;
-      onProgress?.call(
-          ImportProgress('Packing covers · $done of $total', done / total));
+      onProgress?.call(BackupProgress(BackupStep.pack,
+          fraction: done / total, detail: '$done of $total'));
     });
     try {
-      final covers =
-          await _packBackup(zipPath, csvs, coversDir.path, port.sendPort);
+      final covers = await _packBackup(zipPath, csvs, coversDir.path,
+          (books: books, sessions: sessions), port.sendPort);
       return (path: zipPath, covers: covers);
     } finally {
       port.close();
     }
+  }
+
+  /// Opens the packed backup at [path] again and makes sure it holds what
+  /// went in, before it goes anywhere — above all before it replaces an
+  /// older backup. Throws [BackupFormatException] if not. Returns how many
+  /// books' covers it holds, leaving out the uncropped originals.
+  Future<int> checkBackupZip(
+    String path, {
+    required int books,
+    required int sessions,
+    required int covers,
+  }) async {
+    final summary = await _readBackupSummary(path);
+    if (summary == null ||
+        summary.books != books ||
+        summary.sessions != sessions ||
+        summary.files != covers) {
+      if (kDebugMode) {
+        print('Backup check failed: expected $books/$sessions/$covers, '
+            'read ${summary?.books}/${summary?.sessions}/${summary?.files}');
+      }
+      throw const BackupFormatException(
+          'The backup came out incomplete, so it wasn’t saved. '
+          'Try again, and if it keeps happening, check your free space.');
+    }
+    return summary.covers;
   }
 
   List<List<String>> _booksCsvRows(List<Book> books) {
@@ -625,7 +655,7 @@ class ImportExportService {
   // ─── IMPORT ───────────────────────────────────────────────────────────────
   /// Deletes the copies the picker made of the files it handed over. It
   /// keeps every one, and a backup is tens of megabytes each time.
-  void _clearPickedFiles() {
+  void clearPickedFiles() {
     FilePicker.platform.clearTemporaryFiles().catchError((_) => false);
   }
 
@@ -645,76 +675,178 @@ class ImportExportService {
     );
   }
 
-  /// Restore a backup zip produced by [exportBackup]: cover images are copied
-  /// back into the covers directory and every CSV is imported. Also
-  /// accepts a legacy books CSV from the old CSV-only export.
+  /// Asks for a backup file and returns its path, or null if none was
+  /// chosen. Restoring it is up to the caller, after showing what is in it;
+  /// [clearPickedFiles] once done with it.
+  Future<String?> pickBackupFile({ImportProgressCallback? onProgress}) async {
+    final result = await _pickFile(onProgress);
+    return result?.files.single.path;
+  }
+
+  /// Restore a backup zip produced by [exportBackup] straight away: cover
+  /// images are copied back into the covers directory and every CSV is
+  /// imported. Also accepts a legacy books CSV from the old CSV-only export.
+  /// For onboarding, where there is no library yet to compare it with.
   ///
   /// [onProgress] hears nothing until a file is chosen, so a screen can wait
   /// for the first report before showing anything.
   Future<ImportExportResult> importBackup(
       {ImportProgressCallback? onProgress}) async {
     try {
-      final result = await _pickFile(onProgress);
-      if (result == null) {
+      final path = await pickBackupFile(onProgress: onProgress);
+      if (path == null) {
         return const ImportExportResult(success: false, message: 'Cancelled.');
       }
-
-      final path = result.files.single.path!;
-      if (p.extension(path).toLowerCase() != '.zip') {
-        // Legacy export: a lone CSV from the old per-type export. Detect
-        // which table it holds from the header row (no images back then).
+      if (isLegacyCsv(path)) {
         onProgress?.call(const ImportProgress('Importing…'));
-        return await _importLegacyCsv(await File(path).readAsString());
+        return await importLegacyCsvFile(path);
       }
       return await restoreBackupFile(path, onProgress: onProgress);
     } catch (e) {
       if (kDebugMode) print('Import error (backup): $e');
-      return ImportExportResult(success: false, message: 'Restore failed: $e');
+      return ImportExportResult(
+          success: false, message: restoreErrorMessage(e));
     } finally {
-      _clearPickedFiles();
+      clearPickedFiles();
+    }
+  }
+
+  /// A lone CSV from the old per-type export rather than a backup zip.
+  static bool isLegacyCsv(String path) =>
+      p.extension(path).toLowerCase() == '.csv';
+
+  /// Imports a legacy CSV, identifying which table it holds from its header
+  /// row (there were no images back then).
+  Future<ImportExportResult> importLegacyCsvFile(String path) async {
+    try {
+      return await _importLegacyCsv(await File(path).readAsString());
+    } catch (e) {
+      if (kDebugMode) print('Import error (legacy CSV): $e');
+      return ImportExportResult(success: false, message: 'Import failed: $e');
+    }
+  }
+
+  /// What the backup at [path] holds, without restoring it: when it was
+  /// made, and its books, sessions and covers. Throws
+  /// [BackupFormatException] when it isn't a ReadStats backup.
+  Future<BackupInfo> inspectBackup(String path) async {
+    final summary = await _readBackupSummary(path);
+    if (summary == null) throw const BackupFormatException();
+    final named = summary.created == null ? _dateFromBackupName(path) : null;
+    return BackupInfo(
+      created: summary.created ?? named?.when,
+      dayOnly: named?.dayOnly ?? false,
+      books: summary.books,
+      sessions: summary.sessions,
+      covers: summary.covers,
+      tags: summary.tags,
+      goals: summary.goals,
+      lastSession: summary.lastSession,
+      sizeBytes: await File(path).length(),
+    );
+  }
+
+  /// Why a restore failed, in words for the reader. Every failure leaves
+  /// the library as it was, so each says so.
+  static String restoreErrorMessage(Object error) {
+    const unchanged = 'Your library wasn’t changed.';
+    final reason = switch (error) {
+      BackupFormatException(:final message) => message,
+      FileSystemException(osError: OSError(errorCode: 28)) =>
+        'There isn’t enough free space on this phone.',
+      FileSystemException() => 'The backup file couldn’t be read.',
+      ArchiveException() || FormatException() || RangeError() =>
+        'This backup is damaged and can’t be restored.',
+      _ => 'Something went wrong while restoring.',
+    };
+    return '$reason $unchanged';
+  }
+
+  // ─── RESTORE ──────────────────────────────────────────────────────────────
+
+  /// Finishes off a restore the app closed during, at launch, before the
+  /// database is opened. One that hadn't committed is undone — the library
+  /// and its covers put back as they were; one that had only has its
+  /// leftovers cleared.
+  static Future<void> recoverInterruptedRestore() async {
+    try {
+      final undone = await BookRepository.rollBackUnfinishedReplace();
+      final covers = await CoverService.coversDirectory();
+      final (:staging, :previous) = _coverFolders(covers);
+      if (await staging.exists()) await staging.delete(recursive: true);
+      if (undone) {
+        await _putBackCovers(previous, covers);
+      } else if (await previous.exists()) {
+        await previous.delete(recursive: true);
+      }
+    } catch (e) {
+      if (kDebugMode) print('Restore recovery failed: $e');
     }
   }
 
   /// Restore the backup zip at [path] — one [exportBackup] made, or one
   /// downloaded from Google Drive. [source] is what analytics hears it came
   /// from.
+  ///
+  /// Checked first, then the covers unpacked beside the current ones, then
+  /// the rows replaced. All or nothing: anything that fails leaves the
+  /// library, covers included, as it was.
   Future<ImportExportResult> restoreBackupFile(
     String path, {
     ImportProgressCallback? onProgress,
     String source = 'backup',
   }) async {
+    final coversDir = await CoverService.coversDirectory();
+    final staging = _coverFolders(coversDir).staging;
     try {
-      onProgress?.call(const ImportProgress('Reading backup…'));
       final clock = Stopwatch()..start();
 
-      // Restore cover images first so books display them as soon as the rows
-      // land. They are nearly all of a restore's work, so they get most of
-      // the bar; the rows go in as a handful of batches after.
-      const coverShare = 0.85;
-      final coversDir = await CoverService.coversDirectory();
+      // Where each step sits in the whole, for the one bar the pill shows.
+      // The covers are nearly all of the work.
+      const spans = <RestoreStep, (double, double)>{
+        RestoreStep.check: (0, 0.05),
+        RestoreStep.covers: (0.05, 0.9),
+        RestoreStep.library: (0.9, 1),
+      };
+      void report(RestoreStep step, String label,
+          {double? done, String? detail}) {
+        final (from, to) = spans[step]!;
+        onProgress?.call(ImportProgress.step(
+          label,
+          step: step,
+          fraction: from + (to - from) * (done ?? 0),
+          stepFraction: done,
+          detail: detail,
+        ));
+      }
+
+      report(RestoreStep.check, 'Checking backup…');
+      final info = await inspectBackup(path);
+
+      // Unpacked beside the library's covers, not over them: they only
+      // replace them once the rows are in.
+      report(RestoreStep.covers, 'Restoring covers…');
+      if (await staging.exists()) await staging.delete(recursive: true);
       final port = ReceivePort();
       port.listen((message) {
         final [done as int, total as int] = message as List;
         if (total == 0) return;
-        onProgress?.call(ImportProgress(
-          'Restoring covers · $done of $total',
-          coverShare * done / total,
-        ));
+        report(RestoreStep.covers, 'Restoring covers · $done of $total',
+            done: done / total, detail: '$done of $total');
       });
       final ({Map<String, String> csvs, int covers}) unpacked;
       try {
-        unpacked = await _unpackBackup(path, coversDir.path, port.sendPort);
+        unpacked = await _unpackBackup(path, staging.path, port.sendPort);
       } finally {
         port.close();
       }
-      final coverCount = unpacked.covers;
-      if (kDebugMode) {
-        print('Restore: unpacked $coverCount covers in '
-            '${clock.elapsedMilliseconds} ms');
+      if (!unpacked.csvs.keys.any((k) => k.startsWith('books_data'))) {
+        throw const BackupFormatException();
       }
-
-      // Covers written over ones already on screen have to be read again.
-      PaintingBinding.instance.imageCache.clear();
+      if (kDebugMode) {
+        print('Restore: unpacked ${unpacked.covers} covers '
+            '(${info.covers} listed) in ${clock.elapsedMilliseconds} ms');
+      }
 
       List<List<dynamic>> csvRows(String prefix) {
         for (final entry in unpacked.csvs.entries) {
@@ -726,38 +858,72 @@ class ImportExportService {
         return const [];
       }
 
-      void step(String label, double done) => onProgress
-          ?.call(ImportProgress(label, coverShare + (1 - coverShare) * done));
-
-      // A restore replaces the library — only once the backup has proved to
-      // hold one, and only the rows: the covers just unpacked stay. All or
-      // nothing: if any of it fails, the library goes back to how it was.
+      // The rows, then the covers swapped in last of all. Until the
+      // snapshot is deleted the restore can still be undone — by the catch
+      // below, or at the next launch if the app closes partway.
       final snapshot = await bookRepository.snapshotLibrary();
+      final ImportExportResult result;
+      final Future<void> Function() finish;
+      final Directory? previousCovers;
       try {
-        if (unpacked.csvs.keys.any((k) => k.startsWith('books_data'))) {
-          await bookRepository.deleteAllBookRows();
-          await tagRepository.deleteAllTags();
-          await goalRepository.deleteAllGoals();
-        }
-        final result =
-            await _restoreRows(csvRows, step, coverCount, clock, source);
-        // A backup from before covers were JPEGs brings their PNGs back.
-        unawaited(CoverService.compactStored());
-        return result;
+        await bookRepository.deleteAllBookRows();
+        await tagRepository.deleteAllTags();
+        await goalRepository.deleteAllGoals();
+        (result, finish) = await _restoreRows(
+          csvRows,
+          (label, done) => report(RestoreStep.library, label, done: done),
+          info.covers ?? unpacked.covers,
+          clock,
+          source,
+        );
+        final keep = <String>{
+          for (final book in await bookRepository.getBooks())
+            if (book.coverPath != null) p.basename(book.coverPath!),
+        };
+        previousCovers = await _swapInCovers(staging, coversDir, keep);
       } catch (e) {
         await bookRepository.rollBackLibrary(snapshot);
-        rethrow;
-      } finally {
+        // Whatever of the library's covers was set aside — the swap may
+        // have stopped partway.
+        await _putBackCovers(_coverFolders(coversDir).previous, coversDir);
         await snapshot.delete().catchError((_) => snapshot);
+        rethrow;
       }
+
+      // Done: from here a restart keeps the restored library, so nothing
+      // after this can call the restore a failure.
+      await snapshot.delete();
+      try {
+        await finish();
+      } catch (e) {
+        if (kDebugMode) print('Restore: finishing touches failed: $e');
+      }
+      final previous = previousCovers;
+      if (previous != null) {
+        await previous.delete(recursive: true).catchError((_) => previous);
+      }
+
+      // Covers written over ones already on screen have to be read again.
+      PaintingBinding.instance.imageCache.clear();
+      // A backup from before covers were JPEGs brings their PNGs back.
+      unawaited(CoverService.compactStored());
+      return result;
     } catch (e) {
       if (kDebugMode) print('Import error (backup): $e');
-      return ImportExportResult(success: false, message: 'Restore failed: $e');
+      return ImportExportResult(
+          success: false, message: restoreErrorMessage(e));
+    } finally {
+      if (await staging.exists()) {
+        await staging.delete(recursive: true).catchError((_) => staging);
+      }
     }
   }
 
-  /// Every table of a backup, into a library just emptied.
-  Future<ImportExportResult> _restoreRows(
+  /// Every table of a backup, into a library just emptied. Returns how it
+  /// went, and what to do once the restore is done: the Recap picks and
+  /// top books, kept outside the database, are only replaced then, so an
+  /// undone restore leaves them as they were.
+  Future<(ImportExportResult, Future<void> Function())> _restoreRows(
     List<List<dynamic>> Function(String prefix) csvRows,
     void Function(String label, double done) step,
     int coverCount,
@@ -819,13 +985,13 @@ class ImportExportService {
     // Book ids survive a restore, so the picks point at the same books.
     // Replaced even when the backup has none: whatever was chosen before
     // pointed at the books just replaced.
-    await RecapStore.instance.replaceBookOfYearPicks({
+    final picks = <int, int>{
       for (final row in csvRows('wrapped_picks_data'))
         if (row.length >= 2)
           if ((int.tryParse(row[0].toString()), int.tryParse(row[1].toString()))
               case (final int year, final int id))
             year: id,
-    });
+    };
     // The same, for the ranked lists: by book id, replaced even when the
     // backup has none. Rows come out in rank order.
     final topBooks = <String, List<int>>{};
@@ -834,17 +1000,34 @@ class ImportExportService {
       final id = int.tryParse(row[2].toString());
       if (id != null) topBooks.putIfAbsent(row[0].toString(), () => []).add(id);
     }
-    await TopBooksStore.instance.replaceAll(topBooks);
+    Future<void> finish() async {
+      await RecapStore.instance.replaceBookOfYearPicks(picks);
+      await TopBooksStore.instance.replaceAll(topBooks);
+    }
 
     if (kDebugMode) {
       print('Restore: done in ${clock.elapsedMilliseconds} ms');
     }
     AnalyticsService.instance.dataImported(source);
-    return ImportExportResult(
+    // Rows a newer or damaged backup had that couldn't be read.
+    final skipped = csvRows('books_data').length -
+        booksCount +
+        csvRows('sessions_data').length -
+        sessionsCount;
+    final result = ImportExportResult(
       success: true,
       message: 'Restored $booksCount books, $sessionsCount sessions, '
           '$tagsCount tags, $goalsCount goals, $coverCount covers.',
+      summary: RestoreSummary(
+        books: booksCount,
+        sessions: sessionsCount,
+        tags: tagsCount,
+        goals: goalsCount,
+        covers: coverCount,
+        skipped: skipped,
+      ),
     );
+    return (result, finish);
   }
 
   /// Import a single CSV from the old per-type export, identifying the table
@@ -906,7 +1089,7 @@ class ImportExportService {
       if (kDebugMode) print('Import error (goodreads): $e');
       return ImportExportResult(success: false, message: 'Import failed: $e');
     } finally {
-      _clearPickedFiles();
+      clearPickedFiles();
     }
   }
 
@@ -958,7 +1141,7 @@ class ImportExportService {
       if (kDebugMode) print('Import error (bookmory): $e');
       return ImportExportResult(success: false, message: 'Import failed: $e');
     } finally {
-      _clearPickedFiles();
+      clearPickedFiles();
     }
   }
 
