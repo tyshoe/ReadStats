@@ -46,6 +46,11 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
   bool _showAllBackups = false;
   static const _collapsedCount = 3;
 
+  /// Whether the Drive account's email shows in full. Hidden by default so
+  /// a screen shown to someone or recorded doesn't give it away; a tap
+  /// reveals it until the page is left.
+  bool _showEmail = false;
+
   /// Whether a backup was running at the last status change.
   bool _wasRunning = false;
 
@@ -345,14 +350,21 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
                 _section(context, 'Saved to', [
                   ListTile(
                     leading: Icon(drive ? Icons.add_to_drive : Icons.folder),
-                    title: Text(status.label ?? ''),
+                    title: Text(
+                      drive && !_showEmail
+                          ? _maskEmail(status.label ?? '')
+                          : status.label ?? '',
+                    ),
                     subtitle: Text(
                       drive
-                          ? 'Google Drive'
+                          ? 'Google Drive · Tap to ${_showEmail ? 'hide' : 'show'}'
                           : Platform.isIOS
                           ? 'Folder in Files'
                           : 'Folder on this device',
                     ),
+                    onTap: drive
+                        ? () => setState(() => _showEmail = !_showEmail)
+                        : null,
                     trailing: TextButton(
                       onPressed: status.running || _choosing
                           ? null
@@ -605,6 +617,17 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
 
   static String _timeLabel(DateTime when) =>
       '${_dayLabel(when)}, ${DateFormat.jm().format(when)}';
+
+  /// "reader@gmail.com" → "re••••••@gmail.com": enough to know your own
+  /// account by. The dots are a fixed run, so they don't give away the
+  /// name's length either.
+  static String _maskEmail(String email) {
+    final at = email.lastIndexOf('@');
+    if (at < 1) return '••••••';
+    final name = email.substring(0, at);
+    final shown = name.length > 2 ? 2 : 1;
+    return '${name.substring(0, shown)}••••••${email.substring(at)}';
+  }
 }
 
 /// One line of the intro's what-you-get list.
