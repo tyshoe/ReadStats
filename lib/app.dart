@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/database/database_helper.dart';
@@ -125,6 +127,9 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
     _loadSessions();
     // The daily automatic backup, when set up.
     AutoBackupService.instance.start(widget.importExportService);
+    // Covers cropped before the editor saved JPEGs are PNGs of several MB;
+    // re-saved in the background, once each.
+    unawaited(CoverService.compactStored());
     // Safety net: reload whenever anything writes to the books/sessions tables,
     // so a screen that saves without calling refreshBooks/refreshSessions still
     // can't leave the app showing stale data. The explicit refresh callbacks

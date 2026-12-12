@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 import 'package:http/http.dart' as http;
+import 'package:read_stats/data/services/image_files.dart';
 
 /// Covers for the demo library: the real one from Open Library when it can be
 /// fetched, otherwise a plain typographic one drawn on device. The app ships
@@ -82,10 +83,11 @@ class DemoCovers {
 
     final image =
         await recorder.endRecording().toImage(side.toInt(), side.toInt());
-    final out = await image.toByteData(format: ui.ImageByteFormat.png);
+    // JPEG, like every stored cover.
+    final out = await ImageFiles.encodeJpeg(image);
     image.dispose();
     source.dispose();
-    return out!.buffer.asUint8List();
+    return out;
   }
 
   static const _width = 400.0;
@@ -176,8 +178,8 @@ class DemoCovers {
     final image = await recorder
         .endRecording()
         .toImage(_width.toInt(), height.toInt());
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    final bytes = await ImageFiles.encodeJpeg(image);
     image.dispose();
-    return bytes!.buffer.asUint8List();
+    return bytes;
   }
 }

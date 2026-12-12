@@ -529,12 +529,15 @@ class _BookFormPageState extends State<BookFormPage> {
 
         if (_cover.changed) {
           if (coverFile != null) {
+            // The original first: re-cropping a cover that had none uses
+            // the saved cover itself as the original, and saving the new
+            // crop overwrites that file.
+            await _cover.persistOriginal(bookId);
             final newPath = await CoverService.saveFromPath(
               bookId,
               coverFile.path,
             );
             await bookRepository.updateCoverPath(bookId, newPath);
-            await _cover.persistOriginal(bookId);
           } else if (_cover.removed) {
             await CoverService.deleteByPath(
               widget.book!['cover_path'] as String?,
@@ -555,12 +558,12 @@ class _BookFormPageState extends State<BookFormPage> {
         }
 
         if (coverFile != null) {
+          await _cover.persistOriginal(newBookId);
           final newPath = await CoverService.saveFromPath(
             newBookId,
             coverFile.path,
           );
           await bookRepository.updateCoverPath(newBookId, newPath);
-          await _cover.persistOriginal(newBookId);
         }
       }
 

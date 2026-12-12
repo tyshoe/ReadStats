@@ -99,9 +99,11 @@ class _CoverCameraPageState extends State<CoverCameraPage>
       setState(() => _controller = null);
       await _disposeController(previous);
     }
+    // 1080p: a cover photographed at arm's length then still crops to about
+    // the 1000 px a cover is saved at. At 720p it came out near half that.
     final controller = CameraController(
       _cameras[index],
-      ResolutionPreset.high,
+      ResolutionPreset.veryHigh,
       enableAudio: false,
     );
     try {

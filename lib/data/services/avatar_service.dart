@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'package:read_stats/data/models/preset_avatar.dart';
+import 'package:read_stats/data/services/image_files.dart';
 
 /// Stores the user's profile avatar. Mirrors [CoverService]'s approach: only a
 /// filename is persisted (never an absolute path), because the iOS sandbox UUID
@@ -47,7 +48,7 @@ class AvatarService {
       source: ImageSource.gallery,
       maxWidth: 1600,
       maxHeight: 1600,
-      imageQuality: 90,
+      imageQuality: ImageFiles.quality,
     );
     if (picked == null) return null;
     return File(picked.path);
@@ -108,6 +109,9 @@ class AvatarService {
     final file = File(p.join(dir.path, p.basename(filename)));
     if (await file.exists()) await file.delete();
   }
+
+  /// Where the avatar and its original are kept.
+  static Future<Directory> directory() => _dir();
 
   static Future<Directory> _dir() async {
     final base = await getApplicationDocumentsDirectory();

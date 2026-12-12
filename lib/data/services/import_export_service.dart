@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -738,7 +739,11 @@ class ImportExportService {
           await tagRepository.deleteAllTags();
           await goalRepository.deleteAllGoals();
         }
-        return await _restoreRows(csvRows, step, coverCount, clock, source);
+        final result =
+            await _restoreRows(csvRows, step, coverCount, clock, source);
+        // A backup from before covers were JPEGs brings their PNGs back.
+        unawaited(CoverService.compactStored());
+        return result;
       } catch (e) {
         await bookRepository.rollBackLibrary(snapshot);
         rethrow;

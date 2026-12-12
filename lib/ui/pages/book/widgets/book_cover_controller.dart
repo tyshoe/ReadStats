@@ -210,9 +210,14 @@ class BookCoverController extends ChangeNotifier {
   /// zoom back out instead of being stuck with the already-cropped image.
   /// Falls back to the current cover for online covers (already full images)
   /// and legacy pre-original data.
+  ///
+  /// The original saved on disk belongs to the cover the book had when the
+  /// form opened, so it is only used while that cover is still the one
+  /// shown: after picking an online cover, re-cropping must start from that
+  /// cover, not from the old one's photo.
   Future<void> edit(BuildContext context) async {
     File? source = _original;
-    if (source == null && bookId != null) {
+    if (source == null && bookId != null && !changed) {
       source = await CoverService.originalFile(bookId!);
     }
     source ??= file;

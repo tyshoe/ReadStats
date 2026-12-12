@@ -4,14 +4,25 @@ import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:read_stats/data/services/avatar_service.dart';
+import 'package:read_stats/data/services/image_files.dart';
 
 class CoverService {
   static final ImagePicker _picker = ImagePicker();
 
   /// Pick an image from the gallery and return the temporary [File].
   /// Returns null if the user cancels. The file is NOT yet in permanent storage.
+  ///
+  /// Kept as the cover's original for re-cropping, so a full-size photo
+  /// (12 MP and more) is scaled down first: 2000 px leaves a crop room to
+  /// zoom in and still fill the 1000 px a cover is saved at.
   static Future<File?> pickImage() async {
-    final XFile? picked = await _picker.pickImage(source: ImageSource.gallery);
+    final XFile? picked = await _picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 2000,
+      maxHeight: 2000,
+      imageQuality: ImageFiles.quality,
+    );
     if (picked == null) return null;
     return File(picked.path);
   }
@@ -90,6 +101,14 @@ class CoverService {
     final dir = await _coversDir();
     final file = File(p.join(dir.path, p.basename(path)));
     if (await file.exists()) await file.delete();
+  }
+
+  /// Re-saves every stored cover and avatar kept as PNG as a JPEG, and drops
+  /// originals that only duplicate their cover — see [ImageFiles.compact].
+  /// Covers cropped before the editor saved JPEGs were PNGs of 3–5 MB.
+  static Future<void> compactStored() async {
+    await ImageFiles.compact(await _coversDir());
+    await ImageFiles.compact(await AvatarService.directory());
   }
 
   /// The directory where covers live. Exposed for backup export/restore.

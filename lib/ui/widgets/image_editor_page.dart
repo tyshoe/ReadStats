@@ -1,11 +1,12 @@
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:read_stats/data/models/cover_shape.dart';
+import 'package:read_stats/data/services/image_files.dart';
 
 /// Full-screen crop editor. The user pans, pinch-zooms and rotates the image
 /// inside a fixed-[aspectRatio] frame, and the framed region is captured on
@@ -15,9 +16,13 @@ import 'package:read_stats/data/models/cover_shape.dart';
 /// Takes a temporary [imageFile] and returns the edited image as a new
 /// temporary [File] via [Navigator.pop], or null if the user cancels.
 ///
+/// The result is a JPEG at the source's own resolution, capped at
+/// [maxOutputWidth]: never enlarged past what the source holds, which only
+/// added blur and megabytes.
+///
 /// [circleMask] only changes the on-screen guide — the capture stays the full
-/// square so the saved file can be a JPEG (no alpha) and the display widget
-/// does the clipping.
+/// square (a JPEG has no transparency) and the display widget does the
+/// clipping.
 class ImageEditorPage extends StatefulWidget {
   final File imageFile;
 
@@ -57,6 +62,10 @@ class ImageEditorPage extends StatefulWidget {
 }
 
 class _ImageEditorPageState extends State<ImageEditorPage> {
+  /// The widest a saved crop gets: sharp full screen on any phone. A portrait
+  /// cover is then 1000×1500.
+  static const double maxOutputWidth = 1000;
+
   final GlobalKey _boundaryKey = GlobalKey();
 
   // Transform applied to the image within the frame, composed in frame space.
@@ -159,11 +168,12 @@ class _ImageEditorPageState extends State<ImageEditorPage> {
       ..translateByDouble(c.dx, c.dy, 0, 1)
       ..rotateZ(_totalRotation)
       ..translateByDouble(-c.dx, -c.dy, 0, 1);
-    return _matrix.multiplied(rot);
+    return _clampToCover(_matrix).multiplied(rot);
   }
 
   void _onScaleStart(ScaleStartDetails d) {
-    _startMatrix = _matrix.clone();
+    // From what is on screen, which a rotation since may have zoomed.
+    _startMatrix = _clampToCover(_matrix);
     _startFocal = d.localFocalPoint;
     if (_showHint) setState(() => _showHint = false);
   }
@@ -179,36 +189,48 @@ class _ImageEditorPageState extends State<ImageEditorPage> {
     setState(() => _matrix = _clampToCover(delta.multiplied(_startMatrix)));
   }
 
-  /// Keep the image filling the frame: never smaller than cover scale, and
-  /// never panned far enough to expose a gap. [_matrix] carries only uniform
-  /// scale + translation (rotation is handled separately), so it decomposes
-  /// directly. Rotation can still reveal corners; this covers the zoom/pan case.
+  /// Keep the image filling the frame, at any rotation: never zoomed out or
+  /// panned far enough to show a gap. [m] carries only uniform scale and
+  /// translation (rotation is applied separately), so it decomposes directly.
   ///
-  /// The image is laid out centred at [_displaySize], which overflows the frame
-  /// on the axis the aspect ratios disagree on. Bounds are derived from that
-  /// rect so the whole photo stays reachable — clamping against the frame alone
-  /// would pin an off-ratio image to its centre crop.
+  /// Applied to what is drawn, not only to gestures, so turning the image —
+  /// 90°, or a tilt — zooms it just enough to keep the corners covered, as
+  /// photo editors do; turning back undoes it. Without this, a turned image
+  /// left bands of the background in the saved cover.
+  ///
+  /// The frame is measured in the image's own (turned) axes: its half
+  /// extents along them are [ex] and [ey], and the image's centre may sit
+  /// anywhere that keeps them inside the image's half size.
   Matrix4 _clampToCover(Matrix4 m) {
-    double s = m.storage[0];
-    double tx = m.storage[12];
-    double ty = m.storage[13];
-    if (s < 1.0) s = 1.0;
-    if (_displaySize.isEmpty) {
+    var s = m.storage[0];
+    if (_displaySize.isEmpty || _frameSize.isEmpty) {
+      s = math.max(s, 1.0);
       return Matrix4.identity()
         ..scaleByDouble(s, s, 1, 1)
-        ..setTranslationRaw(tx, ty, 0);
+        ..setTranslationRaw(m.storage[12], m.storage[13], 0);
     }
-    // Where the centred image's top-left lands once scaled, and how far it can
-    // travel before an edge crosses into the frame.
-    final originX = s * (_frameSize.width - _displaySize.width) / 2;
-    final originY = s * (_frameSize.height - _displaySize.height) / 2;
-    tx = _clampAxis(
-        tx, _frameSize.width - s * _displaySize.width - originX, -originX);
-    ty = _clampAxis(
-        ty, _frameSize.height - s * _displaySize.height - originY, -originY);
+    final cx = _frameSize.width / 2, cy = _frameSize.height / 2;
+    // Where the image's centre sits, from the frame's.
+    var dx = s * cx + m.storage[12] - cx;
+    var dy = s * cy + m.storage[13] - cy;
+
+    final cos = math.cos(_totalRotation), sin = math.sin(_totalRotation);
+    final ex = cx * cos.abs() + cy * sin.abs();
+    final ey = cx * sin.abs() + cy * cos.abs();
+    final halfW = _displaySize.width / 2, halfH = _displaySize.height / 2;
+    s = math.max(s, math.max(ex / halfW, ey / halfH));
+
+    // Into the image's axes, held inside, and back.
+    final limitX = math.max(0.0, s * halfW - ex);
+    final limitY = math.max(0.0, s * halfH - ey);
+    final lx = _clampAxis(dx * cos + dy * sin, -limitX, limitX);
+    final ly = _clampAxis(-dx * sin + dy * cos, -limitY, limitY);
+    dx = lx * cos - ly * sin;
+    dy = lx * sin + ly * cos;
+
     return Matrix4.identity()
       ..scaleByDouble(s, s, 1, 1)
-      ..setTranslationRaw(tx, ty, 0);
+      ..setTranslationRaw(cx + dx - s * cx, cy + dy - s * cy, 0);
   }
 
   /// Clamp deliberately avoiding [num.clamp]: on the axis that sets the cover
@@ -226,28 +248,38 @@ class _ImageEditorPageState extends State<ImageEditorPage> {
     try {
       final boundary = _boundaryKey.currentContext!.findRenderObject()
           as RenderRepaintBoundary;
-      // Aim for roughly a 1000px-wide export while respecting screen density.
-      final dpr = MediaQuery.of(context).devicePixelRatio;
-      final pixelRatio = _frameSize.width > 0
-          ? (1000 / _frameSize.width).clamp(dpr, 4.0).toDouble()
-          : dpr;
-      final image = await boundary.toImage(pixelRatio: pixelRatio);
-      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-      if (byteData == null) {
-        if (mounted) setState(() => _isSaving = false);
-        return;
+      final image = await boundary.toImage(pixelRatio: _outputPixelRatio());
+      final Uint8List bytes;
+      try {
+        bytes = await ImageFiles.encodeJpeg(image);
+      } finally {
+        image.dispose();
       }
-      final bytes = byteData.buffer.asUint8List();
       final dir = await getTemporaryDirectory();
       final file = File(
         '${dir.path}/${widget.outputPrefix}_'
-        '${DateTime.now().millisecondsSinceEpoch}.png',
+        '${DateTime.now().millisecondsSinceEpoch}.jpg',
       );
       await file.writeAsBytes(bytes);
       if (mounted) Navigator.of(context).pop(file);
     } catch (_) {
       if (mounted) setState(() => _isSaving = false);
     }
+  }
+
+  /// Output pixels per frame point: as many as the source has under the
+  /// frame, so nothing is enlarged, and no more than [maxOutputWidth] across.
+  double _outputPixelRatio() {
+    final fallback = MediaQuery.of(context).devicePixelRatio;
+    final img = _imageSize;
+    if (img == null || img.isEmpty || _displaySize.isEmpty ||
+        _frameSize.isEmpty) {
+      return fallback;
+    }
+    // Screen points per source pixel: the cover fit, times the zoom.
+    final pointsPerPixel =
+        _displaySize.width / img.width * _clampToCover(_matrix).storage[0];
+    return math.min(1 / pointsPerPixel, maxOutputWidth / _frameSize.width);
   }
 
   @override
