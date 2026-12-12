@@ -21,7 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// updated in the last 90 days. Reinstalls and abandoned phones drop out on
 /// their own once their document goes stale.
 ///
-/// What it sends follows the "Share usage statistics" switch:
+/// What it sends follows the "Share Usage Statistics" switch:
 /// - on, with real books: the two numbers, when they change (after a short
 ///   pause, so a bulk edit is one write) and at least weekly so the entry
 ///   stays fresh;

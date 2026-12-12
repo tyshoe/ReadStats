@@ -10,13 +10,24 @@ import 'package:read_stats/data/services/milestone_service.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/import_progress_dialog.dart';
 
-/// Automatic backup: where backups go (Google Drive or a folder), the daily
-/// switch, and the backups there to restore from.
+/// Backup & Restore: where automatic backups go (Google Drive or a folder),
+/// the daily switch, and the backups there to restore from — then a backup
+/// as a file, made or restored by hand.
 class AutoBackupPage extends StatefulWidget {
   /// Called after a restore lands, so every tab reloads.
   final VoidCallback onRestored;
 
-  const AutoBackupPage({super.key, required this.onRestored});
+  /// A backup file to the share sheet, and one restored from a picked file.
+  /// Settings' own handlers, which show their progress over the whole app.
+  final VoidCallback onExportFile;
+  final VoidCallback onRestoreFile;
+
+  const AutoBackupPage({
+    super.key,
+    required this.onRestored,
+    required this.onExportFile,
+    required this.onRestoreFile,
+  });
 
   @override
   State<AutoBackupPage> createState() => _AutoBackupPageState();
@@ -29,6 +40,11 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
   List<BackupFile>? _backups;
   String? _listError;
   bool _choosing = false;
+
+  /// Whether every backup shows, or only the newest [_collapsedCount] — so
+  /// a full list doesn't push the backup file section out of sight.
+  bool _showAllBackups = false;
+  static const _collapsedCount = 3;
 
   /// Whether a backup was running at the last status change.
   bool _wasRunning = false;
@@ -176,7 +192,7 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
     );
   }
 
-  /// Same pinned progress pill as Settings → Restore Backup, so the app stays
+  /// Same pinned progress pill as "Restore from a file", so the app stays
   /// usable while it runs.
   Future<void> _restore(BackupFile backup) async {
     if (importBanner.value != null) {
@@ -204,7 +220,7 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Automatic Backup'),
+        title: const Text('Backup & Restore'),
         backgroundColor: colors.surfaceContainer,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -306,6 +322,7 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
             ],
           ),
         ),
+        _fileSection(context, padding: const EdgeInsets.only(top: 24)),
       ],
     );
   }
@@ -408,8 +425,10 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
                           style: TextStyle(color: colors.onSurfaceVariant),
                         ),
                       )
-                    else
-                      for (final backup in backups)
+                    else ...[
+                      for (final backup in _showAllBackups
+                          ? backups
+                          : backups.take(_collapsedCount))
                         ListTile(
                           title: Text(_timeLabel(backup.modified)),
                           subtitle: Text.rich(
@@ -443,7 +462,32 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
                             child: const Text('Restore'),
                           ),
                         ),
+                      // A small centred control under the list, not another
+                      // row that could pass for a backup.
+                      if (backups.length > _collapsedCount)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Center(
+                            child: TextButton.icon(
+                              onPressed: () => setState(
+                                () => _showAllBackups = !_showAllBackups,
+                              ),
+                              icon: Icon(
+                                _showAllBackups
+                                    ? Icons.expand_less
+                                    : Icons.expand_more,
+                              ),
+                              label: Text(
+                                _showAllBackups
+                                    ? 'Show fewer'
+                                    : 'Show all ${backups.length}',
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ]),
+                _fileSection(context),
               ],
             ),
           ),
@@ -465,10 +509,48 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
     );
   }
 
+  /// A backup as a file, apart from the automatic ones: one to keep or send
+  /// anywhere, or one from anywhere to restore.
+  Widget _fileSection(
+    BuildContext context, {
+    EdgeInsets padding = const EdgeInsets.fromLTRB(16, 16, 16, 0),
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    Widget row(IconData icon, String title, String body, VoidCallback onTap) =>
+        ListTile(
+          leading: Icon(icon, color: colors.onSurfaceVariant),
+          title: Text(title),
+          subtitle: Text(
+            body,
+            style: TextStyle(color: colors.onSurfaceVariant),
+          ),
+          onTap: onTap,
+        );
+    return _section(context, 'Files', padding: padding, [
+      row(
+        Icons.file_upload,
+        'Export a backup file',
+        'Save or send a copy, covers included',
+        widget.onExportFile,
+      ),
+      row(
+        Icons.settings_backup_restore,
+        'Restore from a file',
+        'Replace your library with a ReadStats backup',
+        widget.onRestoreFile,
+      ),
+    ]);
+  }
+
   /// Same header-above-card sections as Settings.
-  Widget _section(BuildContext context, String header, List<Widget> children) {
+  Widget _section(
+    BuildContext context,
+    String header,
+    List<Widget> children, {
+    EdgeInsets padding = const EdgeInsets.fromLTRB(16, 16, 16, 0),
+  }) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      padding: padding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -483,7 +565,14 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
           ),
           Card(
             margin: EdgeInsets.zero,
-            child: Column(children: children),
+            clipBehavior: Clip.antiAlias,
+            // Grows and shrinks smoothly as the backups list opens and closes.
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              alignment: Alignment.topCenter,
+              child: Column(children: children),
+            ),
           ),
         ],
       ),

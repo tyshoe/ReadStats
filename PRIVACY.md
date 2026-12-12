@@ -13,9 +13,9 @@ By using ReadStats, you agree to the practices described in this policy.
 
 - ReadStats does **not** require an account and does **not** ask you for personal information.
 - All of your reading data (books, sessions, statistics, tags, ratings, and any cover images you add) is stored **locally on your device**.
-- If you turn on **Automatic Backup** (Settings → Data), a backup of your library is saved to **your own Google Drive** or to **a folder you choose**. See [Automatic Backup](#automatic-backup).
+- If you turn on **Automatic Backup** (Settings → Data → Backup & Restore), a backup of your library is saved to **your own Google Drive** or to **a folder you choose**. See [Automatic Backup](#automatic-backup).
 - We do **not** operate any servers and do **not** receive, store, or sell your reading data.
-- If you leave **Share usage statistics** on, the Application sends **anonymous usage counts and crash reports** to Google Firebase so we can see which features are used and fix crashes, plus **two library totals** (how many books, and total minutes read) that add up to the community totals shown in Settings. These never include your book titles, authors, notes, tags, or any other text you enter. You can turn this off at any time under **Settings → Privacy**. See [Usage Statistics and Crash Reports](#usage-statistics-and-crash-reports).
+- If you leave **Share Usage Statistics** on, the Application sends **anonymous usage counts and crash reports** to Google Firebase so we can see which features are used and fix crashes, plus **two library totals** (how many books, and total minutes read) that add up to the community totals shown in Settings. These never include your book titles, authors, notes, tags, or any other text you enter. You can turn this off at any time under **Settings → Privacy**. See [Usage Statistics and Crash Reports](#usage-statistics-and-crash-reports).
 - The Application does make requests to a small number of **third-party services** to look up book information, download book covers, and load fonts. When it does, those services necessarily receive technical information such as your device's IP address. See [Third-Party Services](#third-party-services) below.
 
 ---
@@ -43,12 +43,12 @@ Like any app that connects to the internet, when the Application contacts a thir
 
 ## Usage Statistics and Crash Reports
 
-To understand how ReadStats is used and to fix problems, the Application uses **Google Firebase Analytics** and **Firebase Crashlytics**. This is controlled by the **Share usage statistics** switch under **Settings → Privacy**, which is on by default. When it is off, nothing is sent.
+To understand how ReadStats is used and to fix problems, the Application uses **Google Firebase Analytics** and **Firebase Crashlytics**. This is controlled by the **Share Usage Statistics** switch under **Settings → Privacy**, which is on by default. When it is off, nothing is sent.
 
 **What is sent when it is on:**
 
 - **Usage events** — the name of an action and a few simple details, for example "book added (paperback)", "session logged (timer)", "goal created (books, yearly)", "library filtered (format, tags)" — which kinds of filter, never the formats, tags or other values chosen — "top books ranked (year, 5)", "backup exported", or which main tab was opened. A few coarse facts about your library are also recorded: its size (such as "25–49 books"), a coarse count of reading sessions (such as "10–24 sessions"), its main format (physical, ebook, audiobook or mixed), whether it is the demo library, and whether you have a reading goal.
-- **Library counts** — two numbers: how many books are in your library and the total minutes across your logged reading sessions. They are stored in Google Cloud Firestore under a random anonymous ID that Firebase creates for this install (no name, email or account), together with the time they were last sent. They are sent when they change and about once a week, and are only used to add up the totals of readers, books and hours read shown at the top of Settings. Nothing is sent for the demo library or an empty one. Turning **Share usage statistics** off deletes them.
+- **Library counts** — two numbers: how many books are in your library and the total minutes across your logged reading sessions. They are stored in Google Cloud Firestore under a random anonymous ID that Firebase creates for this install (no name, email or account), together with the time they were last sent. They are sent when they change and about once a week, and are only used to add up the totals of readers, books and hours read shown at the top of Settings. Nothing is sent for the demo library or an empty one. Turning **Share Usage Statistics** off deletes them.
 - **Crash reports** — when the app crashes, the technical error and the app state at the time (stack trace, app version, device model, operating system version, free memory and storage).
 - **Standard device information** that Firebase attaches to every event: a random app-instance identifier generated by Firebase (reset if you reinstall the app or clear its data), device model, operating system and version, app version, language, and an approximate country/region derived from your IP address.
 
@@ -68,7 +68,7 @@ ReadStats connects to the following third-party services. We do not control thes
 | **Google Fonts** (operated by [Google](https://policies.google.com/privacy)) | Download and cache the fonts used to display the app | Standard request data such as your IP address |
 | **Google Drive** (operated by [Google](https://policies.google.com/privacy)) | Only if you choose Google Drive for **Automatic Backup**: save backups of your library to your own Google Drive and restore them | Your full backup (books, sessions, tags, goals, notes, reviews and cover images), saved to a "ReadStats Backups" folder in your Drive, plus your Google account email to show which account is connected |
 | **GitHub** (operated by [GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)) | Download the app-wide totals (readers, books tracked, hours read) shown at the top of Settings | Nothing about you or your library — only standard request data such as your IP address |
-| **Firebase Analytics, Crashlytics, Firestore, Authentication & App Check** (operated by [Google](https://firebase.google.com/support/privacy)) | Anonymous usage counts, library counts and crash reports (only while **Share usage statistics** is on). Authentication creates the anonymous ID; App Check confirms requests come from the genuine app | The events and crash details described in [Usage Statistics and Crash Reports](#usage-statistics-and-crash-reports), plus standard request data such as your IP address |
+| **Firebase Analytics, Crashlytics, Firestore, Authentication & App Check** (operated by [Google](https://firebase.google.com/support/privacy)) | Anonymous usage counts, library counts and crash reports (only while **Share Usage Statistics** is on). Authentication creates the anonymous ID; App Check confirms requests come from the genuine app | The events and crash details described in [Usage Statistics and Crash Reports](#usage-statistics-and-crash-reports), plus standard request data such as your IP address |
 
 Google Drive is contacted only while Automatic Backup is set to Google Drive: once a day when your library has changed, when you tap Back up now, and when you restore.
 
@@ -78,9 +78,9 @@ Open Library and Google Fonts requests happen only when the relevant feature is 
 
 ## Automatic Backup
 
-Automatic Backup is off until you choose where backups go under **Settings → Data → Automatic Backup**: **Google Drive**, or **a folder** you pick on your device (on iPhone, a folder in Files, which can be in iCloud Drive). Once set up:
+Automatic Backup is off until you choose where backups go under **Settings → Data → Backup & Restore**: **Google Drive**, or **a folder** you pick on your device (on iPhone, a folder in Files, which can be in iCloud Drive). Once set up:
 
-- Once a day, when your library has changed since the last backup, the Application saves a backup file (the same file **Export Backup** makes) there. One backup is kept per day for the last 7 days. Tapping **Back up now** saves a separate backup; the last 5 of those are kept. Older backups are removed (for Google Drive, moved to your Drive's trash).
+- Once a day, when your library has changed since the last backup, the Application saves a backup file (the same file **Export a backup file** makes) there. One backup is kept per day for the last 7 days. Tapping **Back up now** saves a separate backup; the last 5 of those are kept. Older backups are removed (for Google Drive, moved to your Drive's trash).
 - The Service Provider never receives your backups and cannot access them.
 
 You can turn off automatic backups, or change where they go, at any time on the same screen. Backups already saved stay where they are, for you to keep or delete.
@@ -112,7 +112,7 @@ Information is used solely to:
 - Look up book details and covers when you ask it to
 - Save and restore your preferences
 - Import and export data at your request
-- Count how often features are used and diagnose crashes (only if **Share usage statistics** is on)
+- Count how often features are used and diagnose crashes (only if **Share Usage Statistics** is on)
 
 We do not use your information for advertising, profiling, or any purpose unrelated to operating the app.
 
@@ -134,7 +134,7 @@ Your data remains on your device until you delete it. You have full control:
 
 Because we do not store your reading data on any server, there is nothing for us to delete on your behalf.
 
-Usage statistics are kept by Google Firebase for up to 14 months and crash reports for 90 days, after which they are deleted automatically. Library counts are replaced each time they are sent, deleted as soon as you turn sharing off, and deleted automatically 90 days after they were last sent (for example, after you uninstall the app). They are tied only to the random app-instance identifier, not to your name or account. To stop sending them, turn off **Settings → Privacy → Share usage statistics**; uninstalling the app or clearing its data also resets the identifier. To request deletion of data already sent, contact us using the details below.
+Usage statistics are kept by Google Firebase for up to 14 months and crash reports for 90 days, after which they are deleted automatically. Library counts are replaced each time they are sent, deleted as soon as you turn sharing off, and deleted automatically 90 days after they were last sent (for example, after you uninstall the app). They are tied only to the random app-instance identifier, not to your name or account. To stop sending them, turn off **Settings → Privacy → Share Usage Statistics**; uninstalling the app or clearing its data also resets the identifier. To request deletion of data already sent, contact us using the details below.
 
 ---
 
@@ -158,7 +158,7 @@ Your reading data is stored locally on your device and is protected by your devi
 
 ## Your Rights
 
-Depending on where you live, you may have rights under laws such as the GDPR (EU/UK) or CCPA/CPRA (California), including the right to access, correct, or delete personal data. Because ReadStats stores your reading data only on your device and the Service Provider does not collect or hold it, you can exercise these rights directly at any time by viewing, editing, exporting, or deleting your data within the app. You can withdraw from usage statistics and crash reports at any time by turning off **Settings → Privacy → Share usage statistics**, and you can ask us to delete statistics already sent. For any questions, contact us using the details below.
+Depending on where you live, you may have rights under laws such as the GDPR (EU/UK) or CCPA/CPRA (California), including the right to access, correct, or delete personal data. Because ReadStats stores your reading data only on your device and the Service Provider does not collect or hold it, you can exercise these rights directly at any time by viewing, editing, exporting, or deleting your data within the app. You can withdraw from usage statistics and crash reports at any time by turning off **Settings → Privacy → Share Usage Statistics**, and you can ask us to delete statistics already sent. For any questions, contact us using the details below.
 
 ---
 

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:read_stats/ui/widgets/app_snackbar.dart';
 
 /// A section title on the book page, with an optional link at the end
 /// ("Edit", "All 12").
@@ -79,6 +81,12 @@ class DetailCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Puts [text] on the clipboard and says so: "ISBN copied".
+Future<void> copyDetail(String what, String text) async {
+  await Clipboard.setData(ClipboardData(text: text));
+  AppSnackbar.show('$what copied');
 }
 
 /// Small formatters shared by the book page and its sections.

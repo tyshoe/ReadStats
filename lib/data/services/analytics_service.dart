@@ -9,7 +9,7 @@ import 'package:read_stats/firebase_options.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Anonymous usage counts (Firebase Analytics) and crash reports
-/// (Crashlytics), behind the reader's "Share usage statistics" switch.
+/// (Crashlytics), behind the reader's "Share Usage Statistics" switch.
 ///
 /// Every event goes through a named method here, so nothing the reader typed —
 /// titles, authors, notes, tags — can ever be sent: only event names, formats
@@ -189,6 +189,10 @@ class AnalyticsService {
       _log('support_tapped', {'target': target});
 
   void backupExported() => _log('backup_exported');
+
+  /// The library was exported as a Goodreads CSV, for Goodreads or Open
+  /// Library.
+  void goodreadsExported() => _log('goodreads_exported');
 
   /// One of a book's Open Library links (its work or edition) was opened.
   void openLibraryOpened() => _log('open_library_opened');

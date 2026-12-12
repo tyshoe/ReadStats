@@ -55,19 +55,24 @@ class BookDetailsSection extends StatelessWidget {
       }
     }
 
-    final cells = <(String, String)>[
-      ('Format', type),
-      if (length case final l?) (isAudio ? 'Length' : 'Pages', l),
-      if (!isAudio && words > 0) ('Words', DetailFormat.number(words)),
-      if (narrator.isNotEmpty) ('Narrator', narrator),
-      if (firstPublished != null) ('First published', '$firstPublished'),
-      if (publisher.isNotEmpty) ('Publisher', publisher),
-      if (year != null && year != firstPublished) ('Published', '$year'),
-      if (isbn.isNotEmpty) ('ISBN', isbn),
+    // Text worth pasting elsewhere is copied on a long press; the ISBN,
+    // what people copy most, also on a tap, with an icon saying so.
+    final cells = <(String, String, {bool copy})>[
+      ('Format', type, copy: false),
+      if (length case final l?) (isAudio ? 'Length' : 'Pages', l, copy: false),
+      if (!isAudio && words > 0)
+        ('Words', DetailFormat.number(words), copy: false),
+      if (narrator.isNotEmpty) ('Narrator', narrator, copy: true),
+      if (firstPublished != null)
+        ('First published', '$firstPublished', copy: false),
+      if (publisher.isNotEmpty) ('Publisher', publisher, copy: true),
+      if (year != null && year != firstPublished)
+        ('Published', '$year', copy: false),
+      if (isbn.isNotEmpty) ('ISBN', isbn, copy: true),
       if (language != null && language.isNotEmpty)
-        ('Language', BookEdition.languageNameOf(language)),
-      if (added != null) ('Added', f.format(added)),
-      if (paid != null) ('Paid', paid),
+        ('Language', BookEdition.languageNameOf(language), copy: false),
+      if (added != null) ('Added', f.format(added), copy: false),
+      if (paid != null) ('Paid', paid, copy: false),
     ];
     final label = theme.textTheme.bodySmall?.copyWith(
       color: cs.onSurfaceVariant,
@@ -91,19 +96,7 @@ class BookDetailsSection extends StatelessWidget {
                     for (var i = r; i < r + 2; i++)
                       Expanded(
                         child: i < cells.length
-                            ? Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(cells[i].$1, style: label),
-                                  const SizedBox(height: 1),
-                                  Text(
-                                    cells[i].$2,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: value,
-                                  ),
-                                ],
-                              )
+                            ? _cell(cells[i], label, value, cs)
                             : const SizedBox(),
                       ),
                   ],
@@ -113,6 +106,46 @@ class BookDetailsSection extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _cell(
+    (String, String, {bool copy}) cell,
+    TextStyle? label,
+    TextStyle? value,
+    ColorScheme cs,
+  ) {
+    final (name, text, :copy) = cell;
+    final isIsbn = name == 'ISBN';
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(name, style: label),
+        const SizedBox(height: 1),
+        Row(
+          children: [
+            Flexible(
+              child: Text(
+                text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: value,
+              ),
+            ),
+            if (isIsbn) ...[
+              const SizedBox(width: 6),
+              Icon(Icons.content_copy, size: 14, color: cs.onSurfaceVariant),
+            ],
+          ],
+        ),
+      ],
+    );
+    if (!copy) return content;
+    return InkWell(
+      borderRadius: BorderRadius.circular(6),
+      onTap: isIsbn ? () => copyDetail(name, text) : null,
+      onLongPress: () => copyDetail(name, text),
+      child: content,
     );
   }
 }

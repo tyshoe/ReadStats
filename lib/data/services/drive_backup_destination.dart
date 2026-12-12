@@ -119,7 +119,7 @@ class DriveBackupDestination implements BackupDestination {
       'name': name,
       'description': '${meta.books} books · ${meta.sessions} sessions · '
           '${meta.covers} covers. Restore it in ReadStats → Settings → '
-          'Automatic Backup.',
+          'Backup & Restore.',
       'appProperties': {
         'readstats': 'backup',
         'day': meta.day,

@@ -11,6 +11,7 @@ import 'package:read_stats/data/services/reading_timer_service.dart';
 import 'package:read_stats/ui/pages/onboarding/onboarding_page.dart';
 import 'package:read_stats/ui/pages/settings/auto_backup_page.dart';
 import 'package:read_stats/ui/pages/settings/font_page.dart';
+import 'package:read_stats/ui/pages/settings/import_export_page.dart';
 import 'package:read_stats/ui/pages/settings/notifications_page.dart';
 import 'package:read_stats/ui/pages/settings/widgets/accent_color_picker.dart';
 import 'package:read_stats/ui/pages/settings/widgets/book_type_picker.dart';
@@ -211,10 +212,10 @@ class SettingsPage extends StatelessWidget {
                 SwitchListTile(
                   secondary: _leadingSlot(
                       context, const Icon(Icons.payments, size: 22)),
-                  title: Text('Track spending',
+                  title: Text('Track Spending',
                       style: TextStyle(color: colors.onSurface)),
                   subtitle: Text(
-                    'Record what you paid for each book',
+                    'Record what each book cost',
                     style: TextStyle(color: colors.onSurfaceVariant),
                   ),
                   value: enabled,
@@ -241,7 +242,9 @@ class SettingsPage extends StatelessWidget {
             ),
           ),
 
-          // Data Section — import/export actions.
+          // Data Section — one row per purpose: backups (automatic and by
+          // file) on their page, other apps on theirs, then the two that
+          // replace the library.
           _buildSettingsSection(
             context,
             header: 'Data',
@@ -249,7 +252,7 @@ class SettingsPage extends StatelessWidget {
               _buildValueTile(
                 context,
                 icon: Icons.backup,
-                title: 'Automatic Backup',
+                title: 'Backup & Restore',
                 value: ValueListenableBuilder<AutoBackupStatus>(
                   valueListenable: AutoBackupService.instance.status,
                   builder: (context, status, _) => Row(
@@ -276,45 +279,44 @@ class SettingsPage extends StatelessWidget {
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => AutoBackupPage(onRestored: () {
-                      refreshBooks();
-                      refreshSessions();
-                    }),
+                    builder: (_) => AutoBackupPage(
+                      onRestored: () {
+                        refreshBooks();
+                        refreshSessions();
+                      },
+                      onExportFile: () => _handleExport(context),
+                      onRestoreFile: () => _handleImport(
+                          context,
+                          (report) => importExportService.importBackup(
+                              onProgress: report)),
+                    ),
+                  ),
+                ),
+              ),
+              // One row for every other app, either way: each is used once,
+              // and a new one joins its page rather than lengthening the list.
+              _buildValueTile(
+                context,
+                icon: Icons.swap_horiz,
+                title: 'Import & Export',
+                value: Icon(Icons.chevron_right,
+                    size: 20, color: colors.onSurfaceVariant),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ImportExportPage(
+                      service: importExportService,
+                      onImport: (run) => _handleImport(context, run),
+                      onExportGoodreads: _handleGoodreadsExport,
+                    ),
                   ),
                 ),
               ),
               _buildActionTile(
                 context,
-                icon: Icons.file_upload,
-                title: 'Export Backup',
-                onTap: () =>
-                    _handleExport(context),
-              ),
-              _buildActionTile(
-                context,
-                icon: Icons.settings_backup_restore,
-                title: 'Restore Backup',
-                onTap: () =>
-                    _handleImport(
-                        context,
-                        (report) => importExportService.importBackup(
-                            onProgress: report)),
-              ),
-              // One row for every source: each is used once, and a new one
-              // joins the sheet rather than lengthening the list.
-              _buildValueTile(
-                context,
-                icon: Icons.file_download,
-                title: 'Import from Another App',
-                value: Icon(Icons.chevron_right,
-                    size: 20, color: colors.onSurfaceVariant),
-                onTap: () => _showImportSheet(context),
-              ),
-              _buildActionTile(
-                context,
                 icon: Icons.science,
                 title: 'Load Demo Data',
-                subtitle: 'Replace your library with a sample one to explore',
+                subtitle: 'Replace your library with a sample one',
                 onTap: () => _confirmLoadDemo(context),
               ),
               _buildActionTile(
@@ -338,11 +340,12 @@ class SettingsPage extends StatelessWidget {
                 SwitchListTile(
                   secondary: _leadingSlot(
                       context, const Icon(Icons.insights, size: 22)),
-                  title: Text('Share usage statistics',
+                  title: Text('Share Usage Statistics',
                       style: TextStyle(color: colors.onSurface)),
+                  // The promise only; what exactly is sent is the Privacy
+                  // Policy's job (About, below).
                   subtitle: Text(
-                    'Anonymous feature counts and crash reports. '
-                    'Never your books or notes.',
+                    'Anonymous — never titles or anything you type',
                     style: TextStyle(color: colors.onSurfaceVariant),
                   ),
                   value: enabled,
@@ -487,6 +490,18 @@ class SettingsPage extends StatelessWidget {
     }, evenIfLeft: true);
   }
 
+  /// The library as a Goodreads CSV, handed to the share sheet. Quick and
+  /// changes nothing, so it needs no progress pill or bulk-change bracket —
+  /// but not mid-import, which would write half a library.
+  Future<void> _handleGoodreadsExport() async {
+    if (importBanner.value != null) {
+      AppSnackbar.show('An import is already running.');
+      return;
+    }
+    final result = await importExportService.exportGoodreadsCsv();
+    AppSnackbar.show(result.message, isError: !result.success);
+  }
+
   /// [_handleImportExport] for an import, with its progress on screen.
   ///
   /// Nothing shows until the import's first report: an import opens with the
@@ -497,99 +512,6 @@ class SettingsPage extends StatelessWidget {
   ///
   /// [holdScreen] shows a dialog instead, for an import that empties the
   /// library before filling it and so leaves nothing to use meanwhile.
-  /// The apps a library can be imported from, in the app's sheet design.
-  /// Picking one closes the sheet and starts that import.
-  void _showImportSheet(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    Widget source(BuildContext sheet,
-            {required String logo,
-            required String name,
-            required String hint,
-            required Future<ImportExportResult> Function(
-                    ImportProgressCallback report)
-                run}) =>
-        ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-          // The apps' own icons, as onboarding shows them.
-          leading: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: Image.asset(logo, width: 36, height: 36, fit: BoxFit.cover),
-          ),
-          title: Text(name, style: TextStyle(color: colors.onSurface)),
-          subtitle:
-              Text(hint, style: TextStyle(color: colors.onSurfaceVariant)),
-          trailing: Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
-          onTap: () {
-            Navigator.pop(sheet);
-            _handleImport(context, run);
-          },
-        );
-
-    showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: 12),
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: colors.onSurfaceVariant.withAlpha(80),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Import', style: theme.textTheme.titleLarge),
-                  Text(
-                    'Bring your books over from another app',
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: colors.onSurfaceVariant),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            const Divider(height: 1),
-            const SizedBox(height: 4),
-            source(
-              sheet,
-              logo: 'assets/icon/goodreads.png',
-              name: 'Goodreads',
-              hint: 'Use the library export (.csv)',
-              run: (report) =>
-                  importExportService.importGoodreadsCSV(onProgress: report),
-            ),
-            source(
-              sheet,
-              logo: 'assets/icon/bookmory.png',
-              name: 'Bookmory',
-              hint: 'Use the Database export (.bookmory)',
-              run: (report) =>
-                  importExportService.importBookmory(onProgress: report),
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
-  }
-
   Future<void> _handleImport(
     BuildContext context,
     Future<ImportExportResult> Function(ImportProgressCallback report)

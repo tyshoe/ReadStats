@@ -13,7 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// the repo's `stats` branch. This
 /// downloads that file: a plain request like the Open Library or Google Fonts
 /// ones, sending nothing about the reader, so it doesn't depend on the
-/// "Share usage statistics" switch.
+/// "Share Usage Statistics" switch.
 ///
 /// The last good copy is cached, so the card shows numbers offline and
 /// straight away; with none yet, [stats] stays null and the card hides its

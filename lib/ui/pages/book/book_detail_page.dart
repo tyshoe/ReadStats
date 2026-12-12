@@ -768,23 +768,36 @@ class _BookDetailPageState extends State<BookDetailPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          _book['title'] as String? ?? '',
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            height: 1.2,
-                            color: strong,
+                        // A long press copies, to look the book up elsewhere.
+                        GestureDetector(
+                          onLongPress: () => copyDetail(
+                            'Title',
+                            _book['title'] as String? ?? '',
+                          ),
+                          child: Text(
+                            _book['title'] as String? ?? '',
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              height: 1.2,
+                              color: strong,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          _book['author'] as String? ?? '',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            color: muted,
+                        GestureDetector(
+                          onLongPress: () => copyDetail(
+                            'Author',
+                            _book['author'] as String? ?? '',
+                          ),
+                          child: Text(
+                            _book['author'] as String? ?? '',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              color: muted,
+                            ),
                           ),
                         ),
                         if (narrator.isNotEmpty)

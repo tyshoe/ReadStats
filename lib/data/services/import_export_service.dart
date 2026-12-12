@@ -14,6 +14,7 @@ import 'package:read_stats/data/demo/demo_covers.dart';
 import 'package:read_stats/data/demo/demo_data.dart';
 import 'package:read_stats/data/models/book.dart';
 import 'package:read_stats/data/models/book_tag.dart';
+import 'package:read_stats/data/models/book_type.dart';
 import 'package:read_stats/data/models/cover_shape.dart';
 import 'package:read_stats/data/models/read.dart';
 import 'package:read_stats/data/models/read_status.dart';
@@ -303,6 +304,39 @@ class ImportExportService {
       );
     } catch (e) {
       if (kDebugMode) print('Export error: $e');
+      return ImportExportResult(success: false, message: 'Export failed: $e');
+    }
+  }
+
+  /// The library as a Goodreads library export, to the share sheet: the
+  /// CSV Goodreads imports, and Open Library's importer reads as well. Open
+  /// Library goes by ISBN alone, so the message counts the books without one.
+  Future<ImportExportResult> exportGoodreadsCsv() async {
+    try {
+      final books = await bookRepository.getBooks();
+      final rows = _goodreadsCsvRows(books, await ReadRepository().getAllReads(),
+          await tagRepository.getAllBookTags());
+      final dir = await getTemporaryDirectory();
+      // One fixed name, so each export replaces the last.
+      final file = File(p.join(dir.path, 'readstats_goodreads_export.csv'));
+      await file
+          .writeAsString(const ListToCsvConverter(eol: '\n').convert(rows));
+      await SharePlus.instance.share(ShareParams(
+          files: [XFile(file.path, mimeType: 'text/csv')]));
+
+      AnalyticsService.instance.goodreadsExported();
+      final noIsbn =
+          books.where((b) => _GoodreadsExport._isbnDigits(b.isbn).isEmpty).length;
+      final total = '${books.length} ${books.length == 1 ? 'book' : 'books'}';
+      return ImportExportResult(
+        success: true,
+        message: noIsbn == 0
+            ? 'Exported $total.'
+            : 'Exported $total. $noIsbn without an ISBN '
+                '${noIsbn == 1 ? "isn't" : "aren't"} imported by Open Library.',
+      );
+    } catch (e) {
+      if (kDebugMode) print('Export error (goodreads): $e');
       return ImportExportResult(success: false, message: 'Export failed: $e');
     }
   }

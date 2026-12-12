@@ -117,7 +117,7 @@ import 'package:read_stats/data/services/top_books_store.dart';
 ///   recently earned medals of both kinds and one next in reach, the
 ///   Achievements screen's Seasons tab has a history, and the activity feed
 ///   has seasonal medals among the lifetime ones.
-/// * Spending (Settings → Spending → Track spending): a price on most books
+/// * Spending (Settings → Spending → Track Spending): a price on most books
 ///   in every format and on every shelf, with one in seven left unpriced, so
 ///   the Spending page has totals, years and formats to compare, money in
 ///   unread books, a cost per hour read, and an "aren't counted" note. One

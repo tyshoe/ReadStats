@@ -189,7 +189,7 @@ abstract class BackupDestination {
 /// new file, and the newest [keepManual] of those are kept separately, so
 /// they never push out the daily history.
 ///
-/// Each zip is exactly what Settings → Export Backup makes, so either restore
+/// Each zip is exactly what "Export a backup file" makes, so either restore
 /// takes either.
 ///
 /// Once a day — at launch or on coming back to the app, the first time each
@@ -525,7 +525,7 @@ class AutoBackupService {
     }
   }
 
-  /// Fetches [backup] and restores it like Settings → Restore Backup does.
+  /// Fetches [backup] and restores it like "Restore from a file" does.
   Future<ImportExportResult> restore(BackupFile backup,
       {ImportProgressCallback? onProgress}) async {
     final io = _io!;
