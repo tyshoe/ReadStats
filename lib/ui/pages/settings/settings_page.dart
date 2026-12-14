@@ -13,10 +13,12 @@ import 'package:read_stats/ui/pages/settings/auto_backup_page.dart';
 import 'package:read_stats/ui/pages/settings/font_page.dart';
 import 'package:read_stats/ui/pages/settings/import_export_page.dart';
 import 'package:read_stats/ui/pages/settings/notifications_page.dart';
+import 'package:read_stats/ui/pages/settings/recently_deleted_page.dart';
 import 'package:read_stats/ui/pages/settings/widgets/accent_color_picker.dart';
 import 'package:read_stats/ui/pages/settings/widgets/book_type_picker.dart';
 import 'package:read_stats/ui/pages/settings/widgets/currency_picker.dart';
 import 'package:read_stats/ui/pages/settings/widgets/date_format_picker.dart';
+import 'package:read_stats/ui/pages/settings/widgets/deleted_count_builder.dart';
 import 'package:read_stats/ui/pages/settings/widgets/nav_preview.dart';
 import 'package:read_stats/ui/pages/settings/widgets/rating_style_picker.dart';
 import 'package:read_stats/ui/pages/settings/widgets/support_card.dart';
@@ -243,8 +245,8 @@ class SettingsPage extends StatelessWidget {
           ),
 
           // Data Section — one row per purpose: backups (automatic and by
-          // file) on their page, other apps on theirs, then the two that
-          // replace the library.
+          // file) on their page, other apps on theirs, deleted books to
+          // recover (with how many), then the two that replace the library.
           _buildSettingsSection(
             context,
             header: 'Data',
@@ -305,6 +307,30 @@ class SettingsPage extends StatelessWidget {
                       onImport: (run) => _handleImport(context, run),
                       onExportGoodreads: _handleGoodreadsExport,
                     ),
+                  ),
+                ),
+              ),
+              _buildValueTile(
+                context,
+                icon: Icons.auto_delete,
+                title: 'Recently Deleted',
+                value: DeletedCountBuilder(
+                  builder: (context, count) => Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (count > 0) ...[
+                        _valueLabel(context, '$count'),
+                        const SizedBox(width: 4),
+                      ],
+                      Icon(Icons.chevron_right,
+                          size: 20, color: colors.onSurfaceVariant),
+                    ],
+                  ),
+                ),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const RecentlyDeletedPage(),
                   ),
                 ),
               ),

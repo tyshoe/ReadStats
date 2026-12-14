@@ -129,6 +129,7 @@ The Service Provider does **not** sell, rent, or share your data with any third 
 Your data remains on your device until you delete it. You have full control:
 
 - Manage or delete your stored data within the Application under **Settings → Data → Delete All Data**.
+- A book you delete is kept on your device for 30 days, so you can restore it from **Settings → Data → Recently Deleted**, and is then removed. You can also remove it there at once.
 - Export your data to CSV at any time under **Settings → Data → Export to CSV**.
 - Uninstalling the Application removes all of its locally stored data from your device.
 

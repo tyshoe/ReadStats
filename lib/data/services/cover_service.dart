@@ -95,6 +95,59 @@ class CoverService {
     if (await original.exists()) await original.delete();
   }
 
+  /// Moves a deleted book's cover and original out of the covers folder, so
+  /// backups leave them out, until it is restored or purged.
+  static Future<void> setAside(int bookId) async {
+    // A wipe or restore can leave files under an id that is now this book's.
+    await deleteSetAside(bookId);
+    await _move(bookId, await _coversDir(), await _setAsideDir());
+  }
+
+  static Future<void> bringBack(int bookId) async =>
+      _move(bookId, await _setAsideDir(), await _coversDir());
+
+  static List<String> _filesOf(int bookId) =>
+      ['$bookId.jpg', '${bookId}_original.jpg'];
+
+  static Future<void> _move(int bookId, Directory from, Directory to) async {
+    for (final name in _filesOf(bookId)) {
+      final file = File(p.join(from.path, name));
+      if (!await file.exists()) continue;
+      final moved = await file.rename(p.join(to.path, name));
+      await FileImage(moved).evict();
+      await FileImage(file).evict();
+    }
+  }
+
+  static Future<String?> setAsidePath(int bookId) async {
+    final file = File(p.join((await _setAsideDir()).path, '$bookId.jpg'));
+    return await file.exists() ? file.path : null;
+  }
+
+  static Future<void> deleteSetAside(int bookId) async {
+    final dir = await _setAsideDir();
+    for (final name in _filesOf(bookId)) {
+      final file = File(p.join(dir.path, name));
+      if (await file.exists()) await file.delete();
+    }
+  }
+
+  /// Deletes every set-aside cover except those of [bookIds].
+  static Future<void> keepSetAside(Set<int> bookIds) async {
+    final keep = {for (final id in bookIds) ..._filesOf(id)};
+    await for (final entity in (await _setAsideDir()).list()) {
+      if (entity is File && !keep.contains(p.basename(entity.path))) {
+        await entity.delete();
+      }
+    }
+  }
+
+  static Future<Directory> _setAsideDir() async {
+    final base = await getApplicationDocumentsDirectory();
+    return Directory(p.join(base.path, 'deleted_covers'))
+        .create(recursive: true);
+  }
+
   /// Delete a cover by its stored value (filename or legacy absolute path).
   static Future<void> deleteByPath(String? path) async {
     if (path == null) return;
@@ -121,6 +174,7 @@ class CoverService {
     if (await dir.exists()) {
       await dir.delete(recursive: true);
     }
+    await keepSetAside(const {});
   }
 
   /// Download a cover image from [url] and return a temporary [File].

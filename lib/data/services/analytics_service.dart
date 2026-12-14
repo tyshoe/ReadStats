@@ -138,6 +138,11 @@ class AnalyticsService {
         {'source': source, 'format': _format(bookTypeId)},
       );
 
+  /// Deleted books brought back. [source]: `undo` (the snackbar after
+  /// deleting) or `recently_deleted` (the page, one or all).
+  void booksRestored({required String source, required int count}) =>
+      _log('books_restored', {'source': source, 'count': count});
+
   /// A read deleted from a book's reading history, or edited there.
   /// [action]: `edit` or `delete`.
   void readChanged({required String action}) =>

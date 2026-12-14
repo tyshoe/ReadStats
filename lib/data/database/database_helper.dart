@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -16,6 +17,7 @@ import 'package:read_stats/domain/reads_from_book_row.dart';
 import 'package:sqflite/sqflite.dart';
 
 part 'book_queries.dart';
+part 'deleted_book_queries.dart';
 part 'goal_queries.dart';
 part 'planner_queries.dart';
 part 'read_queries.dart';
@@ -35,7 +37,7 @@ class DatabaseHelper {
 
   static Database? _database;
 
-  static const int _databaseVersion = 20;
+  static const int _databaseVersion = 21;
 
   /// Fires after any write that changes what [getBooks] returns, so the
   /// app-level book list can reload itself.
@@ -58,6 +60,10 @@ class DatabaseHelper {
   /// reorders. Finishing a book also drops it from the planner, but that is
   /// a book write, so it fires [booksChanged] instead.
   static final TableChangeNotifier plannerChanged = TableChangeNotifier();
+
+  /// Fires as books go into Recently Deleted or leave it — restored, purged
+  /// or deleted for good — for the count on its Settings row.
+  static final TableChangeNotifier deletedBooksChanged = TableChangeNotifier();
 
   factory DatabaseHelper() {
     return _instance;
@@ -235,6 +241,7 @@ class DatabaseHelper {
     ''');
 
     await db.execute(_createReadsTable);
+    await db.execute(_createDeletedBooksTable);
 
     await db.execute('''
       CREATE TABLE goals(
@@ -647,7 +654,21 @@ class DatabaseHelper {
         await db.execute('ALTER TABLE books ADD COLUMN language TEXT');
       }
     }
+
+    if (oldVersion < 21) {
+      await db.execute(_createDeletedBooksTable.replaceFirst(
+          'CREATE TABLE', 'CREATE TABLE IF NOT EXISTS'));
+    }
   }
+
+  /// Books in Recently Deleted: `data` is the book and its rows as JSON.
+  static const _createDeletedBooksTable = '''
+    CREATE TABLE deleted_books(
+      id INTEGER PRIMARY KEY,
+      deleted_at TEXT NOT NULL,
+      data TEXT NOT NULL
+    )
+  ''';
 
   static const _createReadsTable = '''
     CREATE TABLE reads(

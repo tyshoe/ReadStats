@@ -94,9 +94,16 @@ class _TopBooksPageState extends State<TopBooksPage> {
     return [for (final id in ids) ?byId[id]];
   }
 
+  /// Books in Recently Deleted keep their places, so restoring one puts it
+  /// back where it ranked.
   Future<void> _save(List<Map<String, dynamic>> ranked) async {
     _changed.add(_key);
-    await _store.setList(_key, [for (final b in ranked) b['id'] as int]);
+    final ids = [for (final b in ranked) b['id'] as int];
+    final present = {for (final b in widget.books) b['id'] as int};
+    for (final (i, id) in _store.listFor(_key).indexed) {
+      if (!present.contains(id)) ids.insert(i.clamp(0, ids.length), id);
+    }
+    await _store.setList(_key, ids.take(TopBooksLayout.maxCount).toList());
   }
 
   void _move(List<Map<String, dynamic>> ranked, int from, int to) {

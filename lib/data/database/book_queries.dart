@@ -194,17 +194,6 @@ extension BookQueries on DatabaseHelper {
     DatabaseHelper.booksChanged.notify();
   }
 
-  Future<int> deleteBook(int id) async {
-    final db = await database;
-    final result = await db.delete(
-      'books',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
-    DatabaseHelper.booksChanged.notify();
-    return result;
-  }
-
   Future<void> updateCoverPath(int bookId, String? path) async {
     final db = await database;
     await db.update(
@@ -216,24 +205,17 @@ extension BookQueries on DatabaseHelper {
     DatabaseHelper.booksChanged.notify();
   }
 
-  Future<void> deleteBooksBatch(List<int> ids) async {
-    if (ids.isEmpty) return;
-    final db = await database;
-    final placeholders = ids.map((_) => '?').join(', ');
-    await db.rawDelete(
-      'DELETE FROM books WHERE id IN ($placeholders)',
-      ids,
-    );
-    DatabaseHelper.booksChanged.notify();
-  }
-
   Future<int> deleteAllBooks() async {
     final db = await database;
     final result = await db.delete('books');
     // Series exist only through their books.
     await db.delete('series_placeholders');
     await db.delete('series');
+    // A wiped or restored library reuses ids, so what was deleted from the
+    // last one can't come back into it.
+    await db.delete('deleted_books');
     DatabaseHelper.booksChanged.notify();
+    DatabaseHelper.deletedBooksChanged.notify();
     return result;
   }
 

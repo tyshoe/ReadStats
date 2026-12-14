@@ -32,6 +32,7 @@ import 'package:read_stats/ui/pages/series/widgets/series_row.dart';
 import 'package:read_stats/ui/pages/sessions/session_form_page.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
+import 'package:read_stats/ui/widgets/delete_books_with_undo.dart';
 import 'package:share_plus/share_plus.dart';
 
 class LibraryPage extends StatefulWidget {
@@ -182,6 +183,8 @@ class _LibraryPageState extends State<LibraryPage> {
       _searchBooks();
       // Placeholder edits announce themselves as book changes.
       _loadPlaceholders();
+      // A restored book brings its tags back with it.
+      _refreshTags();
     }
   }
 
@@ -507,7 +510,10 @@ class _LibraryPageState extends State<LibraryPage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete Book'),
-        content: const Text('Are you sure you want to delete this book and all its sessions?'),
+        content: const Text(
+          'The book and its sessions can be recovered for 30 days from '
+          'Settings → Data → Recently Deleted.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
@@ -518,7 +524,7 @@ class _LibraryPageState extends State<LibraryPage> {
               foregroundColor: Theme.of(dialogContext).colorScheme.error,
             ),
             onPressed: () async {
-              await widget.bookRepository.deleteBooksBatch([bookId]);
+              await deleteBooksWithUndo(widget.bookRepository, [bookId]);
               widget.refreshBooks();
               if (dialogContext.mounted && pageContext.mounted) {
                 Navigator.pop(dialogContext);
@@ -836,14 +842,13 @@ class _LibraryPageState extends State<LibraryPage> {
 
   Future<void> _deleteSelectedBooks() async {
     final count = _selectedBookIds.length;
-    final bookWord = count == 1 ? 'book' : 'books';
     if (!await confirmDeleteBooks(context, count) || !mounted) return;
 
-    await widget.bookRepository.deleteBooksBatch(_selectedBookIds.toList());
+    await deleteBooksWithUndo(
+        widget.bookRepository, _selectedBookIds.toList());
 
     widget.refreshBooks();
     _clearSelection();
-    AppSnackbar.show('$count $bookWord deleted');
   }
 
   @override

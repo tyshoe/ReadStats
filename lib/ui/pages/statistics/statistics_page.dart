@@ -31,6 +31,7 @@ import 'package:read_stats/ui/pages/statistics/widgets/year_summary.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_page.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_style.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/widgets/delete_books_with_undo.dart';
 import 'package:read_stats/ui/widgets/read_text.dart';
 
 class StatisticsPage extends StatefulWidget {
@@ -567,12 +568,17 @@ class _StatisticsPageState extends State<StatisticsPage> {
     }
   }
 
+  /// From the book's page, which closes with the dialog.
   void _confirmDelete(int bookId) {
+    final pageContext = context;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Book'),
-        content: const Text('Are you sure you want to delete this book and all its sessions?'),
+        content: const Text(
+          'The book and its sessions can be recovered for 30 days from '
+          'Settings → Data → Recently Deleted.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -583,9 +589,17 @@ class _StatisticsPageState extends State<StatisticsPage> {
               foregroundColor: Theme.of(context).colorScheme.error,
             ),
             onPressed: () async {
-              // Repository delete also removes the stored cover image file.
-              await widget.bookRepository.deleteBook(bookId);
-              if (context.mounted) Navigator.pop(context);
+              await deleteBooksWithUndo(
+                widget.bookRepository,
+                [bookId],
+                onRestored: () {
+                  if (mounted) loadStats();
+                },
+              );
+              if (context.mounted && pageContext.mounted) {
+                Navigator.pop(context);
+                Navigator.pop(pageContext);
+              }
               loadStats();
             },
             child: const Text('Delete'),

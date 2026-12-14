@@ -65,7 +65,8 @@ Future<bool> confirmDeleteBooks(BuildContext context, int count) async {
     builder: (ctx) => AlertDialog(
       title: Text('Delete $count $bookWord?'),
       content: const Text(
-        'This will also delete all sessions for these books. This action cannot be undone.',
+        'The books and their sessions can be recovered for 30 days from '
+        'Settings → Data → Recently Deleted.',
       ),
       actions: [
         TextButton(

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:read_stats/data/database/database_helper.dart';
 import 'package:read_stats/data/models/book.dart';
+import 'package:read_stats/data/models/deleted_book.dart';
 import 'package:read_stats/data/services/cover_service.dart';
 
 class BookRepository {
@@ -49,16 +50,79 @@ class BookRepository {
   Future<void> updateDetails(int id, Map<String, Object?> fields) =>
       _databaseHelper.updateBookDetails(id, fields);
 
-  Future<int> deleteBook(int id) async {
-    await CoverService.delete(id);
-    return await _databaseHelper.deleteBook(id);
+  /// Moves the books to Recently Deleted, with their sessions, reads, tags,
+  /// planner entries and covers.
+  Future<void> deleteBooks(List<int> ids, {DateTime? deletedAt}) async {
+    await _databaseHelper.moveBooksToDeleted(ids, deletedAt ?? DateTime.now());
+    for (final id in ids) {
+      await CoverService.setAside(id);
+    }
   }
 
-  Future<void> deleteBooksBatch(List<int> ids) async {
-    for (final id in ids) {
-      await CoverService.delete(id);
+  /// What can still be recovered, newest first. Clears out the expired.
+  Future<List<DeletedBook>> getDeletedBooks() async {
+    await purgeDeletedBooks();
+    return [
+      for (final row in await _databaseHelper.getDeletedBooks())
+        await _deletedBook(row),
+    ];
+  }
+
+  Future<DeletedBook> _deletedBook(Map<String, Object?> row) async {
+    final id = row['id'] as int;
+    final book = row['book'] as Map;
+    return DeletedBook(
+      id: id,
+      title: book['title'] as String? ?? '',
+      author: book['author'] as String? ?? '',
+      deletedAt: DateTime.parse(row['deleted_at'] as String),
+      coverShape: book['cover_shape'] as int? ?? 0,
+      coverPath: await CoverService.setAsidePath(id),
+    );
+  }
+
+  Future<bool> restoreDeletedBook(int id) async {
+    // The cover first, so it is there when the screens reload.
+    await CoverService.bringBack(id);
+    try {
+      return await _databaseHelper.restoreDeletedBook(id);
+    } catch (_) {
+      await CoverService.setAside(id);
+      rethrow;
     }
-    await _databaseHelper.deleteBooksBatch(ids);
+  }
+
+  /// Restores each of [ids] still held; returns how many came back.
+  Future<int> restoreDeletedBooks(Iterable<int> ids) async {
+    var restored = 0;
+    for (final id in ids) {
+      if (await restoreDeletedBook(id)) restored++;
+    }
+    return restored;
+  }
+
+  /// How many books Recently Deleted holds, the expired cleared out first.
+  Future<int> deletedBookCount() async {
+    await purgeDeletedBooks();
+    return _databaseHelper.countDeletedBooks();
+  }
+
+  Future<void> deletePermanently(int id) async {
+    await _databaseHelper.removeDeletedBook(id);
+    await CoverService.deleteSetAside(id);
+  }
+
+  /// Empties Recently Deleted.
+  Future<void> deleteAllPermanently() async {
+    await _databaseHelper.removeAllDeletedBooks();
+    await CoverService.keepSetAside(const {});
+  }
+
+  Future<void> purgeDeletedBooks() async {
+    final cutoff = DateTime.now()
+        .subtract(const Duration(days: DeletedBook.daysKept));
+    final held = await _databaseHelper.purgeDeletedBooks(cutoff);
+    await CoverService.keepSetAside(held);
   }
 
   Future<void> updateCoverPath(int bookId, String? path) async {

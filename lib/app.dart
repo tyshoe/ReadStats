@@ -136,6 +136,8 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
     // Covers cropped before the editor saved JPEGs are PNGs of several MB;
     // re-saved in the background, once each.
     unawaited(CoverService.compactStored());
+    // Books deleted more than 30 days ago go for good.
+    unawaited(widget.bookRepository.purgeDeletedBooks());
     // Safety net: reload whenever anything writes to the books/sessions tables,
     // so a screen that saves without calling refreshBooks/refreshSessions still
     // can't leave the app showing stale data. The explicit refresh callbacks

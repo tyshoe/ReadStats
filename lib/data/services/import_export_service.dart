@@ -156,7 +156,10 @@ class ImportExportService {
 
       // Downloaded a few at a time — quick enough, and gentle on Open Library.
       final coversDir = await CoverService.coversDirectory();
-      final withCovers = demo.books.where((b) => b.coverPath != null).toList();
+      final withCovers = [
+        ...demo.books,
+        for (final (book, _) in demo.recentlyDeleted) book,
+      ].where((b) => b.coverPath != null).toList();
       for (var i = 0; i < withCovers.length; i += 6) {
         // The downloads are nearly all of the wait.
         onProgress?.call(ImportProgress(
@@ -193,6 +196,12 @@ class ImportExportService {
       await TopBooksStore.instance.replaceAll(demo.topBooks);
       await SeriesRepository()
           .restorePlaceholders(demo.seriesPlaceholders);
+
+      for (final (book, daysAgo) in demo.recentlyDeleted) {
+        await bookRepository.addBooksBatch([book]);
+        await bookRepository.deleteBooks([book.id!],
+            deletedAt: DateTime.now().subtract(Duration(days: daysAgo)));
+      }
 
       AnalyticsService.instance.dataImported('demo');
       return ImportExportResult(

@@ -108,6 +108,8 @@ import 'package:read_stats/data/services/top_books_store.dart';
 ///   the Details card and the form's Edition row (one without a year); a few
 ///   books left bare for the no-cover (and no-link) paths. A new title needs
 ///   an entry in `_openLibrary`.
+/// * Recently Deleted (Settings): three books with drawn covers, deleted a
+///   few days to nearly a month ago.
 /// * A same-day bulk add (the activity feed's "Added N books").
 /// * Goals of each period, with target changes, created in the past — plus a
 ///   weekly sessions goal one session short this week, so logging any session
@@ -203,6 +205,10 @@ class DemoDataset {
   /// backup's are; every other book's are made from its row.
   final List<Read> reads;
 
+  /// Books to add and then delete, with how many days ago, for Recently
+  /// Deleted. Apart from [books], so nothing counts them.
+  final List<(Book, int)> recentlyDeleted;
+
   const DemoDataset({
     required this.tags,
     required this.books,
@@ -215,6 +221,7 @@ class DemoDataset {
     required this.seriesPlaceholders,
     required this.coverUrls,
     this.reads = const [],
+    this.recentlyDeleted = const [],
   });
 }
 
@@ -1069,7 +1076,35 @@ class _Generator {
       ],
       coverUrls: coverUrls,
       reads: reads,
+      recentlyDeleted: _buildRecentlyDeleted(),
     );
+  }
+
+  List<(Book, int)> _buildRecentlyDeleted() {
+    const titles = [
+      ('Kidnapped', 'Robert Louis Stevenson', 272, 2),
+      ('White Fang', 'Jack London', 298, 12),
+      ('The Prince and the Pauper', 'Mark Twain', 256, 28),
+    ];
+    return [
+      for (final (i, (title, author, pages, daysAgo)) in titles.indexed)
+        (
+          Book(
+            id: books.length + 1 + i,
+            title: title,
+            rating: null,
+            isFavorite: false,
+            author: author,
+            pageCount: pages,
+            bookTypeId: _paperback,
+            shelfId: Shelf.wantToRead,
+            dateAdded:
+                today.subtract(const Duration(days: 60)).toIso8601String(),
+            coverPath: '${books.length + 1 + i}.jpg',
+          ),
+          daysAgo,
+        ),
+    ];
   }
 
   /// This year's and last year's best finishes and the best of all time:
