@@ -3,8 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
+import 'package:read_stats/data/utils/isbn.dart';
+import 'package:read_stats/ui/pages/book_search/widgets/isbn_scanner_view.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 
+/// Reads one ISBN — from the camera or a photo — and returns it. Used by
+/// the book form's ISBN field and the edition picker.
 class BarcodeScannerPage extends StatefulWidget {
   const BarcodeScannerPage({super.key});
 
@@ -13,18 +17,16 @@ class BarcodeScannerPage extends StatefulWidget {
 }
 
 class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
+  final MobileScannerController _controller = newIsbnScannerController();
+  final ImagePicker _imagePicker = ImagePicker();
+  bool _done = false;
+  bool _picking = false;
+
   @override
   void initState() {
     super.initState();
     AnalyticsService.instance.screen('barcode_scanner');
   }
-
-  final MobileScannerController _controller = MobileScannerController(
-    formats: [BarcodeFormat.ean13, BarcodeFormat.ean8],
-    facing: CameraFacing.back,
-  );
-  bool _hasScanned = false;
-  final ImagePicker _imagePicker = ImagePicker();
 
   @override
   void dispose() {
@@ -32,98 +34,67 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
     super.dispose();
   }
 
-  Future<void> _pickFromGallery() async {
-    final image = await _imagePicker.pickImage(source: ImageSource.gallery);
-    if (image == null) return;
-    final capture = await _controller.analyzeImage(image.path);
-    if (!mounted) return;
-    final value = capture?.barcodes.firstOrNull?.rawValue;
-    if (value != null && value.isNotEmpty) {
-      _hasScanned = true;
-      HapticFeedback.mediumImpact();
-      Navigator.of(context).pop(value);
-    } else {
-      AppSnackbar.show('No barcode found in image');
-    }
+  String? _finish(String isbn) {
+    if (_done || !mounted) return null;
+    _done = true;
+    HapticFeedback.mediumImpact();
+    Navigator.of(context).pop(isbn);
+    return null;
   }
 
-  void _onDetect(BarcodeCapture capture) {
-    if (_hasScanned) return;
-    final barcode = capture.barcodes.firstOrNull;
-    final value = barcode?.rawValue;
-    if (value != null && value.isNotEmpty) {
-      _hasScanned = true;
-      HapticFeedback.mediumImpact();
-      Navigator.of(context).pop(value);
+  Future<void> _pickFromGallery() async {
+    if (_picking) return;
+    setState(() => _picking = true);
+    try {
+      final image = await _imagePicker.pickImage(source: ImageSource.gallery);
+      if (image == null || !mounted || _done) return;
+      final capture = await _controller.analyzeImage(
+        image.path,
+        formats: const [BarcodeFormat.ean13],
+      );
+      if (!mounted || _done) return;
+      final isbn = capture?.barcodes
+          .map((b) => b.rawValue == null ? null : Isbn.fromBarcode(b.rawValue!))
+          .nonNulls
+          .firstOrNull;
+      if (isbn != null) {
+        _finish(isbn);
+      } else {
+        AppSnackbar.show(
+          capture == null || capture.barcodes.isEmpty
+              ? 'No barcode found in that photo'
+              : "The barcode in that photo isn't an ISBN",
+        );
+      }
+    } catch (_) {
+      if (mounted) AppSnackbar.show("Couldn't read that photo");
+    } finally {
+      if (mounted) setState(() => _picking = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Scan ISBN Barcode'),
+      backgroundColor: Colors.black,
+      extendBodyBehindAppBar: true,
+      appBar: scannerAppBar(
+        title: 'Scan ISBN',
         actions: [
           IconButton(
-            icon: const Icon(Icons.photo_library_outlined),
-            tooltip: 'Pick from gallery',
-            onPressed: _pickFromGallery,
+            icon: const Icon(Icons.photo_library),
+            tooltip: 'Scan from a photo',
+            onPressed: _picking ? null : _pickFromGallery,
           ),
-          IconButton(
-            icon: const Icon(Icons.flip_camera_ios),
-            tooltip: 'Switch camera',
-            onPressed: _controller.switchCamera,
-          ),
-          IconButton(
-            icon: ValueListenableBuilder(
-              valueListenable: _controller,
-              builder: (context, state, child) {
-                final isOn = state.torchState == TorchState.on;
-                return Icon(
-                  isOn ? Icons.flashlight_on : Icons.flashlight_off,
-                  color: isOn ? null : Colors.white38,
-                );
-              },
-            ),
-            onPressed: _controller.toggleTorch,
-          ),
+          ScannerSwitchCameraButton(controller: _controller),
+          ScannerTorchButton(controller: _controller),
         ],
       ),
-      body: Stack(
-        children: [
-          MobileScanner(
-            controller: _controller,
-            onDetect: _onDetect,
-          ),
-          // Overlay with scan region hint
-          Align(
-            alignment: Alignment.center,
-            child: Container(
-              width: 280,
-              height: 120,
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: theme.colorScheme.primary,
-                  width: 2.5,
-                ),
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-          Align(
-            alignment: const Alignment(0, 0.45),
-            child: Text(
-              'Align the barcode within the box',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: Colors.white,
-                shadows: [
-                  const Shadow(blurRadius: 4, color: Colors.black),
-                ],
-              ),
-            ),
-          ),
-        ],
+      body: IsbnScannerView(
+        controller: _controller,
+        onIsbn: _finish,
+        paused: _picking,
+        hint: 'Line up the barcode on the back of the book',
       ),
     );
   }

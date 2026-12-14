@@ -124,7 +124,8 @@ class AnalyticsService {
     );
   }
 
-  /// [method]: `form` (typed or picked from search) or `scan` (bulk scanner).
+  /// [method]: `form` (typed or picked from search) or `scan` (the barcode
+  /// scanner, one book at a time or in a batch).
   void bookAdded({required String method, int? bookTypeId}) =>
       _log('book_added', {'method': method, 'format': _format(bookTypeId)});
 

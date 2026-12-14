@@ -4,6 +4,15 @@ import 'package:read_stats/data/models/book_type.dart';
 import 'package:read_stats/data/utils/paragraphs.dart';
 import 'package:read_stats/data/utils/series_title.dart';
 
+/// Open Library couldn't be reached for an ISBN lookup — not the same as it
+/// having no such book.
+class IsbnLookupFailed implements Exception {
+  const IsbnLookupFailed();
+
+  @override
+  String toString() => 'IsbnLookupFailed';
+}
+
 /// One published edition of a book, as Open Library records it. A work (the
 /// book as written) has many: each printing, format and translation is its
 /// own edition with its own cover, ISBN and page count.
@@ -461,6 +470,10 @@ class BookSearchResult {
   final int? firstPublishYear;
   final double? ratingsAverage;
   final int? ratingsCount;
+
+  /// How many editions Open Library has of the work: what the edition
+  /// picker will offer next.
+  final int? editionCount;
   // e.g. "/works/OL12345W" — stable Open Library identifier
   final String? workKey;
 
@@ -475,6 +488,7 @@ class BookSearchResult {
     this.firstPublishYear,
     this.ratingsAverage,
     this.ratingsCount,
+    this.editionCount,
     this.workKey,
   });
 
@@ -493,6 +507,7 @@ class BookSearchResult {
         firstPublishYear: firstPublishYear,
         ratingsAverage: ratingsAverage,
         ratingsCount: ratingsCount,
+        editionCount: editionCount,
         workKey: workKey ?? this.workKey,
       );
 }
@@ -546,7 +561,7 @@ class BookSearchService {
 
   static const String _fields =
       'key,title,author_name,number_of_pages_median,cover_i,'
-      'first_publish_year,ratings_average,ratings_count';
+      'first_publish_year,ratings_average,ratings_count,edition_count';
 
   /// Asked for only when searching by ISBN: the edition that ISBN is.
   static const String _editionFields =
@@ -1036,21 +1051,29 @@ class BookSearchService {
     return ids.map((id) => coverUrl(id, 'L')).toList();
   }
 
+  /// The book with [isbn], or null when Open Library has none. Throws
+  /// [IsbnLookupFailed] when it couldn't be asked — offline, timed out or
+  /// down — so a caller can say so rather than "not found".
   static Future<BookSearchResult?> lookupByIsbn(String isbn) async {
     final clean = isbn.replaceAll(RegExp(r'[^\dX]'), '');
     if (clean.isEmpty) return null;
+    // Asked for alongside: the edition's own record has what this lookup
+    // leaves out — its format, its work, an audiobook's length and reader. The
+    // lookup stands without it if it fails.
+    final record = editionByIsbn(clean).then<
+        ({BookEdition edition, String? workKey})?>(
+      (found) => found,
+      onError: (_) => null,
+    );
+    final uri = Uri.parse('$_isbnBase?bibkeys=ISBN:$clean&format=json&jscmd=data');
+    final http.Response response;
     try {
-      // Asked for alongside: the edition's own record has what this lookup
-      // leaves out — its format, its work, an audiobook's length and reader. The
-      // lookup stands without it if it fails.
-      final record = editionByIsbn(clean).then<
-          ({BookEdition edition, String? workKey})?>(
-        (found) => found,
-        onError: (_) => null,
-      );
-      final uri = Uri.parse('$_isbnBase?bibkeys=ISBN:$clean&format=json&jscmd=data');
-      final response = await http.get(uri).timeout(const Duration(seconds: 10));
-      if (response.statusCode != 200) return null;
+      response = await http.get(uri).timeout(const Duration(seconds: 10));
+    } catch (_) {
+      throw const IsbnLookupFailed();
+    }
+    if (response.statusCode != 200) throw const IsbnLookupFailed();
+    try {
       final json = jsonDecode(response.body) as Map<String, dynamic>;
       final entry = json['ISBN:$clean'] as Map<String, dynamic>?;
       if (entry == null) return null;
@@ -1126,6 +1149,7 @@ class BookSearchService {
       final firstPublishYear = map['first_publish_year'] as int?;
       final ratingsAverage = (map['ratings_average'] as num?)?.toDouble();
       final ratingsCount = map['ratings_count'] as int?;
+      final editionCount = map['edition_count'] as int?;
       final workKey = map['key'] as String?;
 
       // The edition's cover where it has one. A work's own cover is one Open
@@ -1144,6 +1168,7 @@ class BookSearchService {
         firstPublishYear: firstPublishYear,
         ratingsAverage: ratingsAverage,
         ratingsCount: ratingsCount,
+        editionCount: editionCount,
         workKey: workKey,
       );
     } catch (_) {

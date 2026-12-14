@@ -1,10 +1,15 @@
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:read_stats/data/database/database_helper.dart';
+import 'package:read_stats/data/repositories/book_repository.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
+import 'package:read_stats/data/services/recent_searches_service.dart';
 import 'package:read_stats/ui/pages/book/book_form_page.dart';
 import 'package:read_stats/ui/pages/book_search/book_scanner_page.dart';
 import 'package:read_stats/ui/pages/book_search/edition_picker_page.dart';
+import 'package:read_stats/ui/pages/book_search/widgets/search_result_tile.dart';
+import 'package:read_stats/ui/pages/book_search/widgets/search_start_view.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 
 class BookSearchSheet extends StatefulWidget {
@@ -49,10 +54,24 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
 
   bool get _hasMore => _results.length < _totalFound;
 
+  List<String> _recent = const [];
+
+  /// The library's books by Open Library work and by title and author, to
+  /// mark results already in it with the shelf they're on.
+  Map<String, int> _shelfByWork = const {};
+  Map<String, int> _shelfByTitle = const {};
+  Map<int, String> _shelfNames = const {};
+
   @override
   void initState() {
     super.initState();
     AnalyticsService.instance.screen('book_search');
+    RecentSearchesService.load().then((list) {
+      if (mounted) setState(() => _recent = list);
+    });
+    _loadLibrary();
+    // A book added from here shows as in the library on coming back.
+    DatabaseHelper.booksChanged.addListener(_loadLibrary);
     _searchController.addListener(() {
       if (_searchController.text.isEmpty) {
         setState(() {
@@ -82,10 +101,75 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
 
   @override
   void dispose() {
+    DatabaseHelper.booksChanged.removeListener(_loadLibrary);
     _searchController.dispose();
     _searchFocusNode.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  static String _titleKey(String title, String author) =>
+      '${title.trim().toLowerCase()}|${author.trim().toLowerCase()}';
+
+  Future<void> _loadLibrary() async {
+    final repo = BookRepository();
+    try {
+      final books = await repo.getBooks();
+      final shelves = await repo.getShelves();
+      if (!mounted) return;
+      setState(() {
+        _shelfByWork = {
+          for (final b in books)
+            if (b.openLibraryKey != null) b.openLibraryKey!: b.shelfId,
+        };
+        _shelfByTitle = {
+          for (final b in books) _titleKey(b.title, b.author): b.shelfId,
+        };
+        _shelfNames = {
+          for (final s in shelves)
+            if (s['id'] is int && s['name'] is String)
+              s['id'] as int: s['name'] as String,
+        };
+      });
+    } catch (_) {
+      // Results just go unmarked.
+    }
+  }
+
+  /// The shelf [result] is on, if it's already in the library.
+  String? _shelfOf(BookSearchResult result) {
+    final key = result.workKey;
+    final id = (key == null ? null : _shelfByWork[key]) ??
+        _shelfByTitle[_titleKey(result.title, result.author)];
+    if (id == null) return null;
+    return _shelfNames[id] ?? 'Library';
+  }
+
+  /// Searches for [query] typed or picked by the reader, and keeps it
+  /// among the recent searches.
+  void _submit(String query) {
+    final text = query.trim();
+    if (text.isEmpty) return;
+    if (_searchController.text != text) {
+      _searchController.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    }
+    _search(text);
+    RecentSearchesService.add(text).then((list) {
+      if (mounted) setState(() => _recent = list);
+    });
+  }
+
+  Future<void> _removeRecent(String query) async {
+    final list = await RecentSearchesService.remove(query);
+    if (mounted) setState(() => _recent = list);
+  }
+
+  Future<void> _clearRecent() async {
+    await RecentSearchesService.clear();
+    if (mounted) setState(() => _recent = const []);
   }
 
   void _dismissKeyboard() {
@@ -233,6 +317,10 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final hasText = _searchController.text.isNotEmpty;
+    // The other ways to add a book: along the bottom before a search and
+    // when one finds nothing; with results up, the scan icon at the top.
+    final showAddBar =
+        !_isLoading && _error == null && (!_searched || _results.isEmpty);
 
     return Scaffold(
       appBar: AppBar(
@@ -247,19 +335,21 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
             hintStyle: TextStyle(color: theme.colorScheme.onSurfaceVariant),
           ),
           textInputAction: TextInputAction.search,
-          onSubmitted: _search,
+          onSubmitted: _submit,
         ),
         actions: [
           if (hasText)
             IconButton(
               icon: const Icon(Icons.close),
+              tooltip: 'Clear',
               onPressed: () => _searchController.clear(),
             ),
-          IconButton(
-            icon: const Icon(FluentIcons.barcode_scanner_24_regular),
-            tooltip: 'Scan',
-            onPressed: _openScanner,
-          ),
+          if (!showAddBar)
+            IconButton(
+              icon: const Icon(FluentIcons.barcode_scanner_24_regular),
+              tooltip: 'Scan barcode',
+              onPressed: _openScanner,
+            ),
         ],
       ),
       body: GestureDetector(
@@ -270,6 +360,12 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
           children: [
             if (hasText) _buildScopeChips(theme),
             Expanded(child: _buildBody(theme)),
+            if (showAddBar)
+              SearchAddBar(
+                accent: widget.settingsViewModel.accentColorNotifier.value,
+                onScan: _openScanner,
+                onAddManually: _openManualForm,
+              ),
           ],
         ),
       ),
@@ -326,7 +422,7 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.wifi_off_outlined, size: 56, color: theme.colorScheme.error),
+              Icon(Icons.wifi_off, size: 56, color: theme.colorScheme.error),
               const SizedBox(height: 16),
               Text(
                 "You're offline",
@@ -346,8 +442,8 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
               const SizedBox(height: 40),
               OutlinedButton.icon(
                 onPressed: _openManualForm,
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('Add manually'),
+                icon: const Icon(Icons.edit, size: 18),
+                label: const Text('Add Manually'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: theme.colorScheme.onSurfaceVariant,
                   side: BorderSide(color: theme.colorScheme.outlineVariant),
@@ -361,64 +457,21 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
       );
     }
     if (!_searched) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.search, size: 48, color: theme.colorScheme.outlineVariant),
-            const SizedBox(height: 12),
-            Text(
-              'Search by title, author, or keyword',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 32),
-            Center(
-              child: OutlinedButton.icon(
-                onPressed: _openManualForm,
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('Add manually'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: theme.colorScheme.onSurfaceVariant,
-                  side: BorderSide(color: theme.colorScheme.outlineVariant),
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                ),
-              ),
-            ),
-          ],
-        ),
+      return SearchStartView(
+        recent: _recent,
+        typed: _searchController.text,
+        onRecent: _submit,
+        onRemoveRecent: _removeRecent,
+        onClearRecent: _clearRecent,
       );
     }
 
     if (_results.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.search_off, size: 56, color: theme.colorScheme.outlineVariant),
-            const SizedBox(height: 12),
-            Text(
-              'No results found',
-              style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 24),
-            OutlinedButton.icon(
-              onPressed: _openManualForm,
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add manually'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: theme.colorScheme.onSurfaceVariant,
-                side: BorderSide(color: theme.colorScheme.outlineVariant),
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-              ),
-            ),
-          ],
-        ),
+      return _NoResults(
+        query: _searchController.text.trim(),
+        filtered: _scope != BookSearchScope.all,
+        onSearchAll: () =>
+            _search(_searchController.text, scope: BookSearchScope.all),
       );
     }
 
@@ -496,9 +549,11 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
                       ),
                     );
                   }
-                  return _BookResultTile(
-                    result: _results[index],
-                    onTap: () => _openForm(_results[index]),
+                  final result = _results[index];
+                  return SearchResultTile(
+                    result: result,
+                    shelfName: _shelfOf(result),
+                    onTap: () => _openForm(result),
                   );
                 },
               ),
@@ -520,143 +575,57 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
   }
 }
 
-class _BookResultTile extends StatelessWidget {
-  final BookSearchResult result;
-  final VoidCallback onTap;
+/// A search that found nothing, and what to try. The other ways to add it
+/// are in the bar below.
+class _NoResults extends StatelessWidget {
+  const _NoResults({
+    required this.query,
+    required this.filtered,
+    required this.onSearchAll,
+  });
 
-  const _BookResultTile({required this.result, required this.onTap});
+  final String query;
+
+  /// Narrowed to a title, author, subject or ISBN.
+  final bool filtered;
+  final VoidCallback onSearchAll;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final secondary = theme.colorScheme.onSurfaceVariant;
-
-    final metaParts = <String>[
-      if (result.firstPublishYear != null) '${result.firstPublishYear}',
-      if (result.pageCount != null) '${result.pageCount} pages',
-    ];
-
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              width: 64,
-              height: 96,
-              child: result.thumbnailUrl != null
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: Image.network(
-                        result.thumbnailUrl!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => _placeholder(theme),
-                      ),
-                    )
-                  : _placeholder(theme),
+            Icon(Icons.search_off, size: 56, color: muted),
+            const SizedBox(height: 12),
+            Text(
+              'No books found for “$query”',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium,
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    result.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                  if (result.author.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      result.author,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(color: secondary),
-                    ),
-                  ],
-                  if (metaParts.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      metaParts.join(' · '),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: secondary,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
-                  if (result.ratingsAverage != null || result.ratingsCount != null) ...[
-                    const SizedBox(height: 4),
-                    _RatingRow(
-                      average: result.ratingsAverage,
-                      count: result.ratingsCount,
-                      theme: theme,
-                    ),
-                  ],
-                ],
+            const SizedBox(height: 6),
+            Text(
+              filtered
+                  ? 'Try searching everything instead of just this filter.'
+                  : 'Check the spelling, or try just the title or the '
+                      "author's last name.",
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+            ),
+            if (filtered) ...[
+              const SizedBox(height: 16),
+              FilledButton.tonal(
+                onPressed: onSearchAll,
+                child: const Text('Search Everything'),
               ),
-            ),
+            ],
           ],
         ),
       ),
     );
-  }
-
-  Widget _placeholder(ThemeData theme) {
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Center(
-        child: Icon(Icons.book_outlined, size: 22, color: theme.colorScheme.outlineVariant),
-      ),
-    );
-  }
-}
-
-class _RatingRow extends StatelessWidget {
-  final double? average;
-  final int? count;
-  final ThemeData theme;
-
-  const _RatingRow({this.average, this.count, required this.theme});
-
-  @override
-  Widget build(BuildContext context) {
-    final amber = Colors.amber.shade600;
-    return Row(
-      children: [
-        Icon(Icons.star_rounded, size: 13, color: amber),
-        const SizedBox(width: 3),
-        if (average != null)
-          Text(
-            average!.toStringAsFixed(2),
-            style: theme.textTheme.bodySmall?.copyWith(
-              fontSize: 11,
-              color: amber,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        if (count != null) ...[
-          const SizedBox(width: 4),
-          Text(
-            '(${_formatCount(count!)})',
-            style: theme.textTheme.bodySmall?.copyWith(
-              fontSize: 11,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  String _formatCount(int n) {
-    if (n >= 1000000) return '${(n / 1000000).toStringAsFixed(1)}M';
-    if (n >= 1000) return '${(n / 1000).toStringAsFixed(n >= 10000 ? 0 : 1)}k';
-    return '$n';
   }
 }

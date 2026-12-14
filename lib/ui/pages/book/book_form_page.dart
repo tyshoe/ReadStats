@@ -69,6 +69,14 @@ class BookFormPage extends StatefulWidget {
   final String? initialSeriesName;
   final double? initialSeriesPosition;
 
+  /// Prefills the ISBN of a new book — one the scanner read but Open
+  /// Library doesn't have.
+  final String? initialIsbn;
+
+  /// How a new book counts in analytics: `form`, or `scan` when the scanner
+  /// opened this form.
+  final String addMethod;
+
   const BookFormPage({
     super.key,
     this.book,
@@ -82,6 +90,8 @@ class BookFormPage extends StatefulWidget {
     this.coverSettled = false,
     this.initialSeriesName,
     this.initialSeriesPosition,
+    this.initialIsbn,
+    this.addMethod = 'form',
   }) : isEditing = book != null;
 
   bool get isReturnMode => onSubmitData != null;
@@ -191,6 +201,9 @@ class _BookFormPageState extends State<BookFormPage> {
       _prefillFromSearchResult(widget.searchResult!);
     }
     if (widget.coverSettled) _cover.file = widget.initialCover;
+    if (widget.initialIsbn != null && !widget.isEditing) {
+      _isbnController.text = widget.initialIsbn!;
+    }
 
     if (widget.initialSeriesName != null) {
       _seriesController.text = widget.initialSeriesName!;
@@ -573,7 +586,7 @@ class _BookFormPageState extends State<BookFormPage> {
       // isEditing, but without an id).
       if (widget.book?['id'] == null) {
         AnalyticsService.instance
-            .bookAdded(method: 'form', bookTypeId: _selectedBookType + 1);
+            .bookAdded(method: widget.addMethod, bookTypeId: _selectedBookType + 1);
       }
       if (_shelfId == Shelf.finished && !wasFinished) {
         AnalyticsService.instance.bookFinished(bookTypeId: _selectedBookType + 1);
@@ -1032,9 +1045,22 @@ class _BookFormPageState extends State<BookFormPage> {
     }
   }
 
+  /// Fills in what's empty from the scanned [isbn]'s book.
   Future<void> _lookupByIsbn(String isbn) async {
-    final result = await BookSearchService.lookupByIsbn(isbn);
-    if (result == null || !mounted) return;
+    final BookSearchResult? result;
+    try {
+      result = await BookSearchService.lookupByIsbn(isbn);
+    } on IsbnLookupFailed {
+      if (mounted) {
+        AppSnackbar.show("Couldn't reach Open Library to look up that ISBN");
+      }
+      return;
+    }
+    if (!mounted) return;
+    if (result == null) {
+      AppSnackbar.show('Open Library has no book with that ISBN');
+      return;
+    }
     if (_titleController.text.isEmpty) {
       _titleController.text = result.title;
     }
@@ -1048,9 +1074,9 @@ class _BookFormPageState extends State<BookFormPage> {
     _fillSeries(result.edition, result.workKey);
     _fillDescription(result.edition, result.workKey);
     _yearFill.fetch(result.workKey);
+    final found = result.edition;
     setState(() {
       // The scanned ISBN is this edition, unless the reader has typed on.
-      final found = result.edition;
       if (found != null && found.hasIsbn(_isbnController.text.trim())) {
         _edition = found;
         _fillLanguage(found.language);
