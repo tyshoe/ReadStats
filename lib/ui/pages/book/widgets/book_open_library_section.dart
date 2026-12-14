@@ -7,7 +7,8 @@ import 'package:url_launcher/url_launcher.dart';
 /// The book's links to Open Library — the work (the book in every edition)
 /// and the reader's own edition, each opening its page there — and the way
 /// to update the book from them. Links read as rows and the update as a
-/// button, so the two never look alike.
+/// button, so the two never look alike. A book not linked yet shows no
+/// links, just what linking does and the button to do it.
 class BookOpenLibrarySection extends StatelessWidget {
   final Map<String, dynamic> book;
 
@@ -20,7 +21,8 @@ class BookOpenLibrarySection extends StatelessWidget {
     required this.onUpdate,
   });
 
-  /// Whether [book] has anything to show here.
+  /// Whether [book] has anything to show here: a link, or an ISBN to link
+  /// it by.
   static bool hasLinks(Map<String, dynamic> book) =>
       _workId(book) != null ||
       _editionId(book) != null ||
@@ -36,39 +38,9 @@ class BookOpenLibrarySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
     final workId = _workId(book);
     final editionId = _editionId(book);
-    final isbn = BookSearchService.asIsbn(book['isbn'] as String? ?? '');
-
-    final rows = <Widget>[
-      if (workId != null)
-        _LinkRow(
-          icon: Icons.auto_stories,
-          label: 'Work',
-          value: workId,
-          hint: 'Every edition of this book',
-          path: '/works/$workId',
-        ),
-      if (editionId != null)
-        _LinkRow(
-          icon: Icons.book,
-          label: 'Edition',
-          value: editionId,
-          hint: 'Your copy',
-          path: '/books/$editionId',
-        )
-      // Open Library forwards an ISBN to its edition's page.
-      else if (isbn != null)
-        _LinkRow(
-          icon: Icons.book,
-          label: 'Edition',
-          value: 'ISBN $isbn',
-          hint: 'Not linked yet',
-          path: '/isbn/$isbn',
-        ),
-    ];
+    final linked = workId != null || editionId != null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -76,31 +48,96 @@ class BookOpenLibrarySection extends StatelessWidget {
         const DetailHeading('Open Library'),
         DetailCard(
           padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ...rows,
-              if (onUpdate != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-                  child: FilledButton.tonalIcon(
-                    onPressed: onUpdate,
-                    icon: const Icon(Icons.sync, size: 18),
-                    label: const Text('Update from Open Library'),
-                  ),
-                ),
-              if (workId == null && editionId == null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
-                  child: Text(
-                    'Updating links this book to Open Library.',
-                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                  ),
-                ),
-            ],
-          ),
+          child: linked
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (workId != null)
+                      _LinkRow(
+                        icon: Icons.auto_stories,
+                        label: 'Work',
+                        value: workId,
+                        hint: 'Every edition of this book',
+                        path: '/works/$workId',
+                      ),
+                    if (editionId != null)
+                      _LinkRow(
+                        icon: Icons.book,
+                        label: 'Edition',
+                        value: editionId,
+                        hint: 'Your copy',
+                        path: '/books/$editionId',
+                      ),
+                    if (onUpdate != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+                        child: FilledButton.tonalIcon(
+                          onPressed: onUpdate,
+                          icon: const Icon(Icons.sync, size: 18),
+                          label: const Text('Update from Open Library'),
+                        ),
+                      ),
+                  ],
+                )
+              : _NotLinked(onLink: onUpdate),
         ),
       ],
+    );
+  }
+}
+
+/// A book with no Open Library record yet: what linking it does, and the
+/// button that does it (the update page, which finds it by its ISBN).
+class _NotLinked extends StatelessWidget {
+  final VoidCallback? onLink;
+
+  const _NotLinked({required this.onLink});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.link_off, size: 20, color: muted),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Not linked yet',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Link it to fill in missing details like the cover, '
+                      'series and description from its ISBN.',
+                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (onLink != null) ...[
+            const SizedBox(height: 12),
+            FilledButton.tonalIcon(
+              onPressed: onLink,
+              icon: const Icon(Icons.link, size: 18),
+              label: const Text('Link to Open Library'),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
