@@ -45,6 +45,7 @@ import 'package:read_stats/ui/pages/series/series_page.dart';
 import 'package:read_stats/ui/pages/series/widgets/next_in_series_sheet.dart';
 import 'package:read_stats/ui/pages/sessions/fullscreen_timer_page.dart';
 import 'package:read_stats/ui/pages/sessions/session_form_page.dart';
+import 'package:read_stats/ui/pages/sessions/widgets/live_timer_routes.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/reading_dates_row.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
@@ -365,7 +366,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
   bool get _timingThisBook => _sessionRunning && _timer.bookId == _id;
 
   /// Starts a timed session of this book and hands over to the fullscreen
-  /// timer, as Tracking's Start does. Only offered while no session runs.
+  /// timer, as Sessions's Start does. Only offered while no session runs.
   Future<void> _startReading() async {
     if (_sessionRunning) return;
     _timer.start(_id, source: 'book_page');
@@ -376,6 +377,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
     final finished = await Navigator.push<Map<String, dynamic>?>(
       context,
       MaterialPageRoute(
+        settings: LiveTimer.timerRouteSettings,
         builder: (_) => FullscreenTimerPage(
           book: _book,
           timerService: ReadingTimerService.instance,

@@ -79,8 +79,9 @@ class _BookPageProgressState extends State<BookPageProgress> {
     return _ProgressLine(
       fraction: fraction,
       color: widget.color,
-      place: page > 0 ? 'On page $page' : '$_pagesRead pages read',
-      amount: '$_pagesRead of $total pages · ${(fraction * 100).round()}%',
+      place: page > 0
+          ? 'On page $page · $_pagesRead of $total read'
+          : '$_pagesRead of $total pages read',
     );
   }
 }
@@ -174,10 +175,8 @@ class _BookAudioProgressState extends State<BookAudioProgress> {
       fraction: fraction,
       color: widget.color,
       place: _countsDown
-          ? '${_formatMinutes(total - listened)} left'
-          : 'At ${_formatMinutes(listened)}',
-      amount: '${_formatMinutes(listened)} of ${_formatMinutes(total)}'
-          ' · ${(fraction * 100).round()}%',
+          ? '${_formatMinutes(total - listened)} left of ${_formatMinutes(total)}'
+          : '${_formatMinutes(listened)} of ${_formatMinutes(total)}',
     );
   }
 }
@@ -189,47 +188,56 @@ String _formatMinutes(int minutes) {
   return h > 0 ? '${h}h' : '${m}m';
 }
 
-/// The bar, with where the reader is under its left end and how much of the
-/// book that comes to under its right.
+/// The bar, with where the reader is under its left end and how far through
+/// the book that comes to, as a percentage, under its right.
 class _ProgressLine extends StatelessWidget {
   final double fraction;
   final Color color;
   final String place;
-  final String amount;
 
   const _ProgressLine({
     required this.fraction,
     required this.color,
     required this.place,
-    required this.amount,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final style = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurface.withAlpha(160),
-    );
+    final scheme = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(top: 10, left: 2, right: 2),
+      padding: const EdgeInsets.only(top: 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Text(
+                  place,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              Text(
+                '${(fraction * 100).round()}%',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
           ClipRRect(
             borderRadius: BorderRadius.circular(3),
             child: LinearProgressIndicator(
               value: fraction,
-              minHeight: 5,
-              backgroundColor: theme.colorScheme.surfaceContainerHighest,
+              minHeight: 6,
+              backgroundColor: scheme.surfaceContainerHighest,
               valueColor: AlwaysStoppedAnimation<Color>(color),
             ),
-          ),
-          const SizedBox(height: 5),
-          Row(
-            children: [
-              Expanded(child: Text(place, style: style)),
-              Text(amount, style: style),
-            ],
           ),
         ],
       ),

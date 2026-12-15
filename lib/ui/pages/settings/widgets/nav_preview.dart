@@ -102,7 +102,7 @@ class NavPreview extends StatelessWidget {
       BottomBarItem(
         icon: const Icon(FluentIcons.calendar_16_filled),
         selectedIcon: Icon(FluentIcons.calendar_16_filled, color: accent),
-        title: const Text('Tracking'),
+        title: const Text('Sessions'),
         unSelectedColor: Colors.grey,
         selectedColor: accent,
       ),

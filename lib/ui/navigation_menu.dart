@@ -10,6 +10,8 @@ import 'package:read_stats/data/services/reading_timer_service.dart';
 import 'package:read_stats/ui/pages/library/library_page.dart';
 import 'package:read_stats/ui/pages/profile/profile_page.dart';
 import 'package:read_stats/ui/pages/sessions/sessions_page.dart';
+import 'package:read_stats/ui/pages/sessions/widgets/live_timer_bar.dart';
+import 'package:read_stats/ui/pages/sessions/widgets/live_timer_routes.dart';
 import 'package:read_stats/ui/pages/settings/settings_page.dart';
 import 'package:read_stats/ui/pages/statistics/statistics_page.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
@@ -57,10 +59,6 @@ class NavigationMenu extends StatefulWidget {
 class _NavigationMenuState extends State<NavigationMenu> {
   late int _activeTabIndex;
 
-  /// Which of Tracking's tabs it opens on next: Goals when Profile sends the
-  /// reader there, else Sessions.
-  int _trackingTab = 0;
-
   @override
   void initState() {
     super.initState();
@@ -68,6 +66,8 @@ class _NavigationMenuState extends State<NavigationMenu> {
     _logTab(_activeTabIndex);
   }
 
+  // Analytics names, kept as first sent: the Sessions tab stays 'tracking'
+  // so its history in reports carries on unbroken.
   static const _tabNames = ['library', 'tracking', 'stats', 'profile'];
 
   void _logTab(int index) => AnalyticsService.instance.screen(_tabNames[index]);
@@ -82,7 +82,11 @@ class _NavigationMenuState extends State<NavigationMenu> {
           builder: (context, tabVisibility, child) {
             return Scaffold(
               body: _getPage(_activeTabIndex),
-              bottomNavigationBar: Container(
+              bottomNavigationBar: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildLiveTimerBar(accentColor),
+                  Container(
                 decoration: BoxDecoration(
                   border: Border(
                     top: BorderSide(
@@ -96,10 +100,9 @@ class _NavigationMenuState extends State<NavigationMenu> {
                   currentIndex: _activeTabIndex,
                   onTap: (index) {
                     if (index != _activeTabIndex) _logTab(index);
-                    setState(() {
-                      _activeTabIndex = index;
-                      _trackingTab = 0;
-                    });
+                    // Sessions always opens at the top, its timer card in view.
+                    if (index == 1) LiveTimer.timerCardInView.value = true;
+                    setState(() => _activeTabIndex = index);
                   },
                   option: AnimatedBarOptions(
                     iconSize: 28,
@@ -109,8 +112,45 @@ class _NavigationMenuState extends State<NavigationMenu> {
                   backgroundColor: Theme.of(context).colorScheme.surface,
                 ),
               ),
+                ],
+              ),
             );
           },
+        );
+      },
+    );
+  }
+
+  /// The running session, above the navigation on every tab, so the reader
+  /// always knows a timer is going — except on Sessions while its own timer
+  /// card is on screen, where the bar would only repeat it.
+  Widget _buildLiveTimerBar(Color accentColor) {
+    final timer = widget.timerService;
+    return ListenableBuilder(
+      listenable: Listenable.merge([timer, LiveTimer.timerCardInView]),
+      builder: (context, _) {
+        final book =
+            widget.books.where((b) => b['id'] == timer.bookId).firstOrNull;
+        final visible = timer.state != TimerState.idle &&
+            book != null &&
+            !(_activeTabIndex == 1 && LiveTimer.timerCardInView.value);
+        return LiveTimerBar(
+          visible: visible,
+          timerService: timer,
+          book: book,
+          accent: accentColor,
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+          onTap: () => openLiveTimer(
+            navigator: Navigator.of(context),
+            book: book!,
+            timerService: timer,
+            settingsViewModel: widget.settingsViewModel,
+            bookRepository: widget.bookRepository,
+            onSessionSaved: () {
+              widget.refreshSessions();
+              widget.refreshBooks();
+            },
+          ),
         );
       },
     );
@@ -128,7 +168,7 @@ class _NavigationMenuState extends State<NavigationMenu> {
       BottomBarItem(
         icon: Icon(FluentIcons.calendar_16_filled),
         selectedIcon: Icon(FluentIcons.calendar_16_filled, color: accentColor),
-        title: Text('Tracking'),
+        title: Text('Sessions'),
         unSelectedColor: Colors.grey,
         selectedColor: accentColor,
       ),
@@ -169,9 +209,7 @@ class _NavigationMenuState extends State<NavigationMenu> {
           settingsViewModel: widget.settingsViewModel,
           sessionRepository: widget.sessionRepository,
           bookRepository: widget.bookRepository,
-          goalRepository: widget.goalRepository,
           timerService: widget.timerService,
-          initialTab: _trackingTab,
         );
       case 2:
         return StatisticsPage(
@@ -188,13 +226,6 @@ class _NavigationMenuState extends State<NavigationMenu> {
           sessions: widget.sessions,
           settingsViewModel: widget.settingsViewModel,
           goalRepository: widget.goalRepository,
-          onOpenGoals: () {
-            _logTab(1);
-            setState(() {
-              _activeTabIndex = 1;
-              _trackingTab = 1;
-            });
-          },
           onOpenSettings: (ctx) {
             AnalyticsService.instance.screen('settings');
             Navigator.of(ctx).push(

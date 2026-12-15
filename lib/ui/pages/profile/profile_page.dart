@@ -19,10 +19,12 @@ import 'package:read_stats/ui/pages/profile/spending_page.dart';
 import 'package:read_stats/ui/pages/profile/top_books_page.dart';
 import 'package:read_stats/ui/pages/profile/widgets/achievements_card.dart';
 import 'package:read_stats/ui/pages/profile/widgets/preset_avatar_option.dart';
-import 'package:read_stats/ui/pages/profile/widgets/profile_hero_stat.dart';
 import 'package:read_stats/ui/pages/profile/widgets/top_books_card.dart';
 import 'package:read_stats/ui/pages/profile/widgets/top_books_layout_sheet.dart';
+import 'package:read_stats/ui/pages/sessions/goals_page.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/widgets/goals_summary.dart';
+import 'package:read_stats/ui/widgets/hero_stats.dart';
 import 'package:read_stats/ui/widgets/image_editor_page.dart';
 
 /// The reader's identity surface: avatar + name, lifetime headline stats, and
@@ -37,9 +39,6 @@ class ProfilePage extends StatefulWidget {
   /// Open the full Settings page (gear in the app bar).
   final void Function(BuildContext context) onOpenSettings;
 
-  /// Switch to Tracking's Goals tab, where goals are set and changed.
-  final VoidCallback onOpenGoals;
-
   const ProfilePage({
     super.key,
     required this.books,
@@ -47,7 +46,6 @@ class ProfilePage extends StatefulWidget {
     required this.settingsViewModel,
     required this.goalRepository,
     required this.onOpenSettings,
-    required this.onOpenGoals,
   });
 
   @override
@@ -612,35 +610,21 @@ class _ProfilePageState extends State<ProfilePage> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 16),
-          child: IntrinsicHeight(
-            child: Row(
-              children: [
-                ProfileHeroStat(label: 'Books', value: _compact(_stats.booksFinished)),
-                _heroDivider(theme),
-                ProfileHeroStat(label: 'Hours', value: _compact(_stats.totalHours)),
-                _heroDivider(theme),
-                ProfileHeroStat(
-                    label: 'Pages', value: _compact(_stats.totalPagesRead)),
-                _heroDivider(theme),
-                ProfileHeroStat(
-                  label: 'Best streak',
-                  value: '${_stats.longestWeekStreak}w',
-                ),
-              ],
-            ),
+          child: HeroStatsRow(
+            stats: [
+              HeroStat(label: 'Books', value: _compact(_stats.booksFinished)),
+              HeroStat(label: 'Hours', value: _compact(_stats.totalHours)),
+              HeroStat(label: 'Pages', value: _compact(_stats.totalPagesRead)),
+              HeroStat(
+                label: 'Best streak',
+                value: '${_stats.longestWeekStreak}w',
+              ),
+            ],
           ),
         ),
       ),
     );
   }
-
-  Widget _heroDivider(ThemeData theme) => VerticalDivider(
-        width: 1,
-        thickness: 1,
-        indent: 4,
-        endIndent: 4,
-        color: theme.dividerColor.withAlpha(80),
-      );
 
   /// The way in to the spending page — one row, and only for readers who
   /// turned spending on in Settings. Everyone else never sees money.
@@ -720,172 +704,30 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  /// The Goals page, where goals are set and changed; the mirror here is
+  /// reloaded on the way back in case any were.
+  Future<void> _openGoals() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => GoalsPage(
+          goalRepository: widget.goalRepository,
+          settingsViewModel: widget.settingsViewModel,
+        ),
+      ),
+    );
+    _loadGoals();
+  }
+
   Widget _buildGoals(ThemeData theme, Color accent) {
-    // Hide entirely until loaded to avoid a flash; goal management lives in
-    // Tracking — this is a progress mirror, its heading the way there.
+    // Hide entirely until loaded to avoid a flash; goals are managed on the
+    // Goals page — this is a progress mirror, its heading the way there.
     if (!_goalsLoaded) return const SizedBox.shrink();
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Like Achievements' "See all": the heading opens where goals live.
-          GestureDetector(
-            onTap: widget.onOpenGoals,
-            behavior: HitTestBehavior.opaque,
-            child: Row(
-              children: [
-                Text(
-                  'Goals',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  _goals.isEmpty ? 'Set a goal' : 'Manage',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: accent,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (_goals.isEmpty)
-            Card(
-              margin: EdgeInsets.zero,
-              clipBehavior: Clip.antiAlias,
-              shape:
-                  RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              child: InkWell(
-                onTap: widget.onOpenGoals,
-                child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Icon(Icons.flag_outlined,
-                        size: 20, color: theme.colorScheme.onSurfaceVariant),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'No goals yet — set one in Tracking to track your habit.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                ),
-              ),
-            )
-          else
-            Card(
-              margin: EdgeInsets.zero,
-              shape:
-                  RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                child: Column(
-                  children: [
-                    for (var i = 0; i < _goals.length; i++)
-                      _buildGoalRow(theme, accent, _goals[i]),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
+    return GoalsSummary(
+      goals: [for (final g in _goals) (g.goal, g.progress)],
+      accent: accent,
+      onOpen: _openGoals,
     );
-  }
-
-  Widget _buildGoalRow(ThemeData theme, Color accent, _GoalProgress gp) {
-    final metric = gp.goal.metric;
-    final p = gp.progress;
-    final met = p.met;
-    // When complete, switch to the same green completion color used by the
-    // tracking goals so a met goal reads as "done" rather than just accented.
-    final completionColor = _completionColor(accent);
-    final barColor = met ? completionColor : accent.withAlpha(200);
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        children: [
-          Icon(_metricIcon(metric), size: 20, color: accent),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      metric.label,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      gp.goal.period.label,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const Spacer(),
-                    if (met)
-                      Icon(Icons.check_circle, size: 16, color: completionColor),
-                    if (met) const SizedBox(width: 4),
-                    Text(
-                      '${metric.cardDisplay(p.actual)} / ${metric.unitLabel(p.target)}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: p.ratio,
-                    minHeight: 6,
-                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                    valueColor: AlwaysStoppedAnimation(barColor),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Mirrors the tracking goals' completion color: green normally, with a blue
-  // fallback when the accent itself is green-ish so the "complete" state stays
-  // visually distinct from the accent.
-  Color _completionColor(Color accent) {
-    final hue = HSLColor.fromColor(accent).hue;
-    if (hue >= 80 && hue <= 170) return const Color(0xFF2196F3);
-    return Colors.green.shade600;
-  }
-
-  IconData _metricIcon(GoalMetric metric) {
-    switch (metric) {
-      case GoalMetric.booksFinished:
-        return Icons.local_library_rounded;
-      case GoalMetric.timeReading:
-        return Icons.schedule_rounded;
-      case GoalMetric.pagesRead:
-        return Icons.menu_book_rounded;
-      case GoalMetric.sessions:
-        return Icons.event_repeat_rounded;
-    }
   }
 
   static const _recentActivityCount = 5;

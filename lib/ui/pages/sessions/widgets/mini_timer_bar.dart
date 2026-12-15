@@ -2,17 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/data/services/reading_timer_service.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 
-/// The running session, shrunk to one line: shown pinned at the top of the
-/// Sessions tab once the full timer card has scrolled out of view, so the
-/// session list can be browsed without the card in the way and without losing
-/// the clock or the pause button.
+/// The running session, shrunk to one line: the live timer bar shown on every
+/// page but the timer's own (see LiveTimerBar), so the reader always knows a
+/// session is going and can pause it from anywhere.
 class MiniTimerBar extends StatelessWidget {
   final ReadingTimerService timerService;
   final Map<String, dynamic>? book;
   final Color accent;
 
-  /// Brings the full card back — the bar is a stand-in for it, not a second
-  /// set of controls.
+  /// Opens the full timer — the bar is a stand-in for it, not a second set
+  /// of controls.
   final VoidCallback onTap;
 
   const MiniTimerBar({
@@ -42,7 +41,7 @@ class MiniTimerBar extends StatelessWidget {
         return Material(
           color: theme.colorScheme.surfaceContainerHigh,
           elevation: 3,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
@@ -64,6 +63,9 @@ class MiniTimerBar extends StatelessWidget {
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                       fontFeatures: const [FontFeature.tabularFigures()],
+                      color: isRunning
+                          ? theme.colorScheme.onSurface
+                          : theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -79,12 +81,19 @@ class MiniTimerBar extends StatelessWidget {
                       ),
                     ),
                   ),
-                  IconButton(
-                    tooltip: isRunning ? 'Pause' : 'Resume',
-                    icon: Icon(isRunning ? Icons.pause : Icons.play_arrow),
-                    color: accent,
-                    onPressed:
-                        isRunning ? timerService.pause : timerService.resume,
+                  // Labelled through semantics, not a tooltip: docked under the
+                  // navigator, the bar has no overlay for a tooltip to use.
+                  Semantics(
+                    label: isRunning ? 'Pause' : 'Resume',
+                    button: true,
+                    onTap: isRunning ? timerService.pause : timerService.resume,
+                    excludeSemantics: true,
+                    child: IconButton(
+                      icon: Icon(isRunning ? Icons.pause : Icons.play_arrow),
+                      color: accent,
+                      onPressed:
+                          isRunning ? timerService.pause : timerService.resume,
+                    ),
                   ),
                 ],
               ),

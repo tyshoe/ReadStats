@@ -157,12 +157,15 @@ const List<String> kWeekdayNames = <String>[
 
 /// The weekday a streak warning with [daysLeft] to spare lands on.
 ///
-/// Streak weeks are Monday-aligned — see `ReadingStats.weekOrdinal`, which this
-/// has to agree with — so the week runs out at the end of Sunday. One day left
-/// is therefore Sunday itself, and each extra day of notice steps back from
-/// there: five days left is Wednesday.
-int streakNoticeWeekday(int daysLeft) =>
-    DateTime.sunday + 1 - daysLeft.clamp(1, 7);
+/// Streak weeks are Sunday-aligned — see `ReadingStats.weekOrdinal`, which this
+/// has to agree with — so the week runs out at the end of Saturday. One day
+/// left is therefore Saturday itself, and each extra day of notice steps back
+/// from there: five days left is Tuesday.
+int streakNoticeWeekday(int daysLeft) {
+  final weekday = DateTime.saturday + 1 - daysLeft.clamp(1, 7);
+  // Seven days left is the Sunday the week starts on, numbered 7.
+  return weekday < DateTime.monday ? weekday + 7 : weekday;
+}
 
 /// Where [weekday] falls in the displayed week. Used to sort stored days so
 /// they read Sunday-first everywhere, rather than in numeric order — which

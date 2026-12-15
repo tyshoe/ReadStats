@@ -28,6 +28,8 @@ import 'package:read_stats/ui/pages/profile/milestone_celebration_page.dart';
 import 'package:read_stats/ui/pages/profile/profile_page.dart';
 import 'package:read_stats/ui/pages/series/widgets/next_in_series_sheet.dart';
 import 'package:read_stats/ui/pages/sessions/post_session_page.dart';
+import 'package:read_stats/ui/pages/sessions/widgets/live_timer_bar.dart';
+import 'package:read_stats/ui/pages/sessions/widgets/live_timer_routes.dart';
 import 'package:read_stats/ui/pages/settings/auto_backup_page.dart';
 import 'package:read_stats/ui/pages/settings/widgets/backup_result.dart';
 import 'package:read_stats/ui/pages/statistics/monthly_recap_page.dart';
@@ -115,6 +117,7 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
   late final _StackUnwindObserver _stackObserver = _StackUnwindObserver(
     _flushMilestones,
   );
+  final _liveTimerObserver = LiveTimerRouteObserver();
   late SettingsViewModel _settingsViewModel;
   bool _isReady = false;
   late bool _hasSeenOnboarding;
@@ -288,7 +291,7 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
   }
 
   /// Open the save page for the session whose Finish was tapped on the Live
-  /// Activity, as Finish on the Tracking timer does. Waits, like a
+  /// Activity, as Finish on the Sessions timer does. Waits, like a
   /// notification tap, until the books are in; every load calls back here.
   Future<void> _handleFinishRequest() async {
     final request = LiveActivityService.instance.finishRequested;
@@ -305,6 +308,7 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
 
     final result = await navigator.push<Map<String, dynamic>?>(
       MaterialPageRoute(
+        settings: LiveTimer.timerRouteSettings,
         builder: (_) => PostSessionPage(
           book: book,
           timerService: timer,
@@ -326,6 +330,25 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
         settingsViewModel: _settingsViewModel,
       );
     }
+  }
+
+  /// The docked live timer bar was tapped: open the full timer.
+  void _openLiveTimer() {
+    final navigator = _navigatorKey.currentState;
+    final timer = widget.timerService;
+    final book = _books.where((b) => b['id'] == timer.bookId).firstOrNull;
+    if (navigator == null || book == null) return;
+    openLiveTimer(
+      navigator: navigator,
+      book: book,
+      timerService: timer,
+      settingsViewModel: _settingsViewModel,
+      bookRepository: widget.bookRepository,
+      onSessionSaved: () {
+        _refreshSessions();
+        _refreshBooks();
+      },
+    );
   }
 
   /// Open the month a tapped recap notification was announcing.
@@ -569,10 +592,16 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
                   debugShowCheckedModeBanner: false,
                   scaffoldMessengerKey: scaffoldMessengerKey,
                   navigatorKey: _navigatorKey,
-                  navigatorObservers: [_stackObserver],
-                  builder: (context, child) => ImportBannerHost(
-                    child: TopNoticeHost(
-                      child: child ?? const SizedBox.shrink(),
+                  navigatorObservers: [_stackObserver, _liveTimerObserver],
+                  builder: (context, child) => LiveTimerDock(
+                    timerService: widget.timerService,
+                    books: _books,
+                    settingsViewModel: _settingsViewModel,
+                    onOpen: _openLiveTimer,
+                    child: ImportBannerHost(
+                      child: TopNoticeHost(
+                        child: child ?? const SizedBox.shrink(),
+                      ),
                     ),
                   ),
                   theme: AppTheme.lightTheme(_settingsViewModel),

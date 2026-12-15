@@ -240,7 +240,7 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
     _select(next);
   }
 
-  /// One month at a time, stepped either way — the same control Tracking uses
+  /// One month at a time, stepped either way — the same control Sessions uses
   /// for its calendar, because this page is looking at exactly one month too.
   ///
   /// A row of chips had to be scrolled sideways to reach anything, and grew
@@ -294,7 +294,7 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
     );
   }
 
-  /// The year-and-grid chooser Tracking hangs off its own month label.
+  /// The year-and-grid chooser Sessions hangs off its own month label.
   Future<void> _pickMonth() async {
     final picked = await showMonthPickerPopup(
       context: context,
@@ -306,7 +306,7 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
     if (picked != null && mounted) _select(picked);
   }
 
-  /// Swiped the way Tracking's calendar is: left for the month after, right
+  /// Swiped the way Sessions's calendar is: left for the month after, right
   /// for the one before.
   void _onSwipe(DragEndDetails details) {
     final velocity = details.primaryVelocity ?? 0;

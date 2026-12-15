@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 /// While [active], a band of light sweeps across [child] every couple of
 /// seconds — a nudge that a paused session is waiting on Resume. Shared by
-/// Tracking's timer card and the fullscreen timer.
+/// Sessions's timer card and the fullscreen timer.
 ///
 /// The sheen is clipped to a stadium, the shape of a default filled button,
 /// and never takes taps. Still under the system's reduce-motion setting.

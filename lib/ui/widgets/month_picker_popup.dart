@@ -4,7 +4,7 @@ import 'package:intl/intl.dart';
 /// The month chooser that drops out of a month label: a year stepper over a
 /// grid of the twelve months, with anything outside the readable range greyed.
 ///
-/// Shared by Tracking's calendar and the monthly recap, which both sit on one
+/// Shared by Sessions's calendar and the monthly recap, which both sit on one
 /// month at a time and both hang this off the label between their chevrons.
 ///
 /// Anchored under [anchorKey]'s widget rather than centred, so it reads as

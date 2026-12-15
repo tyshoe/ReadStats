@@ -1,22 +1,18 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:read_stats/data/models/cover_shape.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/data/repositories/book_repository.dart';
-import 'package:read_stats/data/repositories/goal_repository.dart';
 import 'package:read_stats/data/repositories/session_repository.dart';
 import 'package:read_stats/data/services/reading_timer_service.dart';
+import 'package:read_stats/domain/reading_stats.dart';
 import 'package:read_stats/ui/pages/series/widgets/next_in_series_sheet.dart';
 import 'package:read_stats/ui/pages/sessions/session_book_options.dart';
 import 'package:read_stats/ui/pages/sessions/session_form_page.dart';
-import 'package:read_stats/ui/pages/sessions/widgets/goals_tab.dart';
-import 'package:read_stats/ui/pages/sessions/widgets/mini_timer_bar.dart';
+import 'package:read_stats/ui/pages/sessions/widgets/live_timer_routes.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/reading_timer_widget.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/session_calendar.dart';
+import 'package:read_stats/ui/pages/sessions/widgets/session_day_group.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
-import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/month_picker_popup.dart';
 
 class SessionsPage extends StatefulWidget {
@@ -27,11 +23,7 @@ class SessionsPage extends StatefulWidget {
   final SettingsViewModel settingsViewModel;
   final SessionRepository sessionRepository;
   final BookRepository bookRepository;
-  final GoalRepository goalRepository;
   final ReadingTimerService timerService;
-
-  /// The tab to open on: 0 Sessions, 1 Goals.
-  final int initialTab;
 
   const SessionsPage({
     super.key,
@@ -42,60 +34,41 @@ class SessionsPage extends StatefulWidget {
     required this.settingsViewModel,
     required this.sessionRepository,
     required this.bookRepository,
-    required this.goalRepository,
     required this.timerService,
-    this.initialTab = 0,
   });
 
   @override
   State<SessionsPage> createState() => _SessionsPageState();
 }
 
-class _SessionsPageState extends State<SessionsPage>
-    with SingleTickerProviderStateMixin {
-  late TabController _tabController;
+class _SessionsPageState extends State<SessionsPage> {
   late Map<int, Map<String, dynamic>> _bookMap;
-  late String _dateFormatString;
-  late final VoidCallback _formatListener;
   late DateTime _selectedMonth;
-  int _monthStepDirection = 1;
   final GlobalKey _monthLabelKey = GlobalKey();
 
   /// The session list's scroll, and the timer card at the top of it: once the
-  /// card has scrolled out of view, a running session shows as a slim bar
-  /// pinned above the list instead.
+  /// card has scrolled out of view, a running session shows in the live timer
+  /// bar above the navigation instead, as it does on every other tab.
   final ScrollController _sessionsScroll = ScrollController();
   final GlobalKey _timerKey = GlobalKey();
-  bool _timerOutOfView = false;
 
   @override
   void initState() {
     super.initState();
     _sessionsScroll.addListener(_onSessionsScroll);
-    _tabController = TabController(
-      length: 2,
-      vsync: this,
-      initialIndex: widget.initialTab,
-    );
-    _tabController.addListener(() => setState(() {}));
     _initializeBookMap();
     final now = DateTime.now();
     _selectedMonth = DateTime(now.year, now.month);
-    _dateFormatString = widget.settingsViewModel.defaultDateFormatNotifier.value;
-
-    _formatListener = () {
-      if (mounted) {
-        setState(() {
-          _dateFormatString = widget.settingsViewModel.defaultDateFormatNotifier.value;
-        });
-      }
-    };
-    widget.settingsViewModel.defaultDateFormatNotifier.addListener(_formatListener);
   }
 
   @override
   void didUpdateWidget(covariant SessionsPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // The calendar has no pages before the first session's month.
+    final first = _firstSessionMonth;
+    if (first != null && _selectedMonth.isBefore(first)) {
+      _selectedMonth = first;
+    }
     if (oldWidget.books != widget.books) {
       _initializeBookMap();
       widget.refreshSessions();
@@ -105,71 +78,22 @@ class _SessionsPageState extends State<SessionsPage>
   @override
   void dispose() {
     _sessionsScroll.dispose();
-    _tabController.dispose();
-    widget.settingsViewModel.defaultDateFormatNotifier.removeListener(_formatListener);
     super.dispose();
   }
 
   void _onSessionsScroll() {
-    final cardHeight = _timerKey.currentContext?.size?.height ?? 150;
-    final outOfView = _sessionsScroll.offset > cardHeight - 24;
-    if (outOfView != _timerOutOfView) {
-      setState(() => _timerOutOfView = outOfView);
-    }
-  }
-
-  void _scrollToTimer() {
-    _sessionsScroll.animateTo(
-      0,
-      duration: const Duration(milliseconds: 350),
-      curve: Curves.easeOutCubic,
-    );
+    // The render box's last laid-out height, not `context.size`: the running
+    // clock marks the card dirty every second, and `context.size` asserts on
+    // a dirty element when a scroll lands in between.
+    final box = _timerKey.currentContext?.findRenderObject() as RenderBox?;
+    final cardHeight = box != null && box.hasSize ? box.size.height : 150.0;
+    LiveTimer.timerCardInView.value = _sessionsScroll.offset <= cardHeight - 24;
   }
 
   void _initializeBookMap() {
     setState(() {
       _bookMap = {for (var book in widget.books) book['id']: book};
     });
-  }
-
-  String _formatDuration(int minutes) {
-    if (minutes < 60) {
-      return '$minutes\u00A0min';
-    }
-
-    final int hours = minutes ~/ 60;
-    final int remainingMinutes = minutes % 60;
-
-    if (remainingMinutes == 0) {
-      return '${hours}h';
-    }
-
-    return '${hours}h\u00A0${remainingMinutes}m';
-  }
-
-  String _formatDate(String isoDate) {
-    final date = DateTime.parse(isoDate);
-    return DateFormat(_dateFormatString).format(date);
-  }
-
-  Map<String, List<Map<String, dynamic>>> _groupSessionsByMonthAll() {
-    Map<String, List<Map<String, dynamic>>> groupedSessions = {};
-
-    for (var session in widget.sessions) {
-      String date = session['date'] ?? '';
-      if (date.isEmpty) continue;
-
-      DateTime sessionDate = DateTime.parse(date);
-      String monthYear = DateFormat('MMMM yyyy').format(sessionDate);
-
-      int bookId = session['book_id'];
-      Map<String, dynamic>? book = _bookMap[bookId];
-      var sessionWithBook = {...session, 'book': book};
-
-      groupedSessions.putIfAbsent(monthYear, () => []).add(sessionWithBook);
-    }
-
-    return groupedSessions;
   }
 
   void _navigateToEditSessionsPage(Map<String, dynamic> session) async {
@@ -244,21 +168,16 @@ class _SessionsPageState extends State<SessionsPage>
         settingsViewModel: widget.settingsViewModel,
       );
 
-  String _getMessageToDisplay() {
-    if (widget.books.isEmpty) {
-      return 'Add a book to your library';
-    } else if (widget.sessions.isEmpty) {
-      return 'No sessions, time to get cozy and read a few pages';
-    }
-    return '';
-  }
-
   /// The book the reader is most likely still in the middle of.
   ///
   /// It's whichever book their newest session belongs to, skipping any that
   /// have since been shelved as Finished or Unfinished — those reads are over,
   /// and a Finished book can't take a session at all. Good enough to pre-fill
   /// the timer and the session form, and always overridable from the picker.
+  ///
+  /// When that leaves nothing — the last book read was just finished, or no
+  /// session has been logged yet — it's the Currently Reading book started
+  /// most recently, so the timer still has a book to offer.
   Map<String, dynamic>? _lastUsedBook() {
     final sorted = List<Map<String, dynamic>>.from(widget.sessions)
       ..sort((a, b) => (b['date'] as String).compareTo(a['date'] as String));
@@ -266,13 +185,21 @@ class _SessionsPageState extends State<SessionsPage>
       final book = _bookMap[session['book_id']];
       if (book == null) continue;
       final shelfId = book['shelf_id'] as int?;
-      if (shelfId == Shelf.finished ||
-          shelfId == Shelf.unfinished) {
+      if (shelfId == Shelf.finished || shelfId == Shelf.unfinished) {
         continue;
       }
       return book;
     }
-    return null;
+    final reading =
+        widget.books
+            .where((b) => b['shelf_id'] == Shelf.currentlyReading)
+            .toList()
+          ..sort(
+            (a, b) => ((b['date_started'] as String?) ?? '').compareTo(
+              (a['date_started'] as String?) ?? '',
+            ),
+          );
+    return reading.firstOrNull;
   }
 
   DateTime? get _firstSessionMonth {
@@ -285,8 +212,10 @@ class _SessionsPageState extends State<SessionsPage>
 
   void _stepMonth(int delta) {
     setState(() {
-      _monthStepDirection = delta;
-      _selectedMonth = DateTime(_selectedMonth.year, _selectedMonth.month + delta);
+      _selectedMonth = DateTime(
+        _selectedMonth.year,
+        _selectedMonth.month + delta,
+      );
     });
   }
 
@@ -301,150 +230,248 @@ class _SessionsPageState extends State<SessionsPage>
       lastMonth: currentMonth,
     );
     if (picked == null || !mounted) return;
-    setState(() {
-      _monthStepDirection = picked.isAfter(_selectedMonth) ? 1 : -1;
-      _selectedMonth = picked;
-    });
+    setState(() => _selectedMonth = picked);
   }
 
-  Widget _buildMonthNavigator() {
-    final theme = Theme.of(context);
+  bool get _canGoBack {
+    final first = _firstSessionMonth;
+    return first != null && _selectedMonth.isAfter(first);
+  }
+
+  bool get _canGoForward {
     final now = DateTime.now();
-    final currentMonth = DateTime(now.year, now.month);
-    final firstMonth = _firstSessionMonth;
+    return _selectedMonth.isBefore(DateTime(now.year, now.month));
+  }
 
-    final canGoBack = firstMonth != null && _selectedMonth.isAfter(firstMonth);
-    final canGoForward = _selectedMonth.isBefore(currentMonth);
+  /// The selected month's sessions, each carrying its book under `book`,
+  /// newest first.
+  List<Map<String, dynamic>> _sessionsInMonth() {
+    final list = <Map<String, dynamic>>[];
+    for (final session in widget.sessions) {
+      final date = DateTime.tryParse(session['date']?.toString() ?? '');
+      if (date == null ||
+          date.year != _selectedMonth.year ||
+          date.month != _selectedMonth.month) {
+        continue;
+      }
+      list.add({...session, 'book': _bookMap[session['book_id']]});
+    }
+    list.sort((a, b) => (b['date'] as String).compareTo(a['date'] as String));
+    return list;
+  }
 
-    return Row(
-      children: [
-        IconButton(
-          icon: const Icon(Icons.chevron_left),
-          onPressed: canGoBack ? () => _stepMonth(-1) : null,
-          color: theme.colorScheme.onSurface,
-          disabledColor: theme.colorScheme.onSurface.withAlpha(40),
+  /// Consecutive weeks read up to now, and whether this week is one of them
+  /// yet. Counted the way Profile counts it, so the two never disagree.
+  (int, bool) _weekStreak() {
+    final weeks = <int>{};
+    for (final s in widget.sessions) {
+      final date = DateTime.tryParse(s['date']?.toString() ?? '');
+      if (date != null) weeks.add(ReadingStats.weekOrdinal(date));
+    }
+    final thisWeek = ReadingStats.weekOrdinal(DateTime.now());
+    final readThisWeek = weeks.contains(thisWeek);
+    var w = readThisWeek ? thisWeek : thisWeek - 1;
+    var streak = 0;
+    while (weeks.contains(w)) {
+      streak++;
+      w--;
+    }
+    return (streak, readThisWeek);
+  }
+
+  Widget _buildStreakChip(ThemeData theme) {
+    final (streak, readThisWeek) = _weekStreak();
+    if (streak == 0) return const SizedBox.shrink();
+    final scheme = theme.colorScheme;
+    // Lit once this week counts; dimmed while it still has to be earned.
+    final color = readThisWeek ? scheme.primary : scheme.onSurfaceVariant;
+    return Tooltip(
+      triggerMode: TooltipTriggerMode.tap,
+      message: readThisWeek
+          ? '$streak-week reading streak'
+          : 'Read this week to keep your $streak-week streak',
+      child: Container(
+        margin: const EdgeInsets.only(right: 16),
+        padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
+        decoration: BoxDecoration(
+          color: readThisWeek
+              ? scheme.primary.withValues(alpha: 0.14)
+              : scheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(20),
         ),
-        Expanded(
-          child: InkWell(
-            key: _monthLabelKey,
-            borderRadius: BorderRadius.circular(8),
-            onTap: _pickMonth,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    DateFormat('MMMM yyyy').format(_selectedMonth),
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(width: 2),
-                  Icon(Icons.arrow_drop_down, size: 20, color: theme.colorScheme.onSurface),
-                ],
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.local_fire_department, size: 16, color: color),
+            const SizedBox(width: 4),
+            Text(
+              streak == 1 ? '1 week' : '$streak weeks',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w600,
               ),
             ),
-          ),
+          ],
         ),
-        IconButton(
-          icon: const Icon(Icons.chevron_right),
-          onPressed: canGoForward ? () => _stepMonth(1) : null,
-          color: theme.colorScheme.onSurface,
-          disabledColor: theme.colorScheme.onSurface.withAlpha(40),
-        ),
-      ],
+      ),
     );
   }
 
-  Widget _buildStats(DateTime start, DateTime end) {
-    final sessionsInRange = widget.sessions.where((s) {
-      final date = DateTime.parse(s['date']);
-      return !date.isBefore(start) && !date.isAfter(end);
-    }).toList();
-
-    final totalSessions = sessionsInRange.length;
-    final totalMinutes = sessionsInRange.fold<int>(0, (sum, s) {
-      final minutes = int.tryParse(s['duration_minutes']?.toString() ?? '0') ?? 0;
-      return sum + minutes;
-    });
-
-    final totalPages = sessionsInRange.fold<int>(0, (sum, s) {
-      final pages = int.tryParse(s['pages_read']?.toString() ?? '0') ?? 0;
-      return sum + pages;
-    });
-
-    final uniqueDays = sessionsInRange
-        .map((s) => s['date']?.toString().substring(0, 10))
-        .whereType<String>()
-        .toSet()
-        .length;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+  /// One of the month's totals: the figure over a small label. A long figure
+  /// ("24h 56m") shrinks to its quarter of the row rather than crowding the
+  /// next one.
+  Widget _buildStat(ThemeData theme, String value, String label) {
+    return Expanded(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildStatCard("Time", _formatDuration(totalMinutes)),
-              _buildStatCard("Sessions", "$totalSessions"),
-              _buildStatCard("Days", "$uniqueDays"),
-              _buildStatCard("Pages", "$totalPages"),
-            ],
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 1,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildStatCard(String label, String value) {
-    return Column(
-      children: [
-        Text(
-          label,
-          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+  /// The month at a glance: a heading that names it and steps between months,
+  /// then one card with the month's totals over its calendar. Swiping the
+  /// calendar steps months too.
+  Widget _buildMonthSection(
+    ThemeData theme,
+    List<Map<String, dynamic>> monthSessions,
+  ) {
+    final scheme = theme.colorScheme;
+
+    final minutes = monthSessions.fold<int>(
+      0,
+      (sum, s) =>
+          sum + (int.tryParse(s['duration_minutes']?.toString() ?? '') ?? 0),
+    );
+    final pages = monthSessions.fold<int>(
+      0,
+      (sum, s) => sum + (int.tryParse(s['pages_read']?.toString() ?? '') ?? 0),
+    );
+    final days = monthSessions
+        .map((s) => (s['date'] as String).substring(0, 10))
+        .toSet()
+        .length;
+
+    final now = DateTime.now();
+    final currentMonth = DateTime(now.year, now.month);
+    final chevronColor = scheme.onSurfaceVariant;
+    final disabledChevron = scheme.onSurface.withValues(alpha: 0.2);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+      child: Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: Column(
+          children: [
+            // The month, opening the month picker, and the steps either way:
+            // the card's own heading, since everything in it is that month.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+              child: Row(
+                children: [
+                  InkWell(
+                    key: _monthLabelKey,
+                    onTap: _pickMonth,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 8, 2, 8),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            DateFormat('MMMM yyyy').format(_selectedMonth),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Icon(Icons.arrow_drop_down, color: chevronColor),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: 'Previous month',
+                    icon: const Icon(Icons.chevron_left),
+                    visualDensity: VisualDensity.compact,
+                    color: chevronColor,
+                    disabledColor: disabledChevron,
+                    onPressed: _canGoBack ? () => _stepMonth(-1) : null,
+                  ),
+                  IconButton(
+                    tooltip: 'Next month',
+                    icon: const Icon(Icons.chevron_right),
+                    visualDensity: VisualDensity.compact,
+                    color: chevronColor,
+                    disabledColor: disabledChevron,
+                    onPressed: _canGoForward ? () => _stepMonth(1) : null,
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+              child: Row(
+                children: [
+                  _buildStat(
+                    theme,
+                    minutes > 0 ? formatSessionMinutes(minutes) : '0',
+                    'Time read',
+                  ),
+                  _buildStat(theme, '${monthSessions.length}', 'Sessions'),
+                  _buildStat(theme, '$days', 'Days read'),
+                  _buildStat(theme, '$pages', 'Pages'),
+                ],
+              ),
+            ),
+            // The weekday letters hold still while the months slide under.
+            const Padding(
+              padding: EdgeInsets.fromLTRB(12, 14, 12, 8),
+              child: SessionsCalendarWeekdays(),
+            ),
+            SessionsCalendarPager(
+              month: _selectedMonth,
+              firstMonth: _firstSessionMonth ?? currentMonth,
+              lastMonth: currentMonth,
+              sessions: widget.sessions,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              onMonthChanged: (month) => setState(() => _selectedMonth = month),
+            ),
+          ],
         ),
-        Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-      ],
+      ),
     );
   }
 
-  Widget _buildSessionCard(Map<String, dynamic> session) {
-    final theme = Theme.of(context);
-    final book = session['book'];
-
-    final bookTitle = book?['title'] ?? 'Unknown Book';
-    final bookAuthor = book?['author'] ?? 'Unknown Author';
-
-    final int pagesRead = int.tryParse(session['pages_read']?.toString() ?? '0') ?? 0;
-    final int minutes = int.tryParse(session['duration_minutes']?.toString() ?? '0') ?? 0;
-    final String date = session['date'] ?? '';
-    final String? coverPath = book?['cover_path'] as String?;
-
-    final double pagesPerMinute = (pagesRead > 0 && minutes > 0) ? pagesRead / minutes : 0;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Dismissible(
-      key: ValueKey(session['id']),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.error,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 28),
-        child: const Icon(Icons.delete, color: Colors.white),
-      ),
-      confirmDismiss: (_) async {
-        return await showDialog<bool>(
+  Future<bool> _confirmDeleteSession() async {
+    return await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
             title: const Text('Delete Session'),
-            content: const Text('Are you sure you want to delete this session?'),
+            content: const Text(
+              'Are you sure you want to delete this session?',
+            ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
@@ -452,147 +479,63 @@ class _SessionsPageState extends State<SessionsPage>
               ),
               TextButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: Text('Delete', style: TextStyle(color: Theme.of(context).colorScheme.error)),
-              ),
-            ],
-          ),
-        ) ?? false;
-      },
-      onDismissed: (_) async {
-        await widget.sessionRepository.deleteSession(session['id']);
-        widget.refreshSessions();
-        widget.refreshBooks();
-      },
-      child: Card(
-      margin: EdgeInsets.zero,
-      elevation: 1,
-      shape: const RoundedRectangleBorder(),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => _navigateToEditSessionsPage(session),
-        child: Padding(
-          padding: coverPath != null
-              ? const EdgeInsets.fromLTRB(8, 8, 14, 8)
-              : const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (coverPath != null) ...[
-                // Square covers (audiobooks) keep their shape, centred in the
-                // row; portrait covers fill the row's height as before.
-                if (book?['cover_shape'] == CoverShape.square)
-                  Center(
-                    child: BookCover(
-                      path: coverPath,
-                      shape: CoverShape.square,
-                      width: 42,
-                      borderRadius: 4,
-                    ),
-                  )
-                else
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: Image.file(
-                      File(coverPath),
-                      width: 42,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                    ),
-                  ),
-                const SizedBox(width: 12),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      bookTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      bookAuthor,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface.withAlpha(160),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      date.isNotEmpty ? _formatDate(date) : 'No date',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurface.withAlpha(120),
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  'Delete',
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    _formatDuration(minutes),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  if (pagesRead > 0)
-                    Text(
-                      '$pagesRead pages',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  if (pagesRead > 0 && minutes > 0) ...[
-                    const SizedBox(height: 4),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.speed,
-                          size: 12,
-                          color: theme.colorScheme.onSurface.withAlpha(153),
-                        ),
-                        const SizedBox(width: 2),
-                        Text(
-                          '${(pagesPerMinute * 60).round()}/hr',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurface.withAlpha(153),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
             ],
           ),
+        ) ??
+        false;
+  }
+
+  Future<void> _deleteSession(Map<String, dynamic> session) async {
+    await widget.sessionRepository.deleteSession(session['id']);
+    widget.refreshSessions();
+    widget.refreshBooks();
+  }
+
+  /// The month's sessions as one group per day, newest day first.
+  List<Widget> _buildDayGroups(
+    ThemeData theme,
+    List<Map<String, dynamic>> monthSessions,
+  ) {
+    if (monthSessions.isEmpty) {
+      return [
+        Padding(
+          padding: const EdgeInsets.all(32),
+          child: Text(
+            'No sessions this month',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
-      ),
-      ),
-      ),
-      ),
-    );
+      ];
+    }
+
+    final byDay = <String, List<Map<String, dynamic>>>{};
+    for (final s in monthSessions) {
+      byDay
+          .putIfAbsent((s['date'] as String).substring(0, 10), () => [])
+          .add(s);
+    }
+    return [
+      for (final entry in byDay.entries)
+        SessionDayGroup(
+          key: ValueKey(entry.key),
+          day: DateTime.parse(entry.key),
+          sessions: entry.value,
+          onTap: _navigateToEditSessionsPage,
+          confirmDelete: _confirmDeleteSession,
+          onDeleted: _deleteSession,
+        ),
+    ];
   }
 
   Widget _buildSessionsTab(ThemeData theme, Color accentColor) {
-    final start = DateTime(_selectedMonth.year, _selectedMonth.month, 1);
-    final end = DateTime(_selectedMonth.year, _selectedMonth.month + 1, 0);
-
-    final groupedSessions = _groupSessionsByMonthAll()
-      ..removeWhere((key, _) => key != DateFormat('MMMM yyyy').format(_selectedMonth));
-
-    final sessionCards = groupedSessions.values.firstOrNull?.map(_buildSessionCard).toList() ?? [];
-
     final timer = ReadingTimerWidget(
       key: _timerKey,
       timerService: widget.timerService,
@@ -610,164 +553,65 @@ class _SessionsPageState extends State<SessionsPage>
     // With no sessions there is nothing to browse, so the timer simply sits
     // above the message. Otherwise it is the list's first item and scrolls
     // away with it, so it is never in the way of reading back through sessions.
-    final sessionsContent = widget.sessions.isEmpty
-        ? Column(
-            children: [
-              timer,
-              Expanded(
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Text(
-                      _getMessageToDisplay(),
-                      style: theme.textTheme.bodyLarge,
-                      textAlign: TextAlign.center,
-                    ),
+    final Widget sessionsContent;
+    if (widget.sessions.isEmpty) {
+      sessionsContent = Column(
+        children: [
+          // With no books there's nothing to time — the message below says
+          // what to do instead.
+          if (widget.books.isNotEmpty) timer,
+          Expanded(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Text(
+                  widget.books.isEmpty
+                      ? 'Add a book to your library to start tracking'
+                      : 'No sessions yet. Time to get cozy and read a few pages.',
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
+                  textAlign: TextAlign.center,
                 ),
               ),
-            ],
-          )
-        : Scrollbar(
-            controller: _sessionsScroll,
-            child: ListView(
-              controller: _sessionsScroll,
-              padding: const EdgeInsets.fromLTRB(0, 0, 0, 88),
-              children: [
-                timer,
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: SizedBox(height: 36, child: _buildMonthNavigator()),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: GestureDetector(
-                    onHorizontalDragEnd: (details) {
-                      final velocity = details.primaryVelocity ?? 0;
-                      if (velocity < -200) {
-                        final now = DateTime.now();
-                        if (_selectedMonth.isBefore(DateTime(now.year, now.month))) {
-                          _stepMonth(1);
-                        }
-                      } else if (velocity > 200) {
-                        final first = _firstSessionMonth;
-                        if (first != null && _selectedMonth.isAfter(first)) {
-                          _stepMonth(-1);
-                        }
-                      }
-                    },
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 300),
-                      transitionBuilder: (child, animation) {
-                        final isIncoming =
-                            (child.key as ValueKey<DateTime>).value == _selectedMonth;
-                        final begin = Offset(
-                          isIncoming
-                              ? _monthStepDirection.toDouble()
-                              : -_monthStepDirection.toDouble(),
-                          0,
-                        );
-                        return SlideTransition(
-                          position: Tween<Offset>(begin: begin, end: Offset.zero)
-                              .animate(CurvedAnimation(
-                                  parent: animation, curve: Curves.easeInOut)),
-                          child: child,
-                        );
-                      },
-                      layoutBuilder: (currentChild, previousChildren) => Stack(
-                        children: [
-                          ...previousChildren,
-                          ?currentChild,
-                        ],
-                      ),
-                      child: KeyedSubtree(
-                        key: ValueKey(_selectedMonth),
-                        child: SessionsCalendar(
-                          start: start,
-                          end: end,
-                          sessions: widget.sessions,
-                          isCurrentMonth: true,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                _buildStats(start, end),
-                const SizedBox(height: 8),
-                const Divider(height: 1),
-                const SizedBox(height: 8),
-                if (sessionCards.isEmpty)
-                  Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(
-                        'No sessions this month',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurface.withAlpha(120),
-                        ),
-                      ),
-                    ),
-                  )
-                else
-                  ...sessionCards,
-              ],
             ),
-          );
-
-    return Column(
-      children: [
-        Expanded(
-          child: Stack(
-            children: [
-              sessionsContent,
-              // The running session, kept in reach while the full card is
-              // scrolled away. Idle, there is nothing to keep in reach.
-              Positioned(
-                left: 12,
-                right: 12,
-                top: 8,
-                child: ListenableBuilder(
-                  listenable: widget.timerService,
-                  builder: (context, _) {
-                    final visible = _timerOutOfView &&
-                        widget.sessions.isNotEmpty &&
-                        widget.timerService.state != TimerState.idle;
-                    return IgnorePointer(
-                      ignoring: !visible,
-                      child: AnimatedSlide(
-                        offset: visible ? Offset.zero : const Offset(0, -1.4),
-                        duration: const Duration(milliseconds: 220),
-                        curve: Curves.easeOutCubic,
-                        child: AnimatedOpacity(
-                          opacity: visible ? 1 : 0,
-                          duration: const Duration(milliseconds: 180),
-                          child: MiniTimerBar(
-                            timerService: widget.timerService,
-                            book: _bookMap[widget.timerService.bookId],
-                            accent: accentColor,
-                            onTap: _scrollToTimer,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              if (widget.books.isNotEmpty)
-                Positioned(
-                  right: 16,
-                  bottom: 16,
-                  child: FloatingActionButton(
-                    heroTag: 'sessions_fab',
-                    backgroundColor: accentColor,
-                    onPressed: _navigateToAddSessionPage,
-                    child: Icon(Icons.add, color: theme.colorScheme.onPrimary),
-                  ),
-                ),
-            ],
           ),
+        ],
+      );
+    } else {
+      final monthSessions = _sessionsInMonth();
+      sessionsContent = Scrollbar(
+        controller: _sessionsScroll,
+        child: ListView(
+          controller: _sessionsScroll,
+          // Room for the last session to scroll clear of the add button.
+          padding: const EdgeInsets.only(bottom: 88),
+          children: [
+            timer,
+            _buildMonthSection(theme, monthSessions),
+            ..._buildDayGroups(theme, monthSessions),
+          ],
         ),
+      );
+    }
+
+    return Stack(
+      children: [
+        sessionsContent,
+        // Adds a session read away from the timer — the same + every list
+        // page in the app uses to add what it lists.
+        if (widget.books.isNotEmpty)
+          Positioned(
+            right: 16,
+            bottom: 16,
+            child: FloatingActionButton(
+              heroTag: 'sessions_fab',
+              tooltip: 'Log a past session',
+              backgroundColor: accentColor,
+              onPressed: _navigateToAddSessionPage,
+              child: Icon(Icons.add, color: theme.colorScheme.onPrimary),
+            ),
+          ),
       ],
     );
   }
@@ -779,35 +623,15 @@ class _SessionsPageState extends State<SessionsPage>
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Tracking'),
+        title: const Text('Sessions'),
         backgroundColor: theme.scaffoldBackgroundColor,
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 0,
         toolbarHeight: 40,
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorColor: accentColor,
-          labelColor: accentColor,
-          dividerColor: theme.dividerColor.withAlpha(128),
-          dividerHeight: .25,
-          unselectedLabelColor: theme.colorScheme.onSurface.withAlpha(160),
-          tabs: const [
-            Tab(height: 40, text: 'Sessions'),
-            Tab(height: 40, text: 'Goals'),
-          ],
-        ),
+        actions: [_buildStreakChip(theme)],
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _buildSessionsTab(theme, accentColor),
-          GoalsTab(
-            goalRepository: widget.goalRepository,
-            settingsViewModel: widget.settingsViewModel,
-          ),
-        ],
-      ),
+      body: _buildSessionsTab(theme, accentColor),
     );
   }
 }

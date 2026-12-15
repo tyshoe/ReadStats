@@ -54,7 +54,7 @@ class RecapCalendar extends StatelessWidget {
 
   static const Color _starColor = Color(0xFFFBCB04);
 
-  /// Weeks start on Sunday, as they do on the Tracking calendar.
+  /// Weeks start on Sunday, as they do on the Sessions calendar.
   int get _leadingBlanks => DateTime(recap.year, recap.month).weekday % 7;
 
   int get _weeks => ((_leadingBlanks + recap.daysInMonth) / 7).ceil();

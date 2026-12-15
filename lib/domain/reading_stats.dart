@@ -239,10 +239,12 @@ class ReadingStats {
   static int _epochDay(DateTime d) =>
       DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/ 86400000;
 
-  /// Monday-aligned week number (1970-01-05 was a Monday).
+  /// Sunday-aligned week number (1970-01-04 was a Sunday) — the same weeks
+  /// as the calendar's rows and weekly goals, so a streak drawn on the
+  /// calendar lines up with its weeks.
   ///
   /// Public because the streak reminder has to agree with the streak shown on
   /// Profile — two definitions of "week" would let a notification warn about a
   /// streak the app says is fine.
-  static int weekOrdinal(DateTime d) => (_epochDay(d) - 4) ~/ 7;
+  static int weekOrdinal(DateTime d) => (_epochDay(d) - 3) ~/ 7;
 }

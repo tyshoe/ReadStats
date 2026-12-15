@@ -153,7 +153,7 @@ class YearWrapped {
   final int longestStreak;
   final DateTime? longestStreakStart;
 
-  /// Distinct Monday-aligned weeks with a session, and how many weeks there
+  /// Distinct weeks (Sunday to Saturday) with a session, and how many weeks there
   /// were to read in — from the first session of the year to its end (or to
   /// today, for a year still running).
   final int activeWeeks;

@@ -26,8 +26,8 @@ enum CountdownEnd {
 // There is one session timer for the whole app: [instance], with no public
 // constructor, so a second one can't be made. Two would each think they held
 // the session and overwrite each other's saved state; with one, starting a
-// session anywhere (Tracking, or the book page's Start reading) is the
-// session Tracking's card and mini bar show.
+// session anywhere (Sessions, or the book page's Start reading) is the
+// session Sessions's card and mini bar show.
 class ReadingTimerService extends ChangeNotifier {
   static final ReadingTimerService instance = ReadingTimerService._();
 

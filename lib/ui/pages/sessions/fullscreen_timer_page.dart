@@ -11,6 +11,7 @@ import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/reading_timer_service.dart';
 import 'package:read_stats/ui/pages/sessions/post_session_page.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/countdown_sheet.dart';
+import 'package:read_stats/ui/pages/sessions/widgets/live_timer_routes.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/resume_sheen.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 
@@ -210,6 +211,7 @@ class _FullscreenTimerPageState extends State<FullscreenTimerPage>
     final result = await Navigator.push<Map<String, dynamic>?>(
       context,
       MaterialPageRoute(
+        settings: LiveTimer.timerRouteSettings,
         builder: (_) => PostSessionPage(
           book: widget.book,
           timerService: widget.timerService,
@@ -503,7 +505,8 @@ class _FullscreenTimerPageState extends State<FullscreenTimerPage>
                   fontWeight: FontWeight.w700,
                   fontFeatures: [const FontFeature.tabularFigures()],
                   letterSpacing: 1,
-                  color: cs.onSurface,
+                  // Dimmed while paused, as on the timer card and mini bar.
+                  color: isRunning ? cs.onSurface : cs.onSurfaceVariant,
                 ),
               ),
             ),
@@ -570,16 +573,19 @@ class _FullscreenTimerPageState extends State<FullscreenTimerPage>
                   ),
                 ),
                 const SizedBox(width: 12),
+                // Neutral, so the accent marks only the action that carries
+                // the session on; a translucent tint, like the chips above,
+                // so it sits on the blurred cover rather than over it.
                 Expanded(
-                  child: OutlinedButton.icon(
+                  child: FilledButton.icon(
                     onPressed: _handleFinish,
                     icon: const Icon(Icons.flag, size: 24),
                     label: const Text('Finish'),
-                    style: OutlinedButton.styleFrom(
+                    style: FilledButton.styleFrom(
+                      backgroundColor:
+                          theme.colorScheme.onSurface.withValues(alpha: 0.10),
+                      foregroundColor: theme.colorScheme.onSurface,
                       minimumSize: const Size.fromHeight(60),
-                      side: BorderSide(
-                        color: theme.colorScheme.outline.withAlpha(80),
-                      ),
                       textStyle: textStyle,
                     ),
                   ),
