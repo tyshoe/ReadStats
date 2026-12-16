@@ -779,6 +779,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
         builder: (_) => MonthlyRecapPage(
           books: widget.books,
           sessions: widget.sessions,
+          onBookTap: _onStatCardTap,
         ),
       ),
     );

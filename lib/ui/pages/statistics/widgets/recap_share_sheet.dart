@@ -11,7 +11,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/gallery_save_service.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
-import 'package:read_stats/ui/pages/book/widgets/book_share_card.dart' show CheckerboardBackground;
+import 'package:read_stats/ui/pages/book/widgets/book_share_card.dart'
+    show CheckerboardBackground;
 import 'package:read_stats/ui/pages/statistics/widgets/recap_share_card.dart';
 import 'package:read_stats/ui/widgets/share_action.dart';
 import 'package:share_plus/share_plus.dart';
@@ -86,7 +87,8 @@ Future<void> showRecapShareSheet({
       final path = '${directory.path}/recap_${recap.key}.png';
       await File(path).writeAsBytes(bytes);
       AnalyticsService.instance.shared(
-          style == RecapCardStyle.calendar ? 'recap_calendar' : 'recap');
+        style == RecapCardStyle.calendar ? 'recap_calendar' : 'recap',
+      );
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(path)],
@@ -112,11 +114,12 @@ Future<void> showRecapShareSheet({
       // card comes out depends on how wide the sheet is.
       final cardWidth =
           MediaQuery.sizeOf(context).width * _kViewportFraction -
-              _kCardGutter * 2;
+          _kCardGutter * 2;
       // The slot fits the tallest card, unless that would push Save and Share
       // off the screen — then a taller card scrolls inside it, at full size.
       final media = MediaQuery.of(context);
-      final available = media.size.height -
+      final available =
+          media.size.height -
           media.padding.top -
           media.padding.bottom -
           _kSheetChromeHeight;
@@ -130,8 +133,9 @@ Future<void> showRecapShareSheet({
       var isSharing = false;
       var saveSuccess = false;
       String? actionError;
-      var selectedTheme =
-          appIsDark ? _RecapCardTheme.dark : _RecapCardTheme.light;
+      var selectedTheme = appIsDark
+          ? _RecapCardTheme.dark
+          : _RecapCardTheme.light;
       final hasCover = coverPath != null && coverPath.isNotEmpty;
       var useCoverBackground = true;
 
@@ -163,7 +167,8 @@ Future<void> showRecapShareSheet({
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(20),
                           child: const CheckerboardBackground(
-                              squareSize: _kCheckerSquareSize),
+                            squareSize: _kCheckerSquareSize,
+                          ),
                         ),
                       ),
                       repaint,
@@ -188,13 +193,15 @@ Future<void> showRecapShareSheet({
             );
           }
 
-          final sheetBg =
-              appIsDark ? const Color(0xFF1E1E1E) : const Color(0xFFE8E8E8);
+          final sheetBg = appIsDark
+              ? const Color(0xFF1E1E1E)
+              : const Color(0xFFE8E8E8);
           return Container(
             decoration: BoxDecoration(
               color: sheetBg,
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(24)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(24),
+              ),
             ),
             child: SingleChildScrollView(
               child: Column(
@@ -206,8 +213,9 @@ Future<void> showRecapShareSheet({
                       height: 4,
                       width: 40,
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.onSurfaceVariant
-                            .withValues(alpha: 0.3),
+                        color: theme.colorScheme.onSurfaceVariant.withValues(
+                          alpha: 0.3,
+                        ),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -228,7 +236,8 @@ Future<void> showRecapShareSheet({
                         ClipRect(
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: _kCardGutter),
+                              horizontal: _kCardGutter,
+                            ),
                             child: buildCard(keys[i], styles[i]),
                           ),
                         ),
@@ -246,8 +255,9 @@ Future<void> showRecapShareSheet({
                         dotHeight: 7,
                         dotWidth: 7,
                         activeDotColor: theme.colorScheme.primary,
-                        dotColor:
-                            theme.colorScheme.onSurface.withValues(alpha: 0.25),
+                        dotColor: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.25,
+                        ),
                       ),
                       onDotClicked: (index) =>
                           carouselController.animateToPage(index),
@@ -255,16 +265,18 @@ Future<void> showRecapShareSheet({
                     const SizedBox(height: 4),
                     Text(
                       RecapShareCard.labelFor(styles[currentPage]),
-                      style: theme.textTheme.labelSmall
-                          ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                   if (isTransparent) ...[
                     const SizedBox(height: 4),
                     Text(
                       'Saves as PNG with transparency',
-                      style: theme.textTheme.labelSmall
-                          ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                   const SizedBox(height: 14),
@@ -276,7 +288,8 @@ Future<void> showRecapShareSheet({
                         _ThemeCircle(
                           selected: selectedTheme == _RecapCardTheme.dark,
                           onTap: () => setState(
-                              () => selectedTheme = _RecapCardTheme.dark),
+                            () => selectedTheme = _RecapCardTheme.dark,
+                          ),
                           child: Container(
                             decoration: const BoxDecoration(
                               color: Color(0xFF121212),
@@ -288,7 +301,8 @@ Future<void> showRecapShareSheet({
                         _ThemeCircle(
                           selected: selectedTheme == _RecapCardTheme.light,
                           onTap: () => setState(
-                              () => selectedTheme = _RecapCardTheme.light),
+                            () => selectedTheme = _RecapCardTheme.light,
+                          ),
                           child: Container(
                             decoration: const BoxDecoration(
                               color: Colors.white,
@@ -298,11 +312,14 @@ Future<void> showRecapShareSheet({
                         ),
                         const SizedBox(width: 16),
                         _ThemeCircle(
-                          selected: selectedTheme == _RecapCardTheme.transparent,
-                          onTap: () => setState(() =>
-                              selectedTheme = _RecapCardTheme.transparent),
+                          selected:
+                              selectedTheme == _RecapCardTheme.transparent,
+                          onTap: () => setState(
+                            () => selectedTheme = _RecapCardTheme.transparent,
+                          ),
                           child: const ClipOval(
-                              child: CheckerboardBackground(squareSize: 12)),
+                            child: CheckerboardBackground(squareSize: 12),
+                          ),
                         ),
                         Expanded(
                           child: hasCover
@@ -317,14 +334,17 @@ Future<void> showRecapShareSheet({
                                         size: 14,
                                         color: useCoverBackground
                                             ? theme
-                                                .colorScheme.onPrimaryContainer
+                                                  .colorScheme
+                                                  .onPrimaryContainer
                                             : theme
-                                                .colorScheme.onSurfaceVariant,
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
                                       ),
                                       label: const Text('Cover'),
                                       selected: useCoverBackground,
-                                      onSelected: (v) =>
-                                          setState(() => useCoverBackground = v),
+                                      onSelected: (v) => setState(
+                                        () => useCoverBackground = v,
+                                      ),
                                       showCheckmark: false,
                                       materialTapTargetSize:
                                           MaterialTapTargetSize.shrinkWrap,
@@ -341,13 +361,15 @@ Future<void> showRecapShareSheet({
                                           theme.colorScheme.primaryContainer,
                                       labelStyle: theme.textTheme.labelSmall
                                           ?.copyWith(
-                                        color: useCoverBackground
-                                            ? theme
-                                                .colorScheme.onPrimaryContainer
-                                            : theme
-                                                .colorScheme.onSurfaceVariant,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                            color: useCoverBackground
+                                                ? theme
+                                                      .colorScheme
+                                                      .onPrimaryContainer
+                                                : theme
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
+                                            fontWeight: FontWeight.w600,
+                                          ),
                                     ),
                                   ),
                                 )
@@ -364,8 +386,9 @@ Future<void> showRecapShareSheet({
                             padding: const EdgeInsets.only(top: 10),
                             child: Text(
                               actionError!,
-                              style: theme.textTheme.labelSmall
-                                  ?.copyWith(color: theme.colorScheme.error),
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.error,
+                              ),
                             ),
                           )
                         : const SizedBox.shrink(),
@@ -387,16 +410,21 @@ Future<void> showRecapShareSheet({
                                   isSaving = true;
                                   actionError = null;
                                 });
-                                final success = await saveImage(keys[currentPage]);
+                                final success = await saveImage(
+                                  keys[currentPage],
+                                );
                                 if (success) {
                                   setState(() {
                                     isSaving = false;
                                     saveSuccess = true;
                                   });
                                   Future.delayed(
-                                      const Duration(milliseconds: 1400), () {
-                                    if (context.mounted) Navigator.pop(context);
-                                  });
+                                    const Duration(milliseconds: 1400),
+                                    () {
+                                      if (context.mounted)
+                                        Navigator.pop(context);
+                                    },
+                                  );
                                 } else {
                                   setState(() {
                                     isSaving = false;
@@ -418,8 +446,10 @@ Future<void> showRecapShareSheet({
                                   isSharing = true;
                                   actionError = null;
                                 });
-                                final success =
-                                    await shareImage(keys[currentPage], styles[currentPage]);
+                                final success = await shareImage(
+                                  keys[currentPage],
+                                  styles[currentPage],
+                                );
                                 setState(() {
                                   isSharing = false;
                                   if (!success) {
@@ -477,4 +507,3 @@ class _ThemeCircle extends StatelessWidget {
     );
   }
 }
-

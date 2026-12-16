@@ -1,19 +1,40 @@
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:read_stats/data/models/goal.dart';
+import 'package:read_stats/data/repositories/goal_repository.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/recap_store.dart';
+import 'package:read_stats/data/utils/reading_clock.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
-import 'package:read_stats/ui/pages/statistics/widgets/month_activity_strip.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/recap_calendar.dart';
+import 'package:read_stats/ui/pages/statistics/widgets/recap_daily_chart.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/recap_day_sheet.dart';
+import 'package:read_stats/ui/pages/statistics/widgets/recap_goals.dart';
+import 'package:read_stats/ui/pages/statistics/widgets/recap_hero.dart';
+import 'package:read_stats/ui/pages/statistics/widgets/recap_highlights.dart';
+import 'package:read_stats/ui/pages/statistics/widgets/recap_month_button.dart';
+import 'package:read_stats/ui/pages/statistics/widgets/recap_numbers.dart';
+import 'package:read_stats/ui/pages/statistics/widgets/recap_section.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/recap_share_sheet.dart';
-import 'package:read_stats/ui/pages/statistics/widgets/recap_tiles.dart';
-import 'package:read_stats/ui/widgets/book_cover.dart';
+import 'package:read_stats/ui/pages/statistics/widgets/recap_shelf.dart';
+import 'package:read_stats/ui/pages/statistics/widgets/recap_time_split.dart';
 import 'package:read_stats/ui/widgets/month_picker_popup.dart';
 
 /// A month of reading, on its own page: the month just gone by default, with
-/// every earlier month still reachable from the picker at the top.
+/// every earlier month still reachable.
+///
+/// Laid out like an issue of a magazine about the reader's month rather than
+/// a dashboard: a cover (the month's books fanned over a blur of their art,
+/// the month's name set large, one line on what kind of month it was), its
+/// three big figures, then numbered chapters — goals, the books finished,
+/// how much was read day by day, where the time went, the calendar,
+/// how it was read — and at the foot, the issue before and the one after.
+///
+/// Distinct from the yearly recap on purpose: that one is an event told a
+/// slide at a time; this is one page, read top to bottom, that a reader can
+/// come back to and compare.
 ///
 /// Reads the app-level book and session lists rather than the database, so the
 /// cover paths have already been resolved and switching months costs nothing —
@@ -27,11 +48,16 @@ class MonthlyRecapPage extends StatefulWidget {
   /// with no history behind it.
   final DateTime? initialMonth;
 
+  /// Opens a book's page from its cover. Null where the opener has no book
+  /// page to offer, and then covers simply don't respond.
+  final ValueChanged<int>? onBookTap;
+
   const MonthlyRecapPage({
     super.key,
     required this.books,
     required this.sessions,
     this.initialMonth,
+    this.onBookTap,
   });
 
   @override
@@ -39,10 +65,10 @@ class MonthlyRecapPage extends StatefulWidget {
 }
 
 class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
-  /// The same star yellow the library rows and share cards use.
-  static const Color _starColor = Color(0xFFFBCB04);
-
-  final GlobalKey _monthLabelKey = GlobalKey();
+  /// Anchors the month picker on the cover's month name. Replaced with each
+  /// month: the outgoing month's cover is still on screen while the new one
+  /// slides in, and two widgets can't hold the same GlobalKey.
+  GlobalKey _monthLabelKey = GlobalKey();
 
   /// Which way the last month change went, so the outgoing month leaves the
   /// side the incoming one came from. +1 is forward in time.
@@ -51,6 +77,27 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
   late List<DateTime> _months;
   late DateTime _selected;
   late MonthlyRecap _recap;
+
+  /// The months either side, for the buttons at the foot; null past either
+  /// end of the range.
+  MonthlyRecap? _older;
+  MonthlyRecap? _newer;
+
+  /// Minutes in every month, for calling a month the biggest yet.
+  late Map<int, int> _minutesByMonth;
+
+  /// Every goal with its target history, loaded once; [_recapGoals] is how
+  /// they came out for the month on show.
+  List<(Goal, List<GoalTargetChange>)> _goals = const [];
+  List<RecapGoal> _recapGoals = const [];
+
+  /// Whether the page has scrolled past the cover, so the app bar takes a
+  /// background and the month's name.
+  bool _scrolled = false;
+
+  /// What the daily chart is drawn in. Held here so the choice carries from
+  /// one month to the next.
+  RecapMetric _chartMetric = RecapMetric.time;
 
   @override
   void initState() {
@@ -61,10 +108,34 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
       books: widget.books,
       sessions: widget.sessions,
     );
+    _minutesByMonth = MonthlyRecap.minutesByMonth(widget.sessions);
     _selected = _resolveInitialMonth();
     _recap = _computeFor(_selected);
+    _computeNeighbours();
     RecapStore.instance.markSeen(_selected.year, _selected.month);
+    _loadGoals();
   }
+
+  Future<void> _loadGoals() async {
+    final repo = GoalRepository();
+    final goals = await repo.getGoals();
+    final withTargets = [
+      for (final goal in goals) (goal, await repo.getTargetChanges(goal)),
+    ];
+    if (!mounted) return;
+    setState(() {
+      _goals = withTargets;
+      _recapGoals = _goalsFor(_selected);
+    });
+  }
+
+  List<RecapGoal> _goalsFor(DateTime month) => MonthlyRecap.goalsFor(
+    year: month.year,
+    month: month.month,
+    books: widget.books,
+    sessions: widget.sessions,
+    goals: _goals,
+  );
 
   /// The requested month when it exists, else the newest completed month, else
   /// whatever the picker's first entry is (the current month).
@@ -92,20 +163,34 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
     month: month.month,
   );
 
+  void _computeNeighbours() {
+    _older = _canGoOlder
+        ? _computeFor(DateTime(_selected.year, _selected.month - 1))
+        : null;
+    _newer = _canGoNewer
+        ? _computeFor(DateTime(_selected.year, _selected.month + 1))
+        : null;
+  }
+
   void _select(DateTime month) {
     if (month == _selected) return;
     setState(() {
-      // Set here rather than in the callers, so the chevrons, the swipe and the
-      // grid all slide the way the reader would expect from what they did.
+      // Set here rather than in the callers, so the swipe, the picker and the
+      // buttons all slide the way the reader would expect from what they did.
       _monthStepDirection = month.isAfter(_selected) ? 1 : -1;
       _selected = month;
+      _monthLabelKey = GlobalKey();
       _recap = _computeFor(month);
+      _computeNeighbours();
+      _recapGoals = _goalsFor(month);
+      // The new month opens at its cover.
+      _scrolled = false;
     });
     RecapStore.instance.markSeen(month.year, month.month);
   }
 
   void _share() {
-    final cover = _headerCover();
+    final cover = _recap.leadCover;
     showRecapShareSheet(
       context: context,
       recap: _recap,
@@ -114,107 +199,7 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
     );
   }
 
-  /// The cover that stands in for the month on the share cards.
-  ///
-  /// The most-read book first — a month spent inside one book should look like
-  /// that book. But it only has one when the month's sessions carry durations
-  /// and the winner happens to have a cover, so a month logged by pages alone,
-  /// or one whose books were read earlier and only finished here, would leave
-  /// the card with no artwork and the sheet with no Cover toggle. Any finished
-  /// book's cover is a better answer than none.
-  (String, int?)? _headerCover() {
-    final top = _recap.topBookCoverPath;
-    if (top != null && top.isNotEmpty) return (top, _recap.topBookCoverShape);
-    for (final book in _recap.booksFinished) {
-      final path = book.coverPath;
-      if (path != null && path.isNotEmpty) return (path, book.coverShape);
-    }
-    return null;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Monthly Recap'),
-        // The same surface Settings gives its bar. It stops at the bar: the
-        // month navigator below sits on the page, since it belongs to the
-        // month being read rather than to the screen's chrome.
-        backgroundColor: theme.colorScheme.surfaceContainer,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        centerTitle: false,
-        actions: [
-          IconButton(
-            // The same mark the book detail sheet shares from, so the action
-            // looks like one action wherever it is offered.
-            icon: const Icon(FluentIcons.share_16_filled),
-            tooltip: 'Share',
-            // A month with nothing in it has no card worth making.
-            onPressed: _recap.isEmpty ? null : _share,
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          _buildMonthNavigator(theme),
-          Divider(height: .5, thickness: .25, color: theme.dividerColor),
-          Expanded(
-            // The whole month is swipeable, empty state included — a reader who
-            // lands on a quiet month should be able to keep going the way they
-            // arrived rather than reaching for the chevrons.
-            child: GestureDetector(
-              onHorizontalDragEnd: _onSwipe,
-              // Opaque, not the default deferToChild: an empty month's child is
-              // all layout widgets — Center, Padding, Column — none of which
-              // hit-test themselves, so the swipe would only answer on the icon
-              // and the text glyphs. This makes the whole month the target.
-              behavior: HitTestBehavior.opaque,
-              // Clipped because the two months are stacked side by side while
-              // they cross, and the one on its way out would otherwise paint
-              // across whatever sits beside the body.
-              child: ClipRect(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 300),
-                  transitionBuilder: (child, animation) {
-                    final incoming =
-                        (child.key as ValueKey<DateTime>).value == _selected;
-                    // The month arriving comes from the side it was reached
-                    // from; the one leaving goes out the opposite side.
-                    final begin = Offset(
-                      incoming
-                          ? _monthStepDirection.toDouble()
-                          : -_monthStepDirection.toDouble(),
-                      0,
-                    );
-                    return SlideTransition(
-                      position:
-                          Tween<Offset>(begin: begin, end: Offset.zero).animate(
-                        CurvedAnimation(
-                            parent: animation, curve: Curves.easeInOut),
-                      ),
-                      child: child,
-                    );
-                  },
-                  layoutBuilder: (currentChild, previousChildren) => Stack(
-                    children: [...previousChildren, ?currentChild],
-                  ),
-                  child: KeyedSubtree(
-                    key: ValueKey(_selected),
-                    child: _recap.isEmpty
-                        ? _buildEmptyState(theme)
-                        : _buildContent(theme),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  // ── navigation ─────────────────────────────────────────────────────────────
 
   /// The oldest month worth offering, and the newest. Any month between them
   /// can be looked at, including ones with nothing in them — those get the
@@ -231,70 +216,17 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
   bool get _canGoNewer => _selected.isBefore(_currentMonth);
 
   /// Steps by the calendar rather than by the months that happen to have
-  /// reading in them: the picker can land on any month in range, so the
-  /// chevrons have to walk the same ground or they would strand a reader who
-  /// jumped to an empty one.
+  /// reading in them: the picker can land on any month in range, so stepping
+  /// has to walk the same ground or it would strand a reader who jumped to an
+  /// empty one.
   void _stepMonth(int delta) {
     final next = DateTime(_selected.year, _selected.month + delta);
     if (next.isBefore(_firstMonth) || next.isAfter(_currentMonth)) return;
     _select(next);
   }
 
-  /// One month at a time, stepped either way — the same control Sessions uses
-  /// for its calendar, because this page is looking at exactly one month too.
-  ///
-  /// A row of chips had to be scrolled sideways to reach anything, and grew
-  /// without bound: a reader two years in was dragging past twenty-four of
-  /// them to reach last March.
-  Widget _buildMonthNavigator(ThemeData theme) {
-    return Row(
-      children: [
-        IconButton(
-          icon: const Icon(Icons.chevron_left),
-          tooltip: 'Older month',
-          onPressed: _canGoOlder ? () => _stepMonth(-1) : null,
-          color: theme.colorScheme.onSurface,
-          disabledColor: theme.colorScheme.onSurface.withAlpha(40),
-        ),
-        Expanded(
-          child: InkWell(
-            key: _monthLabelKey,
-            borderRadius: BorderRadius.circular(8),
-            onTap: _pickMonth,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Flexible(
-                    child: Text(
-                      DateFormat('MMMM yyyy').format(_selected),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  const SizedBox(width: 2),
-                  Icon(Icons.arrow_drop_down,
-                      size: 20, color: theme.colorScheme.onSurface),
-                ],
-              ),
-            ),
-          ),
-        ),
-        IconButton(
-          icon: const Icon(Icons.chevron_right),
-          tooltip: 'Newer month',
-          onPressed: _canGoNewer ? () => _stepMonth(1) : null,
-          color: theme.colorScheme.onSurface,
-          disabledColor: theme.colorScheme.onSurface.withAlpha(40),
-        ),
-      ],
-    );
-  }
-
-  /// The year-and-grid chooser Sessions hangs off its own month label.
+  /// The year-and-grid chooser Sessions hangs off its own month label, here
+  /// hung off the month's name on the cover.
   Future<void> _pickMonth() async {
     final picked = await showMonthPickerPopup(
       context: context,
@@ -317,372 +249,340 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
     }
   }
 
-  Widget _buildEmptyState(ThemeData theme) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.auto_stories,
-              size: 48,
-              color: theme.colorScheme.onSurface.withAlpha(60),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'No reading logged in ${_recap.monthNameOnly}',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleSmall,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              _recap.isInProgress
-                  ? 'Log a session and this month starts filling in.'
-                  : 'Pick another month above to see its recap.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+  bool _onScroll(ScrollNotification notification) {
+    if (notification.depth != 0 || notification.metrics.axis != Axis.vertical) {
+      return false;
+    }
+    final scrolled = notification.metrics.pixels > 240;
+    if (scrolled != _scrolled) setState(() => _scrolled = scrolled);
+    return false;
+  }
+
+  // ── page ───────────────────────────────────────────────────────────────────
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+
+    return Scaffold(
+      // The cover runs up under the bar and the status bar; the bar only
+      // takes a background once the cover has scrolled away.
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: _scrolled
+            ? theme.colorScheme.surfaceContainer
+            : Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        systemOverlayStyle: dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
+        title: AnimatedOpacity(
+          opacity: _scrolled ? 1 : 0,
+          duration: const Duration(milliseconds: 180),
+          child: Text(_recap.monthLabel),
+        ),
+        actions: [
+          IconButton(
+            // The same mark the book detail sheet shares from, so the action
+            // looks like one action wherever it is offered.
+            icon: const Icon(FluentIcons.share_16_filled),
+            tooltip: 'Share',
+            // A month with nothing in it has no card worth making.
+            onPressed: _recap.isEmpty ? null : _share,
+          ),
+        ],
+      ),
+      // The whole month is swipeable, empty state included.
+      body: GestureDetector(
+        onHorizontalDragEnd: _onSwipe,
+        behavior: HitTestBehavior.opaque,
+        // Clipped because the two months are side by side while they cross.
+        child: ClipRect(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            transitionBuilder: (child, animation) {
+              final incoming =
+                  (child.key as ValueKey<DateTime>).value == _selected;
+              // The month arriving comes from the side it was reached from;
+              // the one leaving goes out the opposite side.
+              final begin = Offset(
+                incoming
+                    ? _monthStepDirection.toDouble()
+                    : -_monthStepDirection.toDouble(),
+                0,
+              );
+              return SlideTransition(
+                position: Tween<Offset>(begin: begin, end: Offset.zero).animate(
+                  CurvedAnimation(parent: animation, curve: Curves.easeInOut),
+                ),
+                child: child,
+              );
+            },
+            layoutBuilder: (currentChild, previousChildren) =>
+                Stack(children: [...previousChildren, ?currentChild]),
+            child: KeyedSubtree(
+              key: ValueKey(_selected),
+              child: NotificationListener<ScrollNotification>(
+                onNotification: _onScroll,
+                child: _buildIssue(theme),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildContent(ThemeData theme) {
+  Widget _buildIssue(ThemeData theme) {
     final recap = _recap;
+    final media = MediaQuery.of(context);
+
+    final sections = <(String, String?, Widget, EdgeInsets?)>[
+      if (_recapGoals.isNotEmpty)
+        ('Goals', null, RecapGoalsList(recap: recap, goals: _recapGoals), null),
+      if (recap.booksFinished.isNotEmpty)
+        (
+          'Finished',
+          '${recap.booksFinishedCount}',
+          RecapShelf(recap: recap, onBookTap: widget.onBookTap),
+          null,
+        ),
+      if (recap.sessions > 0)
+        (
+          'Day by day',
+          null,
+          RecapDailyChart(
+            recap: recap,
+            metric: _chartMetric,
+            onMetricChanged: (metric) => setState(() => _chartMetric = metric),
+            onDayTap: _openDay,
+          ),
+          null,
+        ),
+      if (recap.timeByBook.isNotEmpty)
+        (
+          'Where the time went',
+          null,
+          RecapTimeSplit(recap: recap, onBookTap: widget.onBookTap),
+          null,
+        ),
+      if (!recap.isEmpty)
+        (
+          'Calendar',
+          '${recap.activeDays} of ${recap.daysInMonth}',
+          RecapCalendar(
+            recap: recap,
+            textColor: theme.colorScheme.onSurface,
+            mutedColor: theme.colorScheme.onSurfaceVariant,
+            background: theme.scaffoldBackgroundColor,
+            accentColor: theme.colorScheme.primary,
+            onDayTap: _openDay,
+            // What's left under the app bar, less the section's heading and
+            // a little air.
+            maxHeight:
+                media.size.height -
+                media.padding.vertical -
+                kToolbarHeight -
+                56,
+          ),
+          const EdgeInsets.symmetric(horizontal: 12),
+        ),
+      if (_highlights.isNotEmpty)
+        ('How you read', null, RecapHighlights(items: _highlights), null),
+    ];
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 16, 12, 32),
+      padding: EdgeInsets.only(bottom: media.padding.bottom + 32),
       children: [
-        if (recap.isInProgress) ...[
-          _buildInProgressMark(theme),
-          const SizedBox(height: 16),
+        RecapHero(
+          recap: recap,
+          overline: _overline,
+          headline: _headline,
+          covers: recap.coverBooks,
+          backdropPath: recap.leadCover?.$1,
+          topInset: media.padding.top,
+          monthKey: _monthLabelKey,
+          onMonthTap: _pickMonth,
+          onOlder: _canGoOlder ? () => _stepMonth(-1) : null,
+          onNewer: _canGoNewer ? () => _stepMonth(1) : null,
+        ),
+        if (recap.isEmpty)
+          _buildEmptyNote(theme)
+        else ...[
+          const SizedBox(height: 20),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: RecapNumbers(recap: recap),
+          ),
+          for (var i = 0; i < sections.length; i++) ...[
+            const SizedBox(height: 40),
+            RecapSection(
+              number: i + 1,
+              title: sections[i].$1,
+              trailing: sections[i].$2,
+              contentPadding:
+                  sections[i].$4 ?? const EdgeInsets.symmetric(horizontal: 20),
+              child: sections[i].$3,
+            ),
+          ],
         ],
-        _buildHeroRow(theme),
-        // What the month produced comes before how it was spent: it is short,
-        // so it stays above the fold, where the calendar would push it out.
-        if (recap.booksFinished.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          _buildFinishedBooks(theme),
-        ],
-        const SizedBox(height: 16),
-        _buildCalendar(theme),
-        // Straight under the calendar: what was read each day, then how much.
-        // Sessions per day is drawable whenever there were any, so this is the
-        // one condition that covers all three units. The strip collapsing on
-        // its own would leave both of its gaps behind.
-        if (recap.sessions > 0) ...[
-          const SizedBox(height: 16),
-          MonthActivityStrip(recap: recap, color: theme.primaryColor),
-        ],
-        const SizedBox(height: 16),
-        _buildDetailGrid(theme),
+        const SizedBox(height: 40),
+        _buildFooter(theme),
       ],
     );
   }
 
-  /// A month still being lived in is a running total, not a verdict.
-  ///
-  /// All that is left of the heading: the navigator above already names the
-  /// month, and setting it again in headline type two rows down was the same
-  /// fact twice before the reader reached a single number.
-  Widget _buildInProgressMark(ThemeData theme) {
+  void _openDay(int day) => showRecapDaySheet(
+    context: context,
+    recap: _recap,
+    day: day,
+    onBookTap: widget.onBookTap,
+  );
+
+  // ── cover ──────────────────────────────────────────────────────────────────
+
+  /// The month's issue number since the first month with any reading in it,
+  /// or, for the month still going, how much of it is left.
+  String get _overline {
+    final recap = _recap;
+    if (recap.isInProgress) {
+      final left = recap.daysInMonth - DateTime.now().day;
+      return left == 0
+          ? 'IN PROGRESS · LAST DAY'
+          : 'IN PROGRESS · $left ${left == 1 ? 'DAY' : 'DAYS'} LEFT';
+    }
+    final first = _firstMonth;
+    final issue =
+        (_selected.year - first.year) * 12 + _selected.month - first.month + 1;
+    return 'MONTHLY RECAP · ISSUE $issue';
+  }
+
+  /// Bigger than every other month on record — with at least two others to
+  /// beat, or a reader's second month would be "the biggest yet" by default.
+  bool get _isBiggestMonth {
+    if (_recap.minutes == 0) return false;
+    final others = [
+      for (final MapEntry(:key, :value) in _minutesByMonth.entries)
+        if (key != _recap.key && value > 0) value,
+    ];
+    return others.length >= 2 && others.every((m) => _recap.minutes > m);
+  }
+
+  /// The one thing the month is remembered for, most remarkable first.
+  String get _headline {
+    final r = _recap;
+    if (r.isEmpty) {
+      return r.isInProgress ? 'Nothing logged yet' : 'A quiet month';
+    }
+    if (_isBiggestMonth) {
+      return r.isInProgress
+          ? 'Already your biggest month yet'
+          : 'Your biggest reading month yet';
+    }
+    final daysSoFar = r.isInProgress ? DateTime.now().day : r.daysInMonth;
+    if (r.activeDays == daysSoFar && daysSoFar >= 7) {
+      return r.isInProgress ? 'Every day so far' : 'Not a single day missed';
+    }
+    final finished = r.booksFinishedCount;
+    if (finished == 1) return 'You finished ${r.booksFinished.first.title}';
+    if (finished > 1) return '$finished books finished';
+    return 'Read on ${r.activeDays} of $daysSoFar days';
+  }
+
+  // ── chapters ───────────────────────────────────────────────────────────────
+
+  /// The smaller facts. Only the ones with something to say are listed — a
+  /// month with no timed session has no longest session.
+  List<RecapHighlight> get _highlights {
+    final r = _recap;
+    final weekday = r.favoriteWeekday;
+    final daypart = r.favoriteDaypart;
+    final longestDay = r.longestSessionDay;
+    final pace = r.pagesPerHour;
+    final dayFormat = DateFormat('EEE d');
+    return [
+      if (r.longestDayStreak > 1)
+        RecapHighlight('Longest streak', '${r.longestDayStreak} days'),
+      if (longestDay != null)
+        RecapHighlight(
+          'Longest session, ${dayFormat.format(longestDay)}',
+          MonthlyRecap.formatMinutes(r.longestSessionMinutes),
+          onTap: () => _openDay(longestDay.day),
+        ),
+      // An average of one is just the longest session again.
+      if (r.avgSessionMinutes > 0 &&
+          r.avgSessionMinutes < r.longestSessionMinutes)
+        RecapHighlight(
+          'Average session',
+          MonthlyRecap.formatMinutes(r.avgSessionMinutes),
+        ),
+      if (pace != null && pace > 0)
+        RecapHighlight('Reading pace', '$pace pages an hour'),
+      if (weekday != null)
+        RecapHighlight('Favorite day', '${kWeekdayFull[weekday]}s'),
+      if (daypart != null)
+        RecapHighlight('Favorite time', '${kDaypartLabels[daypart]}s'),
+    ];
+  }
+
+  Widget _buildEmptyNote(ThemeData theme) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              'In progress',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ],
+      padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
+      child: Text(
+        _recap.isInProgress
+            ? 'Log a session and this month starts filling in.'
+            : 'No reading was logged this month.',
+        textAlign: TextAlign.center,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
       ),
     );
   }
 
-  /// [IntrinsicHeight] is what bounds the stretch: inside the page's list the
-  /// row has no height to stretch to, and asking for one would be infinite.
-  Widget _buildHeroRow(ThemeData theme) {
-    final recap = _recap;
-    return IntrinsicHeight(
-      child: Row(
+  /// Share, then the way on to the months either side.
+  Widget _buildFooter(ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: RecapHeroTile(
-              label: 'Read time',
-              value: MonthlyRecap.formatMinutes(recap.minutes),
-              delta: _deltaLabel(recap.minutes, recap.previousMinutes),
-              positive: recap.minutes >= recap.previousMinutes,
+          if (!_recap.isEmpty) ...[
+            FilledButton.tonalIcon(
+              onPressed: _share,
+              icon: const Icon(FluentIcons.share_16_filled, size: 18),
+              label: Text('Share ${_recap.monthNameOnly}'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: RecapHeroTile(
-              label: 'Sessions',
-              value: '${recap.sessions}',
-              delta: _deltaLabel(recap.sessions, recap.previousSessions),
-              positive: recap.sessions >= recap.previousSessions,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: RecapHeroTile(
-              label: 'Pages',
-              value: NumberFormat('#,###').format(recap.pages),
-              delta: _deltaLabel(recap.pages, recap.previousPages),
-              positive: recap.pages >= recap.previousPages,
-            ),
+            const SizedBox(height: 24),
+          ],
+          // Each keeps its own side, so a month at either end of the range
+          // leaves the other half empty rather than moving the button.
+          Row(
+            children: [
+              Expanded(child: _buildMonthButton(_older, -1)),
+              const SizedBox(width: 12),
+              Expanded(child: _buildMonthButton(_newer, 1)),
+            ],
           ),
         ],
       ),
     );
   }
 
-  /// "+18%" against the same figure last month, or nothing when there is no
-  /// month before to measure against — a first month is neither up nor down.
-  String? _deltaLabel(int current, int previous) {
-    if (previous == 0) return null;
-    final change = ((current - previous) / previous * 100).round();
-    if (change == 0) return 'same';
-    return '${change > 0 ? '+' : ''}$change%';
-  }
-
-  /// The month day by day: what was read on each, and what was finished.
-  Widget _buildCalendar(ThemeData theme) {
-    final cardColor = theme.cardTheme.color ?? theme.colorScheme.surfaceContainerLow;
-    return Card(
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 2, bottom: 8),
-              child: Text(
-                'Calendar',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withAlpha(153),
-                ),
-              ),
-            ),
-            RecapCalendar(
-              recap: _recap,
-              textColor: theme.colorScheme.onSurface,
-              mutedColor: theme.colorScheme.onSurfaceVariant,
-              background: cardColor,
-              accentColor: theme.colorScheme.primary,
-              onDayTap: (day) => showRecapDaySheet(
-                context: context,
-                recap: _recap,
-                day: day,
-              ),
-            ),
-          ],
-        ),
-      ),
+  Widget _buildMonthButton(MonthlyRecap? month, int delta) {
+    if (month == null) return const SizedBox();
+    return RecapMonthButton(
+      recap: month,
+      older: delta < 0,
+      showYear: month.year != _selected.year,
+      onTap: () => _stepMonth(delta),
     );
-  }
-
-  Widget _buildFinishedBooks(ThemeData theme) {
-    final books = _recap.booksFinished;
-    return Card(
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              // Reads, not books: one finished twice counts twice.
-              '${_recap.booksFinishedCount} '
-              '${_recap.booksFinishedCount == 1 ? 'book' : 'books'} finished',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurface.withAlpha(153),
-              ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              // Tall enough for a portrait cover (66 wide is 99 high), the
-              // rating line, and two lines of title; the title takes whatever
-              // is left over, so a larger system font shortens the title
-              // instead of overflowing.
-              height: 160,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: books.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (context, index) {
-                  final book = books[index];
-                  return SizedBox(
-                    width: 66,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (book.coverPath != null &&
-                            book.coverPath!.isNotEmpty)
-                          BookCover(
-                            path: book.coverPath!,
-                            shape: book.coverShape,
-                            width: 66,
-                          )
-                        else
-                          Container(
-                            width: 66,
-                            height: 99,
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Icon(
-                              Icons.menu_book,
-                              size: 20,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        const SizedBox(height: 6),
-                        // An unrated book keeps the row's height so the titles
-                        // stay lined up across the strip.
-                        SizedBox(
-                          height: 14,
-                          child: Row(
-                            children: [
-                              if (book.rating > 0) ...[
-                                const Icon(
-                                  Icons.star_rounded,
-                                  size: 13,
-                                  color: _starColor,
-                                ),
-                                const SizedBox(width: 2),
-                                Text(
-                                  book.rating.toStringAsFixed(1),
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ],
-                              const Spacer(),
-                              // Finished more than once this month.
-                              if (book.timesFinished > 1)
-                                Text(
-                                  '×${book.timesFinished}',
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: theme.colorScheme.primary,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Expanded(
-                          child: Text(
-                            book.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelSmall,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// The rest of the month's numbers, two to a row. Only the ones that have
-  /// something to say are built — a month with no timed session has no longest
-  /// session, and an empty card is worse than a shorter list.
-  Widget _buildDetailGrid(ThemeData theme) {
-    final recap = _recap;
-    final tiles = <Widget>[
-      RecapDetailTile(
-        icon: Icons.calendar_today,
-        label: 'Days read',
-        value: '${recap.activeDays} of ${recap.daysInMonth}',
-      ),
-      if (recap.longestDayStreak > 1)
-        RecapDetailTile(
-          icon: Icons.local_fire_department,
-          label: 'Best run',
-          value: '${recap.longestDayStreak} days',
-        ),
-      if (recap.longestSessionMinutes > 0)
-        RecapDetailTile(
-          icon: Icons.timer,
-          label: 'Longest session',
-          value: MonthlyRecap.formatMinutes(recap.longestSessionMinutes),
-        ),
-      if (recap.avgSessionMinutes > 0)
-        RecapDetailTile(
-          icon: Icons.equalizer,
-          label: 'Average session',
-          value: MonthlyRecap.formatMinutes(recap.avgSessionMinutes),
-        ),
-      if (recap.bestDay != null)
-        RecapDetailTile(
-          // Not a star: filled, it would be the same mark as the average
-          // rating two tiles over, for an unrelated fact.
-          icon: Icons.bolt,
-          label: 'Biggest day',
-          value: MonthlyRecap.formatMinutes(recap.bestDayMinutes),
-          caption: DateFormat('MMM d').format(recap.bestDay!),
-        ),
-      if (recap.topBookTitle != null && recap.topBookMinutes > 0)
-        RecapDetailTile(
-          icon: Icons.auto_stories,
-          label: 'Most read',
-          value: MonthlyRecap.formatMinutes(recap.topBookMinutes),
-          caption: recap.topBookTitle,
-        ),
-      if (recap.averageRating > 0)
-        RecapDetailTile(
-          icon: Icons.star_rate_rounded,
-          label: 'Average rating',
-          value: recap.averageRating.toStringAsFixed(1),
-          caption: 'books finished',
-        ),
-    ];
-
-    final rows = <Widget>[];
-    for (var i = 0; i < tiles.length; i += 2) {
-      if (rows.isNotEmpty) rows.add(const SizedBox(height: 8));
-      rows.add(
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: tiles[i]),
-              const SizedBox(width: 8),
-              // An odd tile out keeps its half of the row rather than stretching
-              // across, so the grid stays a grid.
-              Expanded(
-                child: i + 1 < tiles.length ? tiles[i + 1] : const SizedBox(),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    return Column(children: rows);
   }
 }

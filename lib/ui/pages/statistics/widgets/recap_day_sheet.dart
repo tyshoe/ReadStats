@@ -9,6 +9,7 @@ Future<void> showRecapDaySheet({
   required BuildContext context,
   required MonthlyRecap recap,
   required int day,
+  ValueChanged<int>? onBookTap,
 }) {
   final entry = recap.calendar[day];
   if (entry == null || entry.books.isEmpty) return Future.value();
@@ -23,6 +24,7 @@ Future<void> showRecapDaySheet({
     builder: (_) => _RecapDaySheet(
       date: DateTime(recap.year, recap.month, day),
       entry: entry,
+      onBookTap: onBookTap,
     ),
   );
 }
@@ -31,7 +33,15 @@ class _RecapDaySheet extends StatelessWidget {
   final DateTime date;
   final RecapCalendarDay entry;
 
-  const _RecapDaySheet({required this.date, required this.entry});
+  /// Opens a book's page, once the sheet has closed. Null where there's no
+  /// page to open.
+  final ValueChanged<int>? onBookTap;
+
+  const _RecapDaySheet({
+    required this.date,
+    required this.entry,
+    this.onBookTap,
+  });
 
   static const Color _starColor = Color(0xFFFBCB04);
 
@@ -96,7 +106,20 @@ class _RecapDaySheet extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             itemCount: books.length,
             separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (context, index) => _buildRow(theme, books[index]),
+            itemBuilder: (context, index) {
+              final book = books[index];
+              final row = _buildRow(theme, book);
+              final tap = onBookTap;
+              if (tap == null) return row;
+              return InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () {
+                  Navigator.pop(context);
+                  tap(book.id);
+                },
+                child: row,
+              );
+            },
           ),
         ),
       ],

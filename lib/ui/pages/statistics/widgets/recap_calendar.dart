@@ -34,6 +34,14 @@ class RecapCalendar extends StatelessWidget {
   /// share sheet's slot.
   final double cellAspect;
 
+  /// The room there is to show a whole month at once. Where a month across
+  /// the full width would run taller — a short phone, an unfolded one — the
+  /// grid is drawn narrower and centred, covers and all in proportion.
+  ///
+  /// Measured for six weeks whatever the month has, so the cells are the same
+  /// size from one month to the next.
+  final double? maxHeight;
+
   const RecapCalendar({
     super.key,
     required this.recap,
@@ -43,7 +51,12 @@ class RecapCalendar extends StatelessWidget {
     required this.accentColor,
     this.onDayTap,
     this.cellAspect = defaultCellAspect,
+    this.maxHeight,
   });
+
+  /// Covers narrower than this are too small to tell apart, so in a window
+  /// shorter still (split screen) the month scrolls instead.
+  static const double _minCellWidth = 40;
 
   static const double defaultCellAspect = 1.86;
   static const double _spacing = 3;
@@ -77,7 +90,18 @@ class RecapCalendar extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cellWidth = _cellWidth(constraints.maxWidth);
+        final fullWidth = _cellWidth(constraints.maxWidth);
+        final maxHeight = this.maxHeight;
+        final cellWidth = maxHeight == null
+            ? fullWidth
+            : math.min(
+                fullWidth,
+                math.max(
+                  _minCellWidth,
+                  (maxHeight - _weekdayRowHeight - _spacing * 5) /
+                      (6 * cellAspect),
+                ),
+              );
         final cellHeight = cellWidth * cellAspect;
         final now = DateTime.now();
         final today = recap.isInProgress ? now.day : null;
@@ -107,7 +131,7 @@ class RecapCalendar extends StatelessWidget {
           );
         }
 
-        return Column(
+        final grid = Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
@@ -149,6 +173,19 @@ class RecapCalendar extends StatelessWidget {
               ),
             ],
           ],
+        );
+
+        return Center(
+          heightFactor: 1,
+          child: SizedBox(
+            width: cellWidth * 7 + _spacing * 6,
+            // The numbers sit in strips of a fixed height, so past a point
+            // larger text would run into the covers.
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.2,
+              child: grid,
+            ),
+          ),
         );
       },
     );

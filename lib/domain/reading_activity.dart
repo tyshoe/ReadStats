@@ -185,28 +185,8 @@ class ReadingActivity {
     final result = <ActivityEntry>[];
 
     for (final (goal, changes) in goals) {
-      // Same measures as DatabaseHelper.getProgressForPeriod. Two separate
-      // lists on purpose: written as one collection-if, the `else` bound to
-      // the inner finish-date check, so session goals got no items at all and
-      // a books goal counted every session as a finished book.
-      final items = goal.metric == GoalMetric.booksFinished
-          ? <(DateTime, int)>[
-              for (final b in books)
-                for (final d in ReadState.completedDates(b)) (d, 1),
-            ]
-          : <(DateTime, int)>[
-              for (final s in sessions)
-                if (_date(s['date']) case final d?)
-                  (
-                    d,
-                    switch (goal.metric) {
-                      GoalMetric.pagesRead => _int(s['pages_read']),
-                      GoalMetric.timeReading => _int(s['duration_minutes']),
-                      _ => 1,
-                    }
-                  ),
-            ];
-      items.sort((a, b) => a.$1.compareTo(b.$1));
+      final items = goalItems(goal.metric, books, sessions)
+        ..sort((a, b) => a.$1.compareTo(b.$1));
 
       final firstPeriod = goal.period.startOf(DateTime.parse(goal.createdAt));
       DateTime? period;
@@ -223,7 +203,7 @@ class ReadingActivity {
         }
         if (met) continue;
         sum += amount;
-        final target = _targetFor(changes, start) ?? goal.target;
+        final target = targetFor(changes, start) ?? goal.target;
         if (target > 0 && sum >= target) {
           met = true;
           result.add(ActivityEntry(
@@ -238,9 +218,40 @@ class ReadingActivity {
     return result;
   }
 
+  /// What counts towards a goal on [metric]: each finish or session, dated,
+  /// with how much it adds. Same measures as
+  /// DatabaseHelper.getProgressForPeriod, so in-memory progress — the feed's
+  /// and the monthly recap's — agrees with the Goals page.
+  ///
+  /// Two separate lists on purpose: written as one collection-if, the `else`
+  /// bound to the inner finish-date check, so session goals got no items at
+  /// all and a books goal counted every session as a finished book.
+  static List<(DateTime, int)> goalItems(
+    GoalMetric metric,
+    List<Map<String, dynamic>> books,
+    List<Map<String, dynamic>> sessions,
+  ) =>
+      metric == GoalMetric.booksFinished
+          ? <(DateTime, int)>[
+              for (final b in books)
+                for (final d in ReadState.completedDates(b)) (d, 1),
+            ]
+          : <(DateTime, int)>[
+              for (final s in sessions)
+                if (_date(s['date']) case final d?)
+                  (
+                    d,
+                    switch (metric) {
+                      GoalMetric.pagesRead => _int(s['pages_read']),
+                      GoalMetric.timeReading => _int(s['duration_minutes']),
+                      _ => 1,
+                    }
+                  ),
+            ];
+
   /// The target in force for the period starting [start], as
   /// DatabaseHelper.getTargetForPeriod resolves it.
-  static int? _targetFor(List<GoalTargetChange> changes, DateTime start) {
+  static int? targetFor(List<GoalTargetChange> changes, DateTime start) {
     int? target;
     for (final c in changes) {
       if (c.effectiveFrom.isAfter(start)) break;

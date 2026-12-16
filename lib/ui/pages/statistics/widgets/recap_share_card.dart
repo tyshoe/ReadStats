@@ -107,10 +107,7 @@ class RecapShareCard extends StatelessWidget {
       case RecapCardStyle.summary:
         return Column(
           mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildHeader(palette),
-            _buildSummaryBody(palette),
-          ],
+          children: [_buildHeader(palette), _buildSummaryBody(palette)],
         );
       case RecapCardStyle.books:
         return Column(
@@ -137,8 +134,7 @@ class RecapShareCard extends StatelessWidget {
   /// the same way the book card blurs its own — a recap of a month spent inside
   /// one book should look like that book.
   Widget _buildHeader(_Palette palette, {bool compact = false}) {
-    final hasCover =
-        _cover != null && !isTransparent && useCoverBackground;
+    final hasCover = _cover != null && !isTransparent && useCoverBackground;
     final fg = hasCover ? Colors.white : palette.headerFg;
 
     return ClipRRect(
@@ -157,11 +153,17 @@ class RecapShareCard extends StatelessWidget {
             ),
           ] else
             Positioned.fill(
-              child:
-                  Container(decoration: BoxDecoration(gradient: palette.header)),
+              child: Container(
+                decoration: BoxDecoration(gradient: palette.header),
+              ),
             ),
           Padding(
-            padding: EdgeInsets.fromLTRB(20, compact ? 16 : 18, 20, compact ? 16 : 18),
+            padding: EdgeInsets.fromLTRB(
+              20,
+              compact ? 16 : 18,
+              20,
+              compact ? 16 : 18,
+            ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -264,46 +266,50 @@ class RecapShareCard extends StatelessWidget {
     final cells = <Widget>[];
     for (var i = 0; i < items.length; i++) {
       if (i > 0) {
-        cells.add(Container(
-          width: 1,
-          height: 42,
-          margin: const EdgeInsets.symmetric(horizontal: 4),
-          color: palette.bodySecondary.withValues(alpha: 0.25),
-        ));
+        cells.add(
+          Container(
+            width: 1,
+            height: 42,
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            color: palette.bodySecondary.withValues(alpha: 0.25),
+          ),
+        );
       }
-      cells.add(Expanded(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                items[i].$1,
-                maxLines: 1,
-                softWrap: false,
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w900,
-                  color: palette.bodyPrimary,
-                  letterSpacing: -0.5,
+      cells.add(
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  items[i].$1,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w900,
+                    color: palette.bodyPrimary,
+                    letterSpacing: -0.5,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              items[i].$2.toUpperCase(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 9,
-                fontWeight: FontWeight.w600,
-                color: palette.bodySecondary,
-                letterSpacing: 0.8,
+              const SizedBox(height: 3),
+              Text(
+                items[i].$2.toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.w600,
+                  color: palette.bodySecondary,
+                  letterSpacing: 0.8,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ));
+      );
     }
     return Row(children: cells);
   }
@@ -373,15 +379,15 @@ class RecapShareCard extends StatelessWidget {
     // Unrated books sort to the back. Equal ratings fall back to position,
     // which keeps the recap's newest-first order — `sort` is not stable, so the
     // tiebreak has to be spelled out rather than assumed.
-    final ranked = [
-      for (var i = 0; i < recap.booksFinished.length; i++)
-        (i, recap.booksFinished[i]),
-    ]..sort((a, b) {
-        final byRating = b.$2.rating.compareTo(a.$2.rating);
-        return byRating != 0 ? byRating : a.$1.compareTo(b.$1);
-      });
-    final shown =
-        ranked.take(_maxFinishedRows).map((e) => e.$2).toList();
+    final ranked =
+        [
+          for (var i = 0; i < recap.booksFinished.length; i++)
+            (i, recap.booksFinished[i]),
+        ]..sort((a, b) {
+          final byRating = b.$2.rating.compareTo(a.$2.rating);
+          return byRating != 0 ? byRating : a.$1.compareTo(b.$1);
+        });
+    final shown = ranked.take(_maxFinishedRows).map((e) => e.$2).toList();
     // Books, not reads: one read twice is one row.
     final extra = recap.booksFinished.length - shown.length;
 
@@ -433,7 +439,8 @@ class RecapShareCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (_times(shown[i], palette, fontSize: 11) case final times?) ...[
+              if (_times(shown[i], palette, fontSize: 11)
+                  case final times?) ...[
                 const SizedBox(width: 8),
                 times,
               ],
@@ -442,8 +449,11 @@ class RecapShareCard extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.star_rounded,
-                        size: 13, color: Color(0xFFFBCB04)),
+                    const Icon(
+                      Icons.star_rounded,
+                      size: 13,
+                      color: Color(0xFFFBCB04),
+                    ),
                     const SizedBox(width: 2),
                     Text(
                       shown[i].rating.toStringAsFixed(1),
@@ -481,8 +491,9 @@ class RecapShareCard extends StatelessWidget {
     // One cover per book, however many times it was finished.
     final cells = _cellCount(recap.booksFinished.length);
     final overflows = recap.booksFinished.length > _maxCoverThumbs;
-    final shown =
-        recap.booksFinished.take(overflows ? cells - 1 : cells).toList();
+    final shown = recap.booksFinished
+        .take(overflows ? cells - 1 : cells)
+        .toList();
     final extra = recap.booksFinished.length - shown.length;
 
     return Container(
@@ -525,7 +536,7 @@ class RecapShareCard extends StatelessWidget {
     final finished = recap.booksFinishedCount;
     final label = finished > 0
         ? '${recap.activeDays} DAYS READ  ·  $finished '
-            '${finished == 1 ? 'BOOK' : 'BOOKS'} FINISHED'
+              '${finished == 1 ? 'BOOK' : 'BOOKS'} FINISHED'
         : '${recap.activeDays} OF ${recap.daysInMonth} DAYS READ';
 
     return Container(
@@ -534,7 +545,11 @@ class RecapShareCard extends StatelessWidget {
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
       ),
       padding: const EdgeInsets.fromLTRB(
-          _calendarPadding, 16, _calendarPadding, 16),
+        _calendarPadding,
+        16,
+        _calendarPadding,
+        16,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -606,8 +621,10 @@ class RecapShareCard extends StatelessWidget {
     // the sheet never has to make room for a light month it didn't need to.
     final budget = gridHeightAt(_maxColumns, _maxRows);
 
-    var columns =
-        math.max(_minColumns, (cells / (cells / _maxColumns).ceil()).ceil());
+    var columns = math.max(
+      _minColumns,
+      (cells / (cells / _maxColumns).ceil()).ceil(),
+    );
     while (columns < _maxColumns &&
         gridHeightAt(columns, (cells / columns).ceil()) > budget) {
       columns++;
@@ -631,18 +648,15 @@ class RecapShareCard extends StatelessWidget {
   /// card's own width, and a [Wrap] asked to fit that many of them would drop
   /// one on a rounding error. Rows are centred, so a last row that comes up
   /// short sits under the ones above rather than hugging the left edge.
-  Widget _buildCoverGrid(
-    _Palette palette,
-    List<RecapBook> shown,
-    int extra,
-  ) {
+  Widget _buildCoverGrid(_Palette palette, List<RecapBook> shown, int extra) {
     final cells = shown.length + (extra > 0 ? 1 : 0);
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final grid = _gridLayout(cells, constraints.maxWidth);
         final tiles = <Widget>[
-          for (final book in shown) _buildBookCell(book, palette, grid.cellWidth),
+          for (final book in shown)
+            _buildBookCell(book, palette, grid.cellWidth),
           if (extra > 0) _buildExtraCell(extra, palette, grid.cellWidth),
         ];
 
@@ -654,9 +668,11 @@ class RecapShareCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (var i = start;
-                      i < math.min(start + grid.perRow, tiles.length);
-                      i++) ...[
+                  for (
+                    var i = start;
+                    i < math.min(start + grid.perRow, tiles.length);
+                    i++
+                  ) ...[
                     if (i > start) const SizedBox(width: _gridSpacing),
                     SizedBox(width: grid.cellWidth, child: tiles[i]),
                   ],
@@ -670,11 +686,7 @@ class RecapShareCard extends StatelessWidget {
   }
 
   /// A cover with its rating under it.
-  Widget _buildBookCell(
-    RecapBook book,
-    _Palette palette,
-    double width,
-  ) {
+  Widget _buildBookCell(RecapBook book, _Palette palette, double width) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -696,8 +708,11 @@ class RecapShareCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (book.rating > 0) ...[
-                      const Icon(Icons.star_rounded,
-                          size: 11, color: Color(0xFFFBCB04)),
+                      const Icon(
+                        Icons.star_rounded,
+                        size: 11,
+                        color: Color(0xFFFBCB04),
+                      ),
                       const SizedBox(width: 1),
                       Text(
                         book.rating.toStringAsFixed(1),
@@ -920,9 +935,9 @@ class RecapShareCard extends StatelessWidget {
       (coverPath == null || coverPath!.isEmpty) ? null : File(coverPath!);
 
   static String _formatNumber(int n) => n.toString().replaceAllMapped(
-        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-        (m) => '${m[1]},',
-      );
+    RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+    (m) => '${m[1]},',
+  );
 
   /// How tall the share sheet's slot has to be for [recap] at [cardWidth].
   ///
@@ -964,16 +979,16 @@ class RecapShareCard extends StatelessWidget {
   /// sheet only opens on a month with something in it. The cover shelf is
   /// dropped when nothing was finished — an empty shelf is not a card anyone wants to post.
   static List<RecapCardStyle> stylesFor(MonthlyRecap recap) => [
-        RecapCardStyle.summary,
-        RecapCardStyle.calendar,
-        if (recap.booksFinishedCount > 0) RecapCardStyle.books,
-      ];
+    RecapCardStyle.summary,
+    RecapCardStyle.calendar,
+    if (recap.booksFinishedCount > 0) RecapCardStyle.books,
+  ];
 
   static String labelFor(RecapCardStyle style) => switch (style) {
-        RecapCardStyle.summary => 'Summary',
-        RecapCardStyle.books => 'Books',
-        RecapCardStyle.calendar => 'Calendar',
-      };
+    RecapCardStyle.summary => 'Summary',
+    RecapCardStyle.books => 'Books',
+    RecapCardStyle.calendar => 'Calendar',
+  };
 }
 
 /// The arrangement [RecapShareCard._gridLayout] settled on for one month's
@@ -1071,6 +1086,6 @@ class _Palette {
 
   static Color _fgFor(Color background) =>
       ThemeData.estimateBrightnessForColor(background) == Brightness.light
-          ? Colors.black
-          : Colors.white;
+      ? Colors.black
+      : Colors.white;
 }

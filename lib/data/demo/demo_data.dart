@@ -47,7 +47,9 @@ import 'package:read_stats/data/services/top_books_store.dart';
 /// * A lighter first year before the tracks: four print books from February
 ///   to the autumn of the year they begin, so last year's Wrapped has a year
 ///   before it to compare with ("% more reading time than…") and authors it
-///   hadn't finished before ("Authors new to you").
+///   hadn't finished before ("Authors new to you"). Its first month is
+///   logged in pages with no times, so that month's recap is measured in
+///   pages throughout, and its daily chart offers pages and sessions only.
 /// * Start and stop pages on print sessions from the last year, so a new
 ///   session opens on the page the last one stopped at; older print sessions
 ///   keep a bare page count, as sessions from before page numbers do.
@@ -1193,6 +1195,12 @@ class _Generator {
       final readDays = _readDays(from, from.add(Duration(days: slot * 2 ~/ 3)),
           weekday: 0.4, weekend: 0.6);
       final logged = _logPrint(books.length + 1, t.pages, readDays);
+      // The first month is from before the timer: pages and no time.
+      for (final at in logged) {
+        if (at.year == start.year && at.month == start.month) {
+          _dropTime(books.length + 1, at);
+        }
+      }
       _addBook(t, Shelf.finished,
           added: _at(logged.first.subtract(Duration(days: 2 + rng.nextInt(20))),
               21, rng.nextInt(55)),
