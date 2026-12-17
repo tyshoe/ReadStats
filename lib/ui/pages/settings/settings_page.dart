@@ -37,6 +37,9 @@ class SettingsPage extends StatelessWidget {
   final SettingsViewModel settingsViewModel;
   final ReadingTimerService timerService;
 
+  /// The app's own tab bar, kept here so any tab is one tap away.
+  final Widget bottomBar;
+
   const SettingsPage({
     super.key,
     required this.toggleTheme,
@@ -46,6 +49,7 @@ class SettingsPage extends StatelessWidget {
     required this.refreshSessions,
     required this.settingsViewModel,
     required this.timerService,
+    required this.bottomBar,
   });
 
   @override
@@ -61,6 +65,7 @@ class SettingsPage extends StatelessWidget {
         scrolledUnderElevation: 0,
         centerTitle: false,
       ),
+      bottomNavigationBar: bottomBar,
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [

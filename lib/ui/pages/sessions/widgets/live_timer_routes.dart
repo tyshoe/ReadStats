@@ -2,7 +2,8 @@ import 'package:flutter/widgets.dart';
 
 /// What the top full page is, as far as the live timer bar cares.
 enum LiveTimerSpot {
-  /// The tab shell: the bar sits above the bottom navigation.
+  /// The tab shell, or Settings, which keeps its bottom navigation: the bar
+  /// sits above that.
   shell,
 
   /// Any other page: the bar docks at the bottom of the screen.
@@ -22,6 +23,12 @@ abstract final class LiveTimer {
 
   static const timerRouteSettings = RouteSettings(name: timerRouteName);
 
+  /// The route name of a page that shows the shell's bottom navigation, and
+  /// the bar with it.
+  static const tabbedRouteName = 'tabbed';
+
+  static const tabbedRouteSettings = RouteSettings(name: tabbedRouteName);
+
   /// Kept by [LiveTimerRouteObserver].
   static final spot = ValueNotifier<LiveTimerSpot>(LiveTimerSpot.shell);
 
@@ -38,11 +45,12 @@ class LiveTimerRouteObserver extends NavigatorObserver {
 
   void _update() {
     final top = _pages.isEmpty ? null : _pages.last;
-    LiveTimer.spot.value = _pages.length <= 1
+    LiveTimer.spot.value =
+        _pages.length <= 1 || top?.settings.name == LiveTimer.tabbedRouteName
         ? LiveTimerSpot.shell
         : top?.settings.name == LiveTimer.timerRouteName
-            ? LiveTimerSpot.timerPage
-            : LiveTimerSpot.page;
+        ? LiveTimerSpot.timerPage
+        : LiveTimerSpot.page;
   }
 
   @override

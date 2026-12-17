@@ -1,4 +1,3 @@
-import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/repositories/book_repository.dart';
 import 'package:read_stats/data/repositories/goal_repository.dart';
@@ -15,6 +14,7 @@ import 'package:read_stats/ui/pages/sessions/widgets/live_timer_routes.dart';
 import 'package:read_stats/ui/pages/settings/settings_page.dart';
 import 'package:read_stats/ui/pages/statistics/statistics_page.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/widgets/nav_tabs.dart';
 import 'package:stylish_bottom_bar/stylish_bottom_bar.dart';
 
 /// The bottom-navigation shell holding the four main tabs.
@@ -82,40 +82,58 @@ class _NavigationMenuState extends State<NavigationMenu> {
           builder: (context, tabVisibility, child) {
             return Scaffold(
               body: _getPage(_activeTabIndex),
-              bottomNavigationBar: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _buildLiveTimerBar(accentColor),
-                  Container(
-                decoration: BoxDecoration(
-                  border: Border(
-                    top: BorderSide(
-                      color: Theme.of(context).dividerColor.withAlpha(128),
-                      width: .25,
-                    ),
-                  ),
-                ),
-                child: StylishBottomBar(
-                  items: _buildBottomBarItems(accentColor),
-                  currentIndex: _activeTabIndex,
-                  onTap: (index) {
-                    if (index != _activeTabIndex) _logTab(index);
-                    // Sessions always opens at the top, its timer card in view.
-                    if (index == 1) LiveTimer.timerCardInView.value = true;
-                    setState(() => _activeTabIndex = index);
-                  },
-                  option: AnimatedBarOptions(
-                    iconSize: 28,
-                    iconStyle: widget.settingsViewModel.navStyleNotifier.value,
-                    opacity: 0.3,
-                  ),
-                  backgroundColor: Theme.of(context).colorScheme.surface,
-                ),
-              ),
-                ],
-              ),
+              bottomNavigationBar: _buildBottomBar(onTap: _selectTab),
             );
           },
+        );
+      },
+    );
+  }
+
+  void _selectTab(int index) {
+    if (index != _activeTabIndex) _logTab(index);
+    // Sessions always opens at the top, its timer card in view.
+    if (index == 1) LiveTimer.timerCardInView.value = true;
+    setState(() => _activeTabIndex = index);
+  }
+
+  /// The tabs, with a running session above them. Settings shows the same
+  /// one, so it follows the accent and style itself as they change there.
+  Widget _buildBottomBar({required ValueChanged<int> onTap}) {
+    final settings = widget.settingsViewModel;
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        settings.accentColorNotifier,
+        settings.navStyleNotifier,
+      ]),
+      builder: (context, _) {
+        final accent = settings.accentColorNotifier.value;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildLiveTimerBar(accent),
+            Container(
+              decoration: BoxDecoration(
+                border: Border(
+                  top: BorderSide(
+                    color: Theme.of(context).dividerColor.withAlpha(128),
+                    width: .25,
+                  ),
+                ),
+              ),
+              child: StylishBottomBar(
+                items: navBarItems(accent),
+                currentIndex: _activeTabIndex,
+                onTap: onTap,
+                option: AnimatedBarOptions(
+                  iconSize: 28,
+                  iconStyle: settings.navStyleNotifier.value,
+                  opacity: 0.3,
+                ),
+                backgroundColor: Theme.of(context).colorScheme.surface,
+              ),
+            ),
+          ],
         );
       },
     );
@@ -154,39 +172,6 @@ class _NavigationMenuState extends State<NavigationMenu> {
         );
       },
     );
-  }
-
-  List<BottomBarItem> _buildBottomBarItems(Color accentColor) {
-    return [
-      BottomBarItem(
-        icon: Icon(FluentIcons.library_16_filled),
-        selectedIcon: Icon(FluentIcons.library_16_filled, color: accentColor),
-        title: Text('Library'),
-        unSelectedColor: Colors.grey,
-        selectedColor: accentColor,
-      ),
-      BottomBarItem(
-        icon: Icon(FluentIcons.calendar_16_filled),
-        selectedIcon: Icon(FluentIcons.calendar_16_filled, color: accentColor),
-        title: Text('Sessions'),
-        unSelectedColor: Colors.grey,
-        selectedColor: accentColor,
-      ),
-      BottomBarItem(
-        icon: Icon(FluentIcons.data_pie_16_filled),
-        selectedIcon: Icon(FluentIcons.data_pie_16_filled, color: accentColor),
-        title: Text('Stats'),
-        unSelectedColor: Colors.grey,
-        selectedColor: accentColor,
-      ),
-      BottomBarItem(
-        icon: Icon(FluentIcons.person_16_filled),
-        selectedIcon: Icon(FluentIcons.person_16_filled, color: accentColor),
-        title: Text('Profile'),
-        unSelectedColor: Colors.grey,
-        selectedColor: accentColor,
-      ),
-    ];
   }
 
   Widget _getPage(int index) {
@@ -230,6 +215,7 @@ class _NavigationMenuState extends State<NavigationMenu> {
             AnalyticsService.instance.screen('settings');
             Navigator.of(ctx).push(
               MaterialPageRoute(
+                settings: LiveTimer.tabbedRouteSettings,
                 builder: (_) => SettingsPage(
                   toggleTheme: widget.toggleTheme,
                   themeMode: widget.themeMode,
@@ -238,6 +224,13 @@ class _NavigationMenuState extends State<NavigationMenu> {
                   refreshSessions: widget.refreshSessions,
                   settingsViewModel: widget.settingsViewModel,
                   timerService: widget.timerService,
+                  // Back to the tabs, on the one tapped.
+                  bottomBar: _buildBottomBar(
+                    onTap: (index) {
+                      Navigator.of(ctx).popUntil((route) => route.isFirst);
+                      _selectTab(index);
+                    },
+                  ),
                 ),
               ),
             );

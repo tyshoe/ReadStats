@@ -1,6 +1,6 @@
-import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/widgets/nav_tabs.dart';
 import 'package:stylish_bottom_bar/stylish_bottom_bar.dart';
 
 /// Interactive preview of the app's bottom tab bar, shown in Settings.
@@ -68,12 +68,12 @@ class NavPreview extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            // The real bar, flush with the card's rounded bottom edge.
+            // The bar, flush with the card's rounded bottom edge.
             ClipRRect(
               borderRadius:
                   const BorderRadius.vertical(bottom: Radius.circular(12)),
               child: StylishBottomBar(
-                items: _buildItems(accent),
+                items: navBarItems(accent),
                 currentIndex: startupTab,
                 onTap: (index) => settingsViewModel.setDefaultTab(index),
                 option: AnimatedBarOptions(
@@ -81,45 +81,17 @@ class NavPreview extends StatelessWidget {
                   iconStyle: style,
                   opacity: 0.3,
                 ),
-                backgroundColor: Colors.transparent,
+                // Lighter than the real bar, and flat, so the two aren't
+                // mistaken for each other.
+                backgroundColor: theme.brightness == Brightness.dark
+                    ? colors.surfaceContainerHighest
+                    : Colors.white,
+                elevation: 0,
               ),
             ),
           ],
         );
       },
     );
-  }
-
-  List<BottomBarItem> _buildItems(Color accent) {
-    return [
-      BottomBarItem(
-        icon: const Icon(FluentIcons.library_16_filled),
-        selectedIcon: Icon(FluentIcons.library_16_filled, color: accent),
-        title: const Text('Library'),
-        unSelectedColor: Colors.grey,
-        selectedColor: accent,
-      ),
-      BottomBarItem(
-        icon: const Icon(FluentIcons.calendar_16_filled),
-        selectedIcon: Icon(FluentIcons.calendar_16_filled, color: accent),
-        title: const Text('Sessions'),
-        unSelectedColor: Colors.grey,
-        selectedColor: accent,
-      ),
-      BottomBarItem(
-        icon: const Icon(FluentIcons.data_pie_16_filled),
-        selectedIcon: Icon(FluentIcons.data_pie_16_filled, color: accent),
-        title: const Text('Stats'),
-        unSelectedColor: Colors.grey,
-        selectedColor: accent,
-      ),
-      BottomBarItem(
-        icon: const Icon(FluentIcons.person_16_filled),
-        selectedIcon: Icon(FluentIcons.person_16_filled, color: accent),
-        title: const Text('Profile'),
-        unSelectedColor: Colors.grey,
-        selectedColor: accent,
-      ),
-    ];
   }
 }
