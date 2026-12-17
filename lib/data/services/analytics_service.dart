@@ -233,6 +233,13 @@ class AnalyticsService {
 
   void recapOpened() => _log('recap_opened');
 
+  /// The sheet announcing a new recap at launch was answered. [recap]:
+  /// `monthly` or `yearly`.
+  void recapPrompted(String recap, {required bool opened}) => _log(
+    'recap_prompted',
+    {'recap': recap, 'choice': opened ? 'open' : 'later'},
+  );
+
   /// The reader opened the explanation of a book's time left.
   void timeLeftExplained({required bool audio}) =>
       _log('time_left_explained', {'format': audio ? 'audio' : 'print'});

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-/// The shared body of the recap and Wrapped entries on Stats: a row with a
-/// chevron at full width, or a stacked tile when two of them share a row.
-class StatsEntryCard extends StatelessWidget {
+/// The shared body of the monthly and yearly recap entries on Profile: a row
+/// with a chevron at full width, or a stacked tile when the two share a row.
+class RecapEntryCard extends StatelessWidget {
   final bool compact;
   final VoidCallback onTap;
+  final IconData icon;
   final String title;
   final String subtitle;
 
@@ -17,10 +18,11 @@ class StatsEntryCard extends StatelessWidget {
   final Color? pillTextColor;
   final Gradient? gradient;
 
-  const StatsEntryCard({
+  const RecapEntryCard({
     super.key,
     required this.compact,
     required this.onTap,
+    required this.icon,
     required this.title,
     required this.subtitle,
     required this.unseen,
@@ -35,11 +37,11 @@ class StatsEntryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final icon = Container(
+    final badge = Container(
       width: 38,
       height: 38,
       decoration: BoxDecoration(color: iconBackground, shape: BoxShape.circle),
-      child: Icon(Icons.auto_awesome, size: 19, color: accent),
+      child: Icon(icon, size: 19, color: accent),
     );
     final pill = _NewPill(color: accent, textColor: pillTextColor);
     final titleText = Text(
@@ -67,7 +69,7 @@ class StatsEntryCard extends StatelessWidget {
               children: [
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [icon, const Spacer(), if (unseen) pill],
+                  children: [badge, const Spacer(), if (unseen) pill],
                 ),
                 const SizedBox(height: 10),
                 titleText,
@@ -80,7 +82,7 @@ class StatsEntryCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
             child: Row(
               children: [
-                icon,
+                badge,
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -106,7 +108,7 @@ class StatsEntryCard extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Ink(
         decoration: gradient == null ? null : BoxDecoration(gradient: gradient),
         child: InkWell(onTap: onTap, child: content),

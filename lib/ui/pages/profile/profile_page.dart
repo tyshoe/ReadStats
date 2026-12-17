@@ -13,12 +13,14 @@ import 'package:read_stats/domain/badges.dart';
 import 'package:read_stats/domain/reading_activity.dart';
 import 'package:read_stats/domain/reading_stats.dart';
 import 'package:read_stats/domain/seasons.dart';
+import 'package:read_stats/ui/pages/book/open_book.dart';
 import 'package:read_stats/ui/pages/profile/achievements_page.dart';
 import 'package:read_stats/ui/pages/profile/activity_page.dart';
 import 'package:read_stats/ui/pages/profile/spending_page.dart';
 import 'package:read_stats/ui/pages/profile/top_books_page.dart';
 import 'package:read_stats/ui/pages/profile/widgets/achievements_card.dart';
 import 'package:read_stats/ui/pages/profile/widgets/preset_avatar_option.dart';
+import 'package:read_stats/ui/pages/profile/widgets/recaps_card.dart';
 import 'package:read_stats/ui/pages/profile/widgets/top_books_card.dart';
 import 'package:read_stats/ui/pages/profile/widgets/top_books_layout_sheet.dart';
 import 'package:read_stats/ui/pages/sessions/goals_page.dart';
@@ -426,7 +428,17 @@ class _ProfilePageState extends State<ProfilePage> {
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           _buildHeader(theme, accent),
-          const SizedBox(height: 8),
+          RecapsCard(
+            books: widget.books,
+            sessions: widget.sessions,
+            accent: accent,
+            onBookTap: (id) => openBookById(
+              context,
+              id,
+              settingsViewModel: widget.settingsViewModel,
+            ),
+          ),
+          const SizedBox(height: 16),
           _buildHeroStats(theme),
           _buildSpending(theme, accent),
           _buildGoals(theme, accent),

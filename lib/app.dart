@@ -23,9 +23,11 @@ import 'package:read_stats/domain/reading_stats.dart';
 import 'package:read_stats/domain/seasons.dart';
 import 'package:read_stats/domain/year_wrapped.dart';
 import 'package:read_stats/ui/navigation_menu.dart';
+import 'package:read_stats/ui/pages/book/open_book.dart';
 import 'package:read_stats/ui/pages/onboarding/onboarding_page.dart';
 import 'package:read_stats/ui/pages/profile/milestone_celebration_page.dart';
 import 'package:read_stats/ui/pages/profile/profile_page.dart';
+import 'package:read_stats/ui/pages/profile/widgets/recap_ready_sheet.dart';
 import 'package:read_stats/ui/pages/series/widgets/next_in_series_sheet.dart';
 import 'package:read_stats/ui/pages/sessions/post_session_page.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/live_timer_bar.dart';
@@ -128,6 +130,10 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
   void initState() {
     super.initState();
     _hasSeenOnboarding = widget.hasSeenOnboarding;
+    // Not in the sitting the reader sets the app up in: the first recap waits
+    // for their next visit.
+    _recapCheckDue = widget.hasSeenOnboarding;
+    _lifecycle = AppLifecycleListener(onRestart: _onReturn);
     _initializeSettingsViewModel();
     _loadBooks();
     _loadSessions();
@@ -257,6 +263,7 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
       );
       _isReady = true;
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _announceRecap());
 
     // Anyone already past onboarding never passes through the request there,
     // so the first launch after updating is where they get asked. Deferred to
@@ -271,6 +278,7 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     DatabaseHelper.booksChanged.removeListener(_scheduleBooksReload);
     DatabaseHelper.sessionsChanged.removeListener(_scheduleSessionsReload);
     NotificationService.instance.tappedPayload.removeListener(
@@ -302,6 +310,7 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
 
     // Cleared first, so a rebuild or a second load can't push a second copy.
     request.value = false;
+    _recapCheckDue = false;
     final timer = widget.timerService;
     final book = _books.where((b) => b['id'] == timer.bookId).firstOrNull;
     if (book == null || timer.state == TimerState.idle) return;
@@ -368,6 +377,7 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
 
     // Cleared first, so a rebuild or a second load can't push a second copy.
     NotificationService.instance.tappedPayload.value = null;
+    _recapCheckDue = false;
     if (payload == NotificationService.yearlyWrappedPayload) {
       navigator.push(
         WrappedPage.route(
@@ -387,6 +397,73 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
           initialMonth: month,
         ),
       ),
+    );
+  }
+
+  late final AppLifecycleListener _lifecycle;
+
+  /// Set when the app is opened or brought back, until that visit has been
+  /// checked for a recap to announce. One look per visit: the sheet belongs to
+  /// opening the app, not to wherever the reader is five minutes in.
+  bool _recapCheckDue = false;
+
+  /// A celebration is up; the recap waits for it to close.
+  bool _celebrating = false;
+
+  void _onReturn() {
+    if (!_hasSeenOnboarding) return;
+    _recapCheckDue = true;
+    // A beat later, so a notification tap that brought the app back, which
+    // arrives just after it, has been handled first.
+    Future.delayed(const Duration(milliseconds: 600), _announceRecap);
+  }
+
+  /// Offer a recap the reader hasn't opened, once, as the app opens.
+  ///
+  /// Called again as each thing it waits on comes in: both lists, the
+  /// milestone check, a celebration closing.
+  Future<void> _announceRecap() async {
+    if (!mounted || !_recapCheckDue) return;
+    if (!_isReady || !_hasSeenOnboarding) return;
+    if (!_booksLoaded || !_sessionsLoaded) return;
+    if (_checkingMilestones || _pendingCelebrations.isNotEmpty) return;
+    if (_celebrating) return;
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null) return;
+
+    _recapCheckDue = false;
+    // Here for something else: a session running, a notification tapped, or a
+    // page left open last time. The next visit looks again.
+    if (NotificationService.instance.tappedPayload.value != null ||
+        widget.timerService.state != TimerState.idle ||
+        !_stackObserver.isSettled) {
+      return;
+    }
+    final ready = RecapReady.next(
+      books: _books,
+      sessions: _sessions,
+      now: DateTime.now(),
+    );
+    if (ready == null) return;
+    final open = await showRecapReadySheet(navigator.context, ready);
+    if (!open || !mounted || !navigator.mounted) return;
+
+    final year = ready.year;
+    navigator.push(
+      year != null
+          ? WrappedPage.route(books: _books, sessions: _sessions, year: year)
+          : MaterialPageRoute<void>(
+              builder: (_) => MonthlyRecapPage(
+                books: _books,
+                sessions: _sessions,
+                initialMonth: ready.month,
+                onBookTap: (id) => openBookById(
+                  navigator.context,
+                  id,
+                  settingsViewModel: _settingsViewModel,
+                ),
+              ),
+            ),
     );
   }
 
@@ -461,6 +538,7 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
       _flushMilestones();
     } finally {
       _checkingMilestones = false;
+      _announceRecap();
     }
   }
 
@@ -484,7 +562,14 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
 
     final celebrations = _pendingCelebrations;
     _pendingCelebrations = const [];
-    navigator.push(MilestoneCelebrationPage.route(celebrations: celebrations));
+    _celebrating = true;
+    navigator
+        .push(MilestoneCelebrationPage.route(celebrations: celebrations))
+        .whenComplete(() {
+          _celebrating = false;
+          // Once it has gone from the stack.
+          WidgetsBinding.instance.addPostFrameCallback((_) => _announceRecap());
+        });
   }
 
   // A single save can touch several rows (book + cover path, session + book

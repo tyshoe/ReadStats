@@ -5,17 +5,8 @@ import 'package:read_stats/data/models/notification_pref.dart';
 import 'package:read_stats/data/models/read_state.dart';
 import 'package:read_stats/data/repositories/book_repository.dart';
 import 'package:read_stats/data/repositories/session_repository.dart';
-import 'package:read_stats/data/repositories/tag_repository.dart';
-import 'package:read_stats/data/services/cover_service.dart';
-import 'package:read_stats/data/services/recap_store.dart';
 import 'package:read_stats/data/utils/reading_clock.dart';
-import 'package:read_stats/domain/monthly_recap.dart';
-import 'package:read_stats/domain/year_wrapped.dart';
-import 'package:read_stats/ui/pages/book/book_detail_page.dart';
-import 'package:read_stats/ui/pages/book/book_form_page.dart';
-import 'package:read_stats/ui/pages/series/widgets/next_in_series_sheet.dart';
-import 'package:read_stats/ui/pages/sessions/session_form_page.dart';
-import 'package:read_stats/ui/pages/statistics/monthly_recap_page.dart';
+import 'package:read_stats/ui/pages/book/open_book.dart';
 import 'package:read_stats/ui/pages/statistics/stats_data.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/activity_heatmap.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/bar_chart_single.dart';
@@ -24,14 +15,10 @@ import 'package:read_stats/ui/pages/statistics/widgets/pie_chart.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/rated_books.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/rating_summary.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/stat_card.dart';
-import 'package:read_stats/ui/pages/statistics/widgets/stats_entry_card.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/top_authors_chart.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/when_you_read_chart.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/year_summary.dart';
-import 'package:read_stats/ui/pages/wrapped/wrapped_page.dart';
-import 'package:read_stats/ui/pages/wrapped/wrapped_style.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
-import 'package:read_stats/ui/widgets/delete_books_with_undo.dart';
 import 'package:read_stats/ui/widgets/read_text.dart';
 
 class StatisticsPage extends StatefulWidget {
@@ -39,10 +26,7 @@ class StatisticsPage extends StatefulWidget {
   final SessionRepository sessionRepository;
   final SettingsViewModel settingsViewModel;
 
-  /// The app-level lists, passed through to the monthly recap. It works from
-  /// these rather than the repositories so a month can be recomputed instantly
-  /// as the reader flicks back through the history — and because their cover
-  /// paths have already been resolved.
+  /// The app-level lists, for the summary at the head of the page.
   final List<Map<String, dynamic>> books;
   final List<Map<String, dynamic>> sessions;
 
@@ -502,286 +486,15 @@ class _StatisticsPageState extends State<StatisticsPage> {
     _onStatCardTap(picked['id'] as int?);
   }
 
-  void _onStatCardTap(int? bookId) async {
+  void _onStatCardTap(int? bookId) {
     if (bookId == null) return;
-    final book = await widget.bookRepository.getBookById(bookId);
-    if (book == null || !mounted) return;
-
-    final mutableBook = Map<String, dynamic>.from(book);
-    final rawCover = mutableBook['cover_path'];
-    if (rawCover != null && (rawCover as String).isNotEmpty) {
-      mutableBook['cover_path'] = await CoverService.resolveFullPath(rawCover);
-    }
-
-    if (!mounted) return;
-    openBookDetail(
+    openBookById(
       context,
-      mutableBook,
-      navigateToEditBookPage: _navigateToEditBookPage,
-      navigateToAddSessionPage: _navigateToAddSessionPage,
-      confirmDelete: _confirmDelete,
-      tagRepository: TagRepository(),
-      bookRepository: BookRepository(),
+      bookId,
       settingsViewModel: widget.settingsViewModel,
-      refreshCallback: loadStats,
-    );
-  }
-
-  void _navigateToEditBookPage(Map<String, dynamic>? book) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => BookFormPage(
-          onSave: (_) async => loadStats(),
-          settingsViewModel: widget.settingsViewModel,
-          book: book,
-        ),
-      ),
-    );
-  }
-
-  void _navigateToAddSessionPage(Map<String, dynamic> book) async {
-    final books = await widget.bookRepository.getBooks();
-    if (!mounted) return;
-    final finishedBook = await Navigator.push<Map<String, dynamic>>(
-      context,
-      MaterialPageRoute(
-        builder: (context) => SessionFormPage(
-          availableBooks: books.map((b) => b.toMap()).toList(),
-          book: book,
-          onSave: loadStats,
-          settingsViewModel: widget.settingsViewModel,
-          sessionRepository: widget.sessionRepository,
-          bookRepository: widget.bookRepository,
-        ),
-      ),
-    );
-
-    if (finishedBook != null && mounted) {
-      await afterFinishingBook(
-        context: context,
-        book: finishedBook,
-        bookRepository: widget.bookRepository,
-        settingsViewModel: widget.settingsViewModel,
-      );
-      if (mounted) loadStats();
-    }
-  }
-
-  /// From the book's page, which closes with the dialog.
-  void _confirmDelete(int bookId) {
-    final pageContext = context;
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete Book'),
-        content: const Text(
-          'The book and its sessions can be recovered for 30 days from '
-          'Settings → Data → Recently Deleted.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.error,
-            ),
-            onPressed: () async {
-              await deleteBooksWithUndo(
-                widget.bookRepository,
-                [bookId],
-                onRestored: () {
-                  if (mounted) loadStats();
-                },
-              );
-              if (context.mounted && pageContext.mounted) {
-                Navigator.pop(context);
-                Navigator.pop(pageContext);
-              }
-              loadStats();
-            },
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// The way into the recap, at the head of the stats.
-  ///
-  /// It was a text button in the app bar, which is why it needed a dot and a
-  /// notification to be found at all — a 40pt toolbar is where actions on the
-  /// current screen live, not where a different screen gets announced. As a row
-  /// with the month's own numbers in it, it says what it is worth opening for.
-  ///
-  /// Always present, so the reader can reach the history from a quiet month;
-  /// what changes is whether it leads with last month or with the invitation.
-  ///
-  /// [compact] is the half-width tile used beside the Wrapped entry.
-  Widget _buildRecapCard(ThemeData theme, {bool compact = false}) {
-    return ValueListenableBuilder<int>(
-      valueListenable: RecapStore.instance.lastSeenMonth,
-      builder: (context, lastSeen, _) {
-        final recap = _recapForLastMonth();
-        final hasMonth = !recap.isEmpty;
-        final accent = theme.colorScheme.primary;
-
-        return StatsEntryCard(
-          compact: compact,
-          onTap: _openRecap,
-          title: !hasMonth
-              ? 'Monthly recap'
-              : compact
-                  ? '${recap.monthNameOnly} recap'
-                  : '${recap.monthLabel} recap',
-          subtitle: !hasMonth
-              ? (compact
-                  ? 'Look back at any month'
-                  : 'Look back at any month of reading')
-              : _recapTeaser(recap, max: compact ? 2 : 3),
-          unseen: hasMonth && recap.key > lastSeen,
-          accent: accent,
-          iconBackground: accent.withValues(alpha: 0.14),
-          titleColor: theme.colorScheme.onSurface,
-          mutedColor: theme.colorScheme.onSurfaceVariant,
-        );
+      onChanged: () {
+        if (mounted) loadStats();
       },
-    );
-  }
-
-  /// Enough of the month to be worth a tap, in the order the recap ranks them.
-  static String _recapTeaser(MonthlyRecap recap, {int max = 3}) {
-    final parts = <String>[
-      if (recap.minutes > 0) MonthlyRecap.formatMinutes(recap.minutes),
-      if (recap.booksFinishedCount > 0)
-        '${recap.booksFinishedCount} '
-            '${recap.booksFinishedCount == 1 ? 'book' : 'books'}',
-      if (recap.pages > 0) '${recap.pages} pages',
-      if (recap.sessions > 0) '${recap.sessions} sessions',
-    ];
-    return parts.take(max).join('  ·  ');
-  }
-
-  // Last month's recap, cached against the lists it was worked out from. The
-  // page calls setState while scrolling, and building it means a pass over
-  // every session — not something to do on each scroll tick.
-  List<Map<String, dynamic>>? _recapBooks;
-  List<Map<String, dynamic>>? _recapSessions;
-  MonthlyRecap? _lastMonthRecap;
-
-  MonthlyRecap _recapForLastMonth() {
-    final cached = _lastMonthRecap;
-    if (cached != null &&
-        identical(_recapBooks, widget.books) &&
-        identical(_recapSessions, widget.sessions)) {
-      return cached;
-    }
-    _recapBooks = widget.books;
-    _recapSessions = widget.sessions;
-    final month = MonthlyRecap.previousMonthOf(DateTime.now());
-    return _lastMonthRecap = MonthlyRecap.forMonth(
-      books: widget.books,
-      sessions: widget.sessions,
-      year: month.year,
-      month: month.month,
-    );
-  }
-
-  // ── Wrapped ────────────────────────────────────────────────────────────────
-
-  // Years with a Wrapped to open, cached against the lists like the recap.
-  List<Map<String, dynamic>>? _wrappedBooks;
-  List<Map<String, dynamic>>? _wrappedSessions;
-  List<int> _wrappedYears = const [];
-
-  List<int> _availableWrappedYears() {
-    if (identical(_wrappedBooks, widget.books) &&
-        identical(_wrappedSessions, widget.sessions)) {
-      return _wrappedYears;
-    }
-    _wrappedBooks = widget.books;
-    _wrappedSessions = widget.sessions;
-    return _wrappedYears = YearWrapped.availableYears(
-      books: widget.books,
-      sessions: widget.sessions,
-    );
-  }
-
-  void _openWrapped(int year) {
-    Navigator.of(context).push(WrappedPage.route(
-      books: widget.books,
-      sessions: widget.sessions,
-      year: year,
-    ));
-  }
-
-  /// The Wrapped year the year chips point at: the newest one under "All", the
-  /// chosen year if it has one, otherwise none. The chips are how older years
-  /// are reached, so the entry needs no picker of its own.
-  int? _wrappedYearForFilter() {
-    final years = _availableWrappedYears();
-    if (years.isEmpty) return null;
-    if (selectedYear == 0) return years.first;
-    return years.contains(selectedYear) ? selectedYear : null;
-  }
-
-  /// The way into Wrapped, beside the monthly recap. Drawn in Wrapped's own
-  /// colours rather than the app's, so it reads as the event it opens.
-  ///
-  /// Only there once a year is unlocked and has reading in it — the current
-  /// year from December 1st, every earlier year always.
-  Widget _buildWrappedCard(ThemeData theme, int year, {bool compact = false}) {
-    final inProgress = year == DateTime.now().year;
-    const palette = WrappedPalette.intro;
-
-    return ValueListenableBuilder<int>(
-      valueListenable: RecapStore.instance.lastSeenWrappedYear,
-      builder: (context, lastSeen, _) => StatsEntryCard(
-        compact: compact,
-        onTap: () => _openWrapped(year),
-        title: compact ? '$year recap' : 'Your $year recap',
-        subtitle: compact
-            ? (inProgress ? 'Your year so far' : 'Your year in reading')
-            : (inProgress
-                ? 'Your year in reading, so far'
-                : 'Your year in reading, told in slides'),
-        unseen: year > lastSeen,
-        accent: palette.accent,
-        iconBackground: Colors.white.withValues(alpha: 0.16),
-        titleColor: Colors.white,
-        mutedColor: Colors.white.withValues(alpha: 0.8),
-        pillTextColor: Colors.black,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: palette.gradient,
-        ),
-      ),
-    );
-  }
-
-  /// Wrapped and the monthly recap share one row when both are there, so the
-  /// stats don't start two cards down; the recap alone keeps the full row.
-  Widget _buildRecapEntries(ThemeData theme) {
-    final wrappedYear = _wrappedYearForFilter();
-    if (wrappedYear == null) return _buildRecapCard(theme);
-    return _buildPair(
-      _buildWrappedCard(theme, wrappedYear, compact: true),
-      _buildRecapCard(theme, compact: true),
-    );
-  }
-
-  void _openRecap() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => MonthlyRecapPage(
-          books: widget.books,
-          sessions: widget.sessions,
-          onBookTap: _onStatCardTap,
-        ),
-      ),
     );
   }
 
@@ -887,7 +600,6 @@ class _StatisticsPageState extends State<StatisticsPage> {
                     sessions: widget.sessions,
                     year: selectedYear,
                   ),
-                  _buildRecapEntries(theme),
                   _buildSectionHeader('Overview'),
                   _buildBookTypeChart(),
                   _buildBooksChart(),

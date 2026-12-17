@@ -63,7 +63,7 @@ void main() async {
   // update, a force stop, or a timezone change, and none of those tell the app
   // to fix things up — rescheduling at launch covers all of them.
   await NotificationPrefsStore.instance.load();
-  // Which monthly recap has already been read, for the mark on the Stats tab.
+  // Which monthly recap has already been read, for the mark on Profile.
   await RecapStore.instance.load();
   // The reader's ranked top books, for Profile.
   await TopBooksStore.instance.load();

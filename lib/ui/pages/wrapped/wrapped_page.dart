@@ -122,8 +122,10 @@ class _WrappedPageState extends State<WrappedPage>
       sessions: widget.sessions,
     ).where((y) => y != widget.year).toList();
 
-    // Checked before this visit is recorded below.
+    // Checked before this visit is recorded below. A year opened in December
+    // and since finished tells its story from the start again.
     if (RecapStore.instance.wasWrappedOpened(widget.year) &&
+        !RecapStore.instance.isYearNew(widget.year, DateTime.now()) &&
         !_story.wrapped.isEmpty) {
       _index = _barIndex = _slides.length - 1;
     }
