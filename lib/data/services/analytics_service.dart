@@ -237,9 +237,22 @@ class AnalyticsService {
   void timeLeftExplained({required bool audio}) =>
       _log('time_left_explained', {'format': audio ? 'audio' : 'print'});
 
-  /// [content]: `book_card`, `recap`, `recap_calendar`, `wrapped` or
-  /// `library_list`.
-  void shared(String content) => _log('content_shared', {'content': content});
+  /// [content]: `book`, `recap`, `top_books`, `wrapped`, `library` or
+  /// `library_list` (the text one). [destination]: `system` (the share sheet),
+  /// `save`, `copy`, or the name of a `ShareTarget`. [card] and [format] are
+  /// the design and shape of an image — a `ShareCard.id` and a
+  /// `ShareFormat`'s name.
+  void shared(
+    String content, {
+    String destination = 'system',
+    String? card,
+    String? format,
+  }) => _log('content_shared', {
+    'content': content,
+    'destination': destination,
+    'card': ?card,
+    'format': ?format,
+  });
 
   void onboardingFinished() => _log('onboarding_finished');
 

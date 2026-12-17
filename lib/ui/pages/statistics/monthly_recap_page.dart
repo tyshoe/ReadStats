@@ -17,7 +17,7 @@ import 'package:read_stats/ui/pages/statistics/widgets/recap_highlights.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/recap_month_button.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/recap_numbers.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/recap_section.dart';
-import 'package:read_stats/ui/pages/statistics/widgets/recap_share_sheet.dart';
+import 'package:read_stats/ui/pages/statistics/widgets/recap_share_cards.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/recap_shelf.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/recap_time_split.dart';
 import 'package:read_stats/ui/widgets/month_picker_popup.dart';
@@ -189,15 +189,13 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
     RecapStore.instance.markSeen(month.year, month.month);
   }
 
-  void _share() {
-    final cover = _recap.leadCover;
-    showRecapShareSheet(
-      context: context,
-      recap: _recap,
-      coverPath: cover?.$1,
-      coverShape: cover?.$2,
-    );
-  }
+  void _share() => openRecapShare(
+    context,
+    recap: _recap,
+    // How many days are left is for the reader, not who they send it to.
+    overline: _recap.isInProgress ? 'Monthly recap · So far' : _overline,
+    headline: _headlineFor(shared: true),
+  );
 
   // ── navigation ─────────────────────────────────────────────────────────────
 
@@ -403,7 +401,7 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
           overline: _overline,
           headline: _headline,
           covers: recap.coverBooks,
-          backdropPath: recap.leadCover?.$1,
+          backdropPath: recap.leadCover,
           topInset: media.padding.top,
           monthKey: _monthLabelKey,
           onMonthTap: _pickMonth,
@@ -472,24 +470,32 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
     return others.length >= 2 && others.every((m) => _recap.minutes > m);
   }
 
-  /// The one thing the month is remembered for, most remarkable first.
-  String get _headline {
+  String get _headline => _headlineFor(shared: false);
+
+  /// The one thing the month is remembered for, most remarkable first: said
+  /// to the reader, or on a [shared] image, by them.
+  String _headlineFor({required bool shared}) {
     final r = _recap;
+    final your = shared ? 'my' : 'your';
     if (r.isEmpty) {
       return r.isInProgress ? 'Nothing logged yet' : 'A quiet month';
     }
     if (_isBiggestMonth) {
       return r.isInProgress
-          ? 'Already your biggest month yet'
-          : 'Your biggest reading month yet';
+          ? 'Already $your biggest month yet'
+          : '${shared ? 'My' : 'Your'} biggest reading month yet';
     }
     final daysSoFar = r.isInProgress ? DateTime.now().day : r.daysInMonth;
     if (r.activeDays == daysSoFar && daysSoFar >= 7) {
       return r.isInProgress ? 'Every day so far' : 'Not a single day missed';
     }
     final finished = r.booksFinishedCount;
-    if (finished == 1) return 'You finished ${r.booksFinished.first.title}';
-    if (finished > 1) return '$finished books finished';
+    if (finished == 1) {
+      final title = r.booksFinished.first.title;
+      return shared ? 'Finished $title' : 'You finished $title';
+    }
+    // The image has the count among its figures.
+    if (finished > 1 && !shared) return '$finished books finished';
     return 'Read on ${r.activeDays} of $daysSoFar days';
   }
 

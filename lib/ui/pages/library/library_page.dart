@@ -19,6 +19,7 @@ import 'package:read_stats/ui/pages/library/widgets/bulk_tag_sheet.dart';
 import 'package:read_stats/ui/pages/library/widgets/filter_sort_sheet.dart';
 import 'package:read_stats/ui/pages/library/widgets/library_empty_states.dart';
 import 'package:read_stats/ui/pages/library/widgets/library_menu.dart';
+import 'package:read_stats/ui/pages/library/widgets/library_share_card.dart';
 import 'package:read_stats/ui/pages/library/widgets/planner_banner.dart';
 import 'package:read_stats/ui/pages/library/widgets/selection_actions.dart';
 import 'package:read_stats/ui/pages/library/widgets/shelf_chips.dart';
@@ -809,6 +810,28 @@ class _LibraryPageState extends State<LibraryPage> {
     }
   }
 
+  /// What the list is, to whoever it is sent to: its shelf, or [whole] with
+  /// none picked.
+  String _shareHeader(String whole) {
+    if (_selectedShelfId != null) {
+      final shelf = _shelves.firstWhere(
+        (s) => s['id'] == _selectedShelfId,
+        orElse: () => const {},
+      );
+      final name = shelf['name'] as String?;
+      if (name != null && name.isNotEmpty) return name;
+    }
+    return whole;
+  }
+
+  Future<void> _shareLibraryAsImage() async {
+    if (_filteredBooks.isEmpty) {
+      AppSnackbar.show('No books to share');
+      return;
+    }
+    await openLibraryShare(context, title: _shareHeader('My library'), books: _filteredBooks);
+  }
+
   Future<void> _shareLibraryAsText() async {
     if (_filteredBooks.isEmpty) {
       AppSnackbar.show('No books to share');
@@ -818,15 +841,7 @@ class _LibraryPageState extends State<LibraryPage> {
     final count = _filteredBooks.length;
     final bookWord = count == 1 ? 'book' : 'books';
 
-    String header = 'My Reading List';
-    if (_selectedShelfId != null) {
-      final shelf = _shelves.firstWhere(
-        (s) => s['id'] == _selectedShelfId,
-        orElse: () => const {},
-      );
-      final name = shelf['name'] as String?;
-      if (name != null && name.isNotEmpty) header = name;
-    }
+    final header = _shareHeader('My Reading List');
 
     final bullets = _filteredBooks.map((book) {
       final title = (book['title'] as String? ?? '').trim();
@@ -910,6 +925,7 @@ class _LibraryPageState extends State<LibraryPage> {
           LibraryMenu(
             onSelected: (action) => switch (action) {
               LibraryMenuAction.planner => _navigateToPlannerPage(),
+              LibraryMenuAction.shareImage => _shareLibraryAsImage(),
               LibraryMenuAction.shareText => _shareLibraryAsText(),
               LibraryMenuAction.findSeries => _findSeriesInTitles(),
             },

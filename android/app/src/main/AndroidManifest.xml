@@ -68,6 +68,18 @@
             </intent-filter>
         </receiver>
 
+        <!-- Share images handed to another app or the clipboard, from the one
+             cache folder share_image_paths.xml names. -->
+        <provider
+            android:name=".ShareImageProvider"
+            android:authorities="${applicationId}.share_images"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/share_image_paths" />
+        </provider>
+
         <!-- Analytics and crash reports start switched off. AnalyticsService
              turns them on at launch unless the reader opted out in Settings,
              so nothing is sent before their choice is known. -->
@@ -105,5 +117,21 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- The apps with a button on the share sheets (ShareTargetsChannel).
+             Messages is whichever app handles texts. -->
+        <intent>
+            <action android:name="android.intent.action.SENDTO"/>
+            <data android:scheme="smsto"/>
+        </intent>
+        <package android:name="com.whatsapp"/>
+        <package android:name="com.whatsapp.w4b"/>
+        <package android:name="com.instagram.android"/>
+        <package android:name="com.facebook.orca"/>
+        <package android:name="com.facebook.katana"/>
+        <package android:name="com.snapchat.android"/>
+        <package android:name="com.discord"/>
+        <package android:name="com.instagram.barcelona"/>
+        <package android:name="com.twitter.android"/>
+        <package android:name="com.linkedin.android"/>
     </queries>
 </manifest>

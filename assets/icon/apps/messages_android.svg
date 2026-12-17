@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="front" x1="0" y1="312" x2="0" y2="610" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ABA9FF"/>
+      <stop offset="0.2" stop-color="#9CA4FF"/>
+      <stop offset="0.5" stop-color="#6896FF"/>
+      <stop offset="0.7" stop-color="#448BFF"/>
+      <stop offset="0.9" stop-color="#3286FF"/>
+      <stop offset="1" stop-color="#3186FF"/>
+    </linearGradient>
+    <linearGradient id="side" x1="745" y1="0" x2="845" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3186FF" stop-opacity="0"/>
+      <stop offset="0.35" stop-color="#3186FF" stop-opacity="0.2"/>
+      <stop offset="0.75" stop-color="#3186FF" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#3186FF"/>
+    </linearGradient>
+  </defs>
+  <circle cx="512" cy="512" r="512" fill="#FFFFFF"/>
+  <circle cx="512" cy="512" r="507" fill="none" stroke="#000000" stroke-opacity="0.1" stroke-width="10"/>
+  <g transform="translate(0 -18)">
+    <path fill="#336EF3" d="M379.5 232H588.5A207.5 207.5 0 0 1 588.5 647H379.5A207.5 207.5 0 0 1 379.5 232Z"/>
+    <path fill="url(#front)" d="M435.5 312H644.5A207.5 207.5 0 0 1 644.5 727H574V815C574 835 551 844 535 833L320 692A207.5 207.5 0 0 1 435.5 312Z"/>
+    <path fill="url(#side)" d="M435.5 312H644.5A207.5 207.5 0 0 1 644.5 727H574V815C574 835 551 844 535 833L320 692A207.5 207.5 0 0 1 435.5 312Z"/>
+  </g>
+</svg>

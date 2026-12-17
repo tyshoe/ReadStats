@@ -20,13 +20,19 @@ enum WrappedSlide {
   discoveries,
   finale;
 
-  /// Whether the slide offers a share button. The rest are steps in the story
-  /// rather than something a reader would post on its own.
+  /// Whether the slide offers a share button, and is on the share page. Left
+  /// out are Big books, which is Most time's design and often its book, and
+  /// Formats, which says little to anyone but the reader.
   bool get isShareable => switch (this) {
         WrappedSlide.intro ||
         WrappedSlide.numbers ||
-        WrappedSlide.bookOfYear ||
+        WrappedSlide.shape ||
+        WrappedSlide.rhythm ||
+        WrappedSlide.timing ||
+        WrappedSlide.mostTime ||
         WrappedSlide.byRating ||
+        WrappedSlide.bookOfYear ||
+        WrappedSlide.people ||
         WrappedSlide.personality ||
         WrappedSlide.discoveries ||
         WrappedSlide.finale =>

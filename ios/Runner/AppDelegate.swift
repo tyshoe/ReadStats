@@ -1,4 +1,5 @@
 import Flutter
+import MessageUI
 import UIKit
 import UniformTypeIdentifiers
 import UserNotifications
@@ -7,6 +8,7 @@ import UserNotifications
 @objc class AppDelegate: FlutterAppDelegate {
   private var backupFolder: BackupFolderChannel?
   private var readingTimerActivity: ReadingTimerActivityChannel?
+  private var shareTargets: ShareTargetsChannel?
 
   override func application(
     _ application: UIApplication,
@@ -21,6 +23,9 @@ import UserNotifications
     }
     if let registrar = self.registrar(forPlugin: "ReadingTimerActivityChannel") {
       readingTimerActivity = ReadingTimerActivityChannel(messenger: registrar.messenger())
+    }
+    if let registrar = self.registrar(forPlugin: "ShareTargetsChannel") {
+      shareTargets = ShareTargetsChannel(messenger: registrar.messenger())
     }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
@@ -280,5 +285,87 @@ class BackupFolderChannel: NSObject, UIDocumentPickerDelegate {
       do { try work(target) } catch { failure = error }
     }
     if let error = coordinationError ?? failure { throw error }
+  }
+}
+
+/// Puts a share image on the clipboard, or into a new message.
+///
+/// iOS has no general way to hand an image to one named app: the social apps
+/// each want their own registered account, so they stay in the system share
+/// sheet and Messages is the only app offered here.
+///
+/// The same channel exists on Android (ShareTargetsChannel.kt), where every
+/// app that takes an image is offered, so the Dart side is shared.
+class ShareTargetsChannel: NSObject, MFMessageComposeViewControllerDelegate {
+  private let channel: FlutterMethodChannel
+
+  init(messenger: FlutterBinaryMessenger) {
+    channel = FlutterMethodChannel(
+      name: "com.tyshoe.readstats/share_targets", binaryMessenger: messenger)
+    super.init()
+    channel.setMethodCallHandler { [weak self] call, result in
+      self?.handle(call, result)
+    }
+  }
+
+  private var canMessage: Bool {
+    MFMessageComposeViewController.canSendText()
+      && MFMessageComposeViewController.canSendAttachments()
+      && MFMessageComposeViewController.isSupportedAttachmentUTI("public.png")
+  }
+
+  private func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
+    let args = call.arguments as? [String: Any] ?? [:]
+    switch call.method {
+    case "available":
+      result(canMessage ? ["messages"] : [String]())
+    case "copy":
+      guard let image = imageData(args) else {
+        result(false)
+        return
+      }
+      // As PNG data, so a transparent card stays transparent when pasted.
+      UIPasteboard.general.setData(image, forPasteboardType: "public.png")
+      result(true)
+    case "send":
+      guard args["target"] as? String == "messages", canMessage,
+        let image = imageData(args), let presenter = topController()
+      else {
+        result(false)
+        return
+      }
+      let composer = MFMessageComposeViewController()
+      composer.messageComposeDelegate = self
+      composer.body = args["text"] as? String
+      composer.addAttachmentData(
+        image, typeIdentifier: "public.png", filename: "ReadStats.png")
+      presenter.present(composer, animated: true) { result(true) }
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  func messageComposeViewController(
+    _ controller: MFMessageComposeViewController,
+    didFinishWith result: MessageComposeResult
+  ) {
+    controller.dismiss(animated: true)
+  }
+
+  private func imageData(_ args: [String: Any]) -> Data? {
+    guard let path = args["path"] as? String else { return nil }
+    return FileManager.default.contents(atPath: path)
+  }
+
+  private func topController() -> UIViewController? {
+    var window = UIApplication.shared.connectedScenes
+      .compactMap { ($0 as? UIWindowScene)?.keyWindow }
+      .first
+    if window == nil, let appWindow = UIApplication.shared.delegate?.window {
+      window = appWindow
+    }
+    var top = window?.rootViewController
+    while let presented = top?.presentedViewController { top = presented }
+    return top
   }
 }

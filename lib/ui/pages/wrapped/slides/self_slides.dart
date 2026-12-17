@@ -505,7 +505,12 @@ List<(int, String Function(int), String)> _headline(YearWrapped w) => [
       YearWrapped.formatNumber,
       w.booksFinished == 1 ? 'book' : 'books',
     ),
-  if (w.minutes > 0) (w.minutes, YearWrapped.formatMinutes, 'read'),
+  // Whole hours: with its minutes the time is too wide for its third of the
+  // card. A year of under an hour has only those.
+  if (w.minutes >= 60)
+    (w.minutes ~/ 60, (v) => '${YearWrapped.formatNumber(v)}h', 'read')
+  else if (w.minutes > 0)
+    (w.minutes, YearWrapped.formatMinutes, 'read'),
   if (w.displayPages > 0)
     (w.displayPages, YearWrapped.formatNumber, 'pages'),
 ];
@@ -729,6 +734,8 @@ class _StatRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
+      // A figure as wide as its column still stops short of the next.
+      spacing: 14,
       children: [
         for (var i = 0; i < 3; i++)
           Expanded(

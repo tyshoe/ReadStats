@@ -518,6 +518,9 @@ class WrappedBrand extends StatelessWidget {
   final double iconSize;
   final double fontSize;
 
+  /// [iconSize] in a share image.
+  static const double shareSize = 25;
+
   const WrappedBrand({
     super.key,
     this.alignment = MainAxisAlignment.center,

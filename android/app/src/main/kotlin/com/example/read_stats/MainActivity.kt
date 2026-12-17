@@ -13,6 +13,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         backupFolder = BackupFolderChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        ShareTargetsChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         // The app's page in system Settings, for a permission turned down
         // for good (the camera, for the scanner).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tyshoe.readstats/app_settings")

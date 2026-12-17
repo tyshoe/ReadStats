@@ -9,8 +9,7 @@ import 'package:read_stats/domain/monthly_recap.dart';
 /// read on it, fanned out when there was more than one book, and the day a book
 /// was finished carries its rating.
 ///
-/// Colours are passed in rather than taken from the theme, so the same grid can
-/// sit on the recap page and on a share card drawn in any of its palettes.
+/// The share image draws its own, smaller month: see recap_share_cards.dart.
 class RecapCalendar extends StatelessWidget {
   final MonthlyRecap recap;
 
@@ -25,14 +24,8 @@ class RecapCalendar extends StatelessWidget {
   /// The book-count badge on days with more than one book.
   final Color accentColor;
 
-  /// Called with the day number when a day with reading on it is tapped. Null
-  /// on the share card, where there is nothing to tap.
+  /// Called with the day number when a day with reading on it is tapped.
   final ValueChanged<int>? onDayTap;
-
-  /// Cell height over width. Tall enough for a portrait cover to fill the cell
-  /// by default; the share card runs a little shorter to keep the card in the
-  /// share sheet's slot.
-  final double cellAspect;
 
   /// The room there is to show a whole month at once. Where a month across
   /// the full width would run taller — a short phone, an unfolded one — the
@@ -50,7 +43,6 @@ class RecapCalendar extends StatelessWidget {
     required this.background,
     required this.accentColor,
     this.onDayTap,
-    this.cellAspect = defaultCellAspect,
     this.maxHeight,
   });
 
@@ -58,7 +50,8 @@ class RecapCalendar extends StatelessWidget {
   /// shorter still (split screen) the month scrolls instead.
   static const double _minCellWidth = 40;
 
-  static const double defaultCellAspect = 1.86;
+  /// Cell height over width: tall enough for a portrait cover to fill it.
+  static const double _cellAspect = 1.86;
   static const double _spacing = 3;
   static const double _weekdayRowHeight = 18;
 
@@ -74,18 +67,6 @@ class RecapCalendar extends StatelessWidget {
 
   static double _cellWidth(double width) => (width - _spacing * 6) / 7;
 
-  /// The height the grid takes at [width], for sizing the share sheet's slot.
-  static double heightFor(
-    MonthlyRecap recap,
-    double width, {
-    double cellAspect = defaultCellAspect,
-  }) {
-    final leading = DateTime(recap.year, recap.month).weekday % 7;
-    final weeks = ((leading + recap.daysInMonth) / 7).ceil();
-    final cellHeight = _cellWidth(width) * cellAspect;
-    return _weekdayRowHeight + weeks * cellHeight + (weeks - 1) * _spacing;
-  }
-
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -99,10 +80,10 @@ class RecapCalendar extends StatelessWidget {
                 math.max(
                   _minCellWidth,
                   (maxHeight - _weekdayRowHeight - _spacing * 5) /
-                      (6 * cellAspect),
+                      (6 * _cellAspect),
                 ),
               );
-        final cellHeight = cellWidth * cellAspect;
+        final cellHeight = cellWidth * _cellAspect;
         final now = DateTime.now();
         final today = recap.isInProgress ? now.day : null;
 

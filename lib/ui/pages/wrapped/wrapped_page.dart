@@ -324,7 +324,7 @@ class _WrappedPageState extends State<WrappedPage>
   }
 
   void _share() =>
-      shareWrappedSlide(context: context, story: _story, slide: _slide);
+      openWrappedShare(context, story: _story, slide: _slide);
 
   @override
   Widget build(BuildContext context) {

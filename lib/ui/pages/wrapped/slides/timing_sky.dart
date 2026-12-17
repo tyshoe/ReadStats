@@ -18,6 +18,11 @@ class TimingSky extends StatelessWidget {
   /// Where the player's top bar ends: the sky's high lights stay below it.
   final double top;
 
+  /// How far above the foot the hills begin. Null is a little over an eighth
+  /// of the height. A share image has them higher, with the ReadStats mark on
+  /// them; they roll no taller for it.
+  final double? ground;
+
   /// The slide's entrance: the sun rises, sets or appears with it.
   final Animation<double> entrance;
 
@@ -28,9 +33,19 @@ class TimingSky extends StatelessWidget {
     super.key,
     required this.daypart,
     required this.top,
+    this.ground,
     required this.entrance,
     required this.ambient,
   });
+
+  /// For type on the sky near the horizon, where it is lightest: the front
+  /// hills' own color, darker, or white at night.
+  static Color inkFor(int daypart) {
+    final scene = _scenes[daypart.clamp(0, 3)];
+    return scene.body == _Body.moon
+        ? Colors.white
+        : Color.lerp(scene.hills.last, Colors.black, 0.35)!;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +54,7 @@ class TimingSky extends StatelessWidget {
         painter: _TimingSkyPainter(
           scene: _scenes[daypart.clamp(0, 3)],
           top: top,
+          ground: ground,
           entrance: entrance,
           ambient: ambient,
         ),
@@ -140,18 +156,23 @@ const _scenes = [
 class _TimingSkyPainter extends CustomPainter {
   final _Scene scene;
   final double top;
+  final double? ground;
   final Animation<double> entrance;
   final Animation<double> ambient;
 
   _TimingSkyPainter({
     required this.scene,
     required this.top,
+    required this.ground,
     required this.entrance,
     required this.ambient,
   }) : super(repaint: Listenable.merge([entrance, ambient]));
 
-  /// Where the hills begin, as a fraction of the height.
-  static const _horizon = 0.87;
+  /// How far above the foot the hills begin, as a fraction of the height.
+  static const _ground = 0.13;
+
+  /// How tall the hills roll in a share image.
+  static const _shareSwell = 54.0;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -162,7 +183,13 @@ class _TimingSkyPainter extends CustomPainter {
     final arrive = Curves.easeOutCubic.transform(
       const Interval(0, 0.7).transform(entrance.value),
     );
-    final horizon = h * _horizon;
+    final ground = this.ground ?? h * _ground;
+    // A share image is shorter, so what hangs in the sky is smaller and
+    // keeps to the corner beside the headline.
+    final share = this.ground != null;
+    final swell = share ? _shareSwell : ground;
+    final horizon = h - ground;
+    final atHorizon = horizon / h;
 
     // The sky, graded down to the horizon.
     canvas.drawRect(
@@ -172,7 +199,7 @@ class _TimingSkyPainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: scene.sky,
-          stops: const [0, 0.4, 0.72, _horizon],
+          stops: [0, atHorizon * 0.46, atHorizon * 0.83, atHorizon],
         ).createShader(rect),
     );
 
@@ -181,19 +208,20 @@ class _TimingSkyPainter extends CustomPainter {
     // hang under the top bar.
     final low = scene.body == _Body.lowSun;
     final r = switch (scene.body) {
-      _Body.lowSun => 38.0,
-      _Body.highSun => 30.0,
-      _Body.moon => 26.0,
+      _Body.lowSun => share ? 32.0 : 38.0,
+      _Body.highSun => share ? 22.0 : 30.0,
+      _Body.moon => share ? 21.0 : 26.0,
     };
-    final hills = _ranges(size, horizon);
+    final hills = _ranges(size, horizon, swell);
     final travel = scene.x > 0.5 ? 1.0 : -1.0; // up at sunrise, down at sunset
     // A low sun sits on the far hills, half risen, like a sunrise icon.
     final y = low
         ? _surface(hills.$1, w * scene.x, h) +
-            r * 0.1 +
-            (1 - arrive) * 60 * travel
-        : top + 70 + (1 - arrive) * 24;
-    final center = Offset(w * scene.x, y + 3 * math.sin(t));
+              r * 0.1 +
+              (1 - arrive) * 60 * travel
+        : top + (share ? 44 : 70) + (1 - arrive) * 24;
+    final x = share && !low ? 0.83 : scene.x;
+    final center = Offset(w * x, y + 3 * math.sin(t));
 
     // The light, thrown from the body itself, breathing slowly.
     final breathe = 0.9 + 0.1 * math.sin(t * 2);
@@ -231,10 +259,18 @@ class _TimingSkyPainter extends CustomPainter {
     final random = math.Random(7);
     for (var i = 0; i < scene.stars; i++) {
       final at = i.isEven
-          ? Offset(random.nextDouble() * w, top + 6 + random.nextDouble() * 56)
+          ? Offset(
+              w *
+                  (share
+                      ? 0.6 + random.nextDouble() * 0.4
+                      : random.nextDouble()),
+              top + 6 + random.nextDouble() * 56,
+            )
           : Offset(
               w * (0.74 + random.nextDouble() * 0.24),
-              top + 62 + random.nextDouble() * 110,
+              top +
+                  (share ? -10 : 62) +
+                  random.nextDouble() * (share ? 85 : 110),
             );
       final radius = 0.6 + random.nextDouble() * 1.2;
       final phase = random.nextDouble() * 2 * math.pi;
@@ -286,7 +322,11 @@ class _TimingSkyPainter extends CustomPainter {
         for (var i = 0; i < 12; i++) {
           final angle = i * math.pi / 6 + t / 6;
           final dir = Offset(math.cos(angle), math.sin(angle));
-          canvas.drawLine(center + dir * (r + 8), center + dir * (r + 18), ray);
+          canvas.drawLine(
+            center + dir * (r * 1.27),
+            center + dir * (r * 1.6),
+            ray,
+          );
         }
         canvas.drawCircle(center, r, fill);
       case _Body.lowSun:
@@ -296,11 +336,10 @@ class _TimingSkyPainter extends CustomPainter {
 
   /// Three rolling ranges — back, middle and front — each a run of soft
   /// crests. The far range dips where the low suns sit, east and west, so
-  /// they show above it.
-  static (Path, Path, Path) _ranges(Size size, double horizon) {
+  /// they show above it. [ground] is how tall they roll.
+  static (Path, Path, Path) _ranges(Size size, double horizon, double ground) {
     final w = size.width;
     final h = size.height;
-    final ground = h - horizon;
 
     Path range(double base, List<(double, double)> crests) {
       // crests: (x fraction, height above base as a fraction of the ground).
@@ -386,6 +425,7 @@ class _TimingSkyPainter extends CustomPainter {
   bool shouldRepaint(covariant _TimingSkyPainter old) =>
       old.scene != scene ||
       old.top != top ||
+      old.ground != ground ||
       old.entrance != entrance ||
       old.ambient != ambient;
 }

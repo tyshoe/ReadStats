@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:read_stats/data/utils/reading_clock.dart';
 import 'package:read_stats/domain/wrapped_story.dart';
 import 'package:read_stats/domain/year_wrapped.dart';
+import 'package:read_stats/ui/pages/wrapped/slides/timing_sky.dart';
 import 'package:read_stats/ui/pages/wrapped/slides/wrapped_slide_view.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_style.dart';
 
@@ -40,15 +41,16 @@ class IntroSlide extends StatelessWidget {
                         w.sessions == 1 ? 'reading session' : 'reading sessions'
                       );
 
+    // Nothing follows a share image.
+    final onward = env.shareMode ? '' : ' Let’s look back.';
     // Something of the year's own where there is one: a streak worth the
     // name says more than a line any year could have.
     final opener = w.booksFinished == 0
         ? 'No finish line crossed yet — but the reading still counts.'
         : w.longestStreak >= 7
-            ? 'Your longest streak ran ${w.longestStreak} days. Let’s look '
-                'back.'
+            ? 'Your longest streak ran ${w.longestStreak} days.$onward'
             : w.booksFinished == 1
-                ? 'One book, start to finish. Let’s look back.'
+                ? 'One book, start to finish.$onward'
                 : 'Here’s how it all added up.';
 
     final body = SlideBody(
@@ -444,6 +446,9 @@ class _MonthBar extends StatelessWidget {
   final String? value;
   final Color accent;
 
+  /// The labels' color, where white wouldn't show.
+  final Color? labelColor;
+
   /// When in the entrance the first bar starts to grow; each after it a
   /// beat later.
   final double delay;
@@ -458,6 +463,7 @@ class _MonthBar extends StatelessWidget {
     required this.label,
     required this.accent,
     this.value,
+    this.labelColor,
     this.delay = 0.2,
   });
 
@@ -549,8 +555,9 @@ class _MonthBar extends StatelessWidget {
             child: Text(
               label,
               style: WrappedType.caption(context,
-                      alpha: isPeak ? 1 : (isOutside ? 0.3 : 0.55))
+                      alpha: isPeak ? 1 : (isOutside ? 0.4 : 0.75))
                   .copyWith(
+                      color: labelColor?.withValues(alpha: isPeak ? 1 : 0.85),
                       fontWeight: isPeak ? FontWeight.w800 : FontWeight.w600,
                       fontSize: 11),
             ),
@@ -715,6 +722,7 @@ class TimingSlide extends StatelessWidget {
       int peak,
       List<String> labels, {
       double delay = 0.2,
+      Color? labelColor,
     }) =>
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -730,6 +738,7 @@ class TimingSlide extends StatelessWidget {
                   isOutside: false,
                   label: labels[i],
                   accent: palette.accent,
+                  labelColor: labelColor,
                   delay: delay,
                 ),
               ),
@@ -788,6 +797,8 @@ class TimingSlide extends StatelessWidget {
               [for (final d in kAllWeekdaysMondayFirst) kWeekdayShort[d]!],
               // After its heading, which follows the first chart.
               delay: 0.55,
+              // Down where the sky is lightest.
+              labelColor: TimingSky.inkFor(w.peakDaypart ?? 2),
             ),
           ),
         ),

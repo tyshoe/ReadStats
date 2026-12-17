@@ -214,7 +214,7 @@ class ReviewBookHeader extends StatelessWidget {
       final finished = 'Finished ${dateFormat.format(finish)}';
       if (start == null || start.isAfter(finish)) return finished;
       // Counted as the book page counts them.
-      final days = DetailFormat.daysBetween(start, finish).clamp(1, 1 << 31);
+      final days = DetailFormat.daysTaken(start, finish);
       return '$finished · $days ${days == 1 ? 'day' : 'days'}';
     }
     if (start != null) return 'Started ${dateFormat.format(start)}';

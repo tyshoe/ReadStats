@@ -5,7 +5,7 @@ import 'package:read_stats/data/models/top_books_layout.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/top_books_store.dart';
 import 'package:read_stats/ui/pages/profile/widgets/top_books_grid.dart';
-import 'package:read_stats/ui/pages/profile/widgets/top_books_share_sheet.dart';
+import 'package:read_stats/ui/pages/profile/widgets/top_books_share_cards.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/book_picker_sheet.dart';
 
@@ -277,8 +277,8 @@ class _TopBooksPageState extends State<TopBooksPage> {
                   IconButton(
                     icon: const Icon(FluentIcons.share_16_filled),
                     tooltip: 'Share',
-                    onPressed: () => showTopBooksShareSheet(
-                      context: context,
+                    onPressed: () => openTopBooksShare(
+                      context,
                       listKey: _key,
                       books: ranked,
                       layout: layout,

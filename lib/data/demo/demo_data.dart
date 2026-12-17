@@ -43,7 +43,9 @@ import 'package:read_stats/data/services/top_books_store.dart';
 ///   the old public-domain titles give it an oldest read.
 ///   The tracks overlap with the current reads, so last month's recap
 ///   calendar has days stacked two to four covers deep, and finishes on it
-///   both rated and unrated (a star and a tick).
+///   both rated and unrated (a star and a tick). One of them is rated above
+///   the rest, so last month always has a Book of the month, on its recap
+///   and as a share card.
 /// * A lighter first year before the tracks: four print books from February
 ///   to the autumn of the year they begin, so last year's Wrapped has a year
 ///   before it to compare with ("% more reading time than…") and authors it
@@ -64,6 +66,10 @@ import 'package:read_stats/data/services/top_books_store.dart';
 ///   a 0★ that's distinct from "No rating". Ratings are drawn from 2.5
 ///   to 5, halves included, so Wrapped's By rating slide has several
 ///   sections and halves to mark.
+/// * Word counts on three print books in four, for the words a minute on the
+///   book page and on its Stats share card, with and without. Finished books
+///   between them have every share card: rated and not, reviewed and not,
+///   square covers for the Poster, and none, which have no Poster.
 /// * ISBNs on three books in four (made up, valid check digits), so the book
 ///   page's Details shows the row and its absence.
 /// * Descriptions on most titles (one long enough to fold behind "More"),
@@ -1679,6 +1685,14 @@ class _Generator {
     if (rated && fixedRating == null && finishedIndex % 9 != 4) {
       const pool = [4.0, 4.5, 3.5, 5.0, 4.0, 3.0, 4.5, 5.0, 2.5, 4.0];
       rating = pool[rng.nextInt(pool.length)];
+      // Last month's 5★ is the reread's alone, or there'd be no book of the
+      // month.
+      final lastMonth = DateTime(today.year, today.month - 1);
+      if (rating == 5 &&
+          finished?.year == lastMonth.year &&
+          finished?.month == lastMonth.month) {
+        rating = 4.5;
+      }
       if (finishedIndex % 3 == 0) {
         review = rating <= 3 ? _lowReview : _reviews[finishedIndex ~/ 3 % _reviews.length];
       }
@@ -1700,6 +1714,7 @@ class _Generator {
       datePurchased: _purchased(id, t, added)?.toIso8601String(),
       title: t.title,
       author: t.author,
+      wordCount: _words(id, t),
       pageCount: t.isAudio || t.pages <= 0 ? null : t.pages,
       rating: rating,
       isFavorite: (rating ?? 0) >= 4.5 && finishedIndex % 3 != 1,
@@ -1729,6 +1744,13 @@ class _Generator {
     for (final tag in t.tags) {
       bookTags.add(BookTag(bookId: id, tagId: tagIds[tag]!));
     }
+  }
+
+  /// Roughly how many words book [id] has, for three in four of the ones with
+  /// pages. From the id, like [_price], never [rng].
+  int? _words(int id, _Title t) {
+    if (t.isAudio || t.pages <= 0 || id % 4 == 2) return null;
+    return t.pages * (255 + id * 7 % 50) ~/ 100 * 100;
   }
 
   /// What book [id] cost, or null for the one in seven left unpriced, as a

@@ -154,12 +154,6 @@ class MonthlyRecap {
   /// [_minPaceSessions] of those.
   final int? pagesPerHour;
 
-  /// The book the most time went into this month.
-  final String? topBookTitle;
-  final String? topBookCoverPath;
-  final int? topBookCoverShape;
-  final int topBookMinutes;
-
   /// Books with a read finished this month, newest first — once each, with
   /// how many times in [RecapBook.timesFinished].
   final List<RecapBook> booksFinished;
@@ -226,10 +220,6 @@ class MonthlyRecap {
     required this.longestSessionDay,
     required this.avgSessionMinutes,
     required this.pagesPerHour,
-    required this.topBookTitle,
-    required this.topBookCoverPath,
-    required this.topBookCoverShape,
-    required this.topBookMinutes,
     required this.booksFinished,
     required this.averageRating,
     required this.timeByBook,
@@ -271,7 +261,9 @@ class MonthlyRecap {
 
   /// The books to put on the month's cover: the book of the month first, then
   /// the rest of what was finished, then what was read without being finished.
-  List<RecapBook> get coverBooks {
+  List<RecapBook> get coverBooks => _booksByPlace.take(5).toList();
+
+  List<RecapBook> get _booksByPlace {
     final seen = <int>{};
     return [
       for (final book in [
@@ -280,24 +272,15 @@ class MonthlyRecap {
         ...timeByBook.map((t) => t.book),
       ])
         if (seen.add(book.id)) book,
-    ].take(5).toList();
+    ];
   }
 
-  /// The cover that stands in for the month, and its shape: blurred behind the
-  /// month's covers, and on the share cards.
-  ///
-  /// The most-read book first — a month spent inside one book should look like
-  /// that book. But it only has one when the month's sessions carry durations
-  /// and the winner happens to have a cover, so a month logged by pages alone,
-  /// or one whose books were read earlier and only finished here, would leave
-  /// the card with no artwork and the sheet with no Cover toggle. Any finished
-  /// book's cover is a better answer than none.
-  (String, int?)? get leadCover {
-    final top = topBookCoverPath;
-    if (top != null && top.isNotEmpty) return (top, topBookCoverShape);
-    for (final book in booksFinished) {
-      final path = book.coverPath;
-      if (path != null && path.isNotEmpty) return (path, book.coverShape);
+  /// The cover blurred behind the month, on its page and its share cards: the
+  /// book at the front of [coverBooks], so the color around them is its own.
+  /// Where that one has no art, the next that has.
+  String? get leadCover {
+    for (final book in _booksByPlace) {
+      if (book.coverPath case final path? when path.isNotEmpty) return path;
     }
     return null;
   }
@@ -381,26 +364,6 @@ class MonthlyRecap {
     );
     final favoriteDates = current.datesByWeekday[favoriteWeekday]?.length ?? 0;
 
-    // The book the most minutes went into. Sessions without a duration still
-    // can't win, so a month of untimed sessions simply has no top book.
-    int? topBookId;
-    var topBookMinutes = 0;
-    current.minutesByBook.forEach((bookId, minutes) {
-      if (minutes > topBookMinutes) {
-        topBookMinutes = minutes;
-        topBookId = bookId;
-      }
-    });
-    Map<String, dynamic>? topBook;
-    if (topBookId != null) {
-      for (final book in books) {
-        if (_asInt(book['id']) == topBookId) {
-          topBook = book;
-          break;
-        }
-      }
-    }
-
     final calendar = _buildCalendar(books, current);
 
     final byId = {for (final book in books) _asInt(book['id']): book};
@@ -442,12 +405,6 @@ class MonthlyRecap {
       pagesPerHour: current.paceSessions < _minPaceSessions
           ? null
           : (current.pacePages * 60 / current.paceMinutes).round(),
-      topBookTitle: topBook?['title']?.toString(),
-      topBookCoverPath: topBook?['cover_path'] as String?,
-      topBookCoverShape: topBook == null
-          ? null
-          : _asIntOrNull(topBook['cover_shape']),
-      topBookMinutes: topBookMinutes,
       booksFinished: current.booksFinished,
       averageRating: rated.isEmpty
           ? 0

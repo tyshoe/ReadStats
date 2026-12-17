@@ -100,6 +100,13 @@ abstract final class DetailFormat {
     b.day,
   ).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
 
+  /// How many days a read took, counting the first and the last, as the yearly
+  /// recap does: begun and finished on one day is one day.
+  static int daysTaken(DateTime start, DateTime finish) {
+    final days = daysBetween(start, finish);
+    return days < 0 ? 1 : days + 1;
+  }
+
   static String number(int n) => NumberFormat.decimalPattern().format(n);
 
   static String time(int minutes) {

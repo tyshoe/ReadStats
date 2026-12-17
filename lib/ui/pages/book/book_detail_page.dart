@@ -35,7 +35,7 @@ import 'package:read_stats/ui/pages/book/widgets/book_review_section.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_series_section.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_sessions_content.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_sessions_section.dart';
-import 'package:read_stats/ui/pages/book/widgets/book_share_sheet.dart';
+import 'package:read_stats/ui/pages/book/widgets/book_share_cards.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_tags_row.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
 import 'package:read_stats/ui/pages/book/widgets/rate_book_sheet.dart';
@@ -299,28 +299,14 @@ class _BookDetailPageState extends State<BookDetailPage> {
     widget.refreshCallback();
   }
 
-  void _share() => BookShareSheet.show(
+  void _share() => openBookShare(
     context,
-    _book,
-    _stats,
-    widget.settingsViewModel.defaultRatingStyleNotifier.value,
-    _dateRange(),
+    book: _book,
+    sessions: _readSessions,
+    stats: _stats,
+    reads: _reads,
+    currentPage: _currentPage,
   );
-
-  String _dateRange() {
-    final start = DetailFormat.parse(_book['date_started']);
-    var finish = DetailFormat.parse(_book['date_finished']);
-    final f = _dateFormat;
-    // While a book is read again it shows the last finish before this read:
-    // not this read's end.
-    if (_shelfId == Shelf.currentlyReading) finish = null;
-    if (start != null && finish != null) {
-      return '${f.format(start)} - ${f.format(finish)}';
-    }
-    if (start != null) return 'Started ${f.format(start)}';
-    if (finish != null) return 'Finished ${f.format(finish)}';
-    return '';
-  }
 
   void _duplicate() {
     Navigator.push(

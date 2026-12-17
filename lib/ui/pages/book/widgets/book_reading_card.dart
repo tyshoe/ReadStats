@@ -214,7 +214,7 @@ class BookReadingCard extends StatelessWidget {
     );
   }
 
-  /// "Oct 27 – Nov 5, 2026" with "9 days" at the end.
+  /// "Oct 27 – Nov 5, 2026" with "10 days" at the end.
   Widget? _dates(ThemeData theme) {
     final cs = theme.colorScheme;
     final start = DetailFormat.parse(book['date_started']);
@@ -224,7 +224,7 @@ class BookReadingCard extends StatelessWidget {
     String? span;
     if (start != null && finish != null) {
       text = '${f.format(start)} – ${f.format(finish)}';
-      final d = DetailFormat.daysBetween(start, finish).clamp(1, 1 << 31);
+      final d = DetailFormat.daysTaken(start, finish);
       span = '$d ${d == 1 ? 'day' : 'days'}';
     } else if (start != null) {
       text = 'Started ${f.format(start)}';

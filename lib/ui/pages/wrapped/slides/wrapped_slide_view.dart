@@ -58,6 +58,18 @@ class SlideEnv {
 /// was made to fit and simply shrinks a little, rather than overflowing.
 const double kShareDesignHeight = 542;
 
+/// Discoveries needs more: with all four facts it is taller than that.
+const double _kTallDesignHeight = 620;
+
+/// When you read can do with less: its charts give way to it, which leaves
+/// the type larger.
+const double _kTimingDesignHeight = 480;
+
+/// In a share image of When you read, how far above the ReadStats mark the
+/// hills begin, and how far above it the charts stop, clear of the sun.
+const double _kHillsOverBrand = 34;
+const double _kSkyOverBrand = 76;
+
 /// One slide: its backdrop, its content, and — in a share image — the brand.
 class WrappedSlideView extends StatelessWidget {
   final WrappedSlide slide;
@@ -69,13 +81,17 @@ class WrappedSlideView extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = WrappedPalette.of(slide, env.w);
     final content = _content(palette);
+    final timing = slide == WrappedSlide.timing;
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (slide == WrappedSlide.timing)
+        if (timing)
           TimingSky(
             daypart: env.w.peakDaypart ?? 2,
             top: env.insets.top,
+            ground: env.shareMode
+                ? env.insets.bottom + WrappedBrand.shareSize + _kHillsOverBrand
+                : null,
             entrance: env.entrance,
             ambient: env.ambient,
           )
@@ -87,13 +103,25 @@ class WrappedSlideView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: env.shareMode ? _ShareFit(child: content) : content,
+                child: env.shareMode
+                    ? _ShareFit(
+                        designHeight: switch (slide) {
+                          WrappedSlide.discoveries => _kTallDesignHeight,
+                          WrappedSlide.timing => _kTimingDesignHeight,
+                          _ => kShareDesignHeight,
+                        },
+                        child: content,
+                      )
+                    : content,
               ),
               // Centred and lifted clear of the image's foot — see the share
               // insets. The finale's poster carries the mark itself.
               if (env.shareMode && slide != WrappedSlide.finale) ...[
-                const SizedBox(height: 18),
-                const WrappedBrand(),
+                SizedBox(height: timing ? _kSkyOverBrand : 18),
+                const WrappedBrand(
+                  iconSize: WrappedBrand.shareSize,
+                  fontSize: 17,
+                ),
               ],
             ],
           ),
@@ -123,20 +151,21 @@ class WrappedSlideView extends StatelessWidget {
       };
 }
 
-/// Lays [child] out at [kShareDesignHeight] (and the width that keeps the
+/// Lays [child] out at [designHeight] (and the width that keeps the
 /// room's shape), then scales it to fill the room it is given. Never grows
 /// it: a room taller than the design height lays out as normal.
 class _ShareFit extends StatelessWidget {
+  final double designHeight;
   final Widget child;
 
-  const _ShareFit({required this.child});
+  const _ShareFit({required this.designHeight, required this.child});
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, box) {
-      final scale = box.maxHeight >= kShareDesignHeight
+      final scale = box.maxHeight >= designHeight
           ? 1.0
-          : box.maxHeight / kShareDesignHeight;
+          : box.maxHeight / designHeight;
       return FittedBox(
         fit: BoxFit.contain,
         child: SizedBox(

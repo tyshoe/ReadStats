@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The one folder other apps can be given a file from: share images, in the
+     cache. Written by ShareTargetsService. -->
+<paths>
+    <cache-path name="images" path="share_images/" />
+</paths>
