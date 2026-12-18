@@ -31,6 +31,9 @@ class ShareActionsRow extends StatefulWidget {
   final String card;
   final String format;
 
+  /// Where the share page was opened from, for the same.
+  final String? source;
+
   const ShareActionsRow({
     super.key,
     required this.capture,
@@ -39,6 +42,7 @@ class ShareActionsRow extends StatefulWidget {
     required this.content,
     required this.card,
     required this.format,
+    this.source,
   });
 
   @override
@@ -123,6 +127,7 @@ class _ShareActionsRowState extends State<ShareActionsRow> {
     destination: destination,
     card: widget.card,
     format: widget.format,
+    source: widget.source,
   );
 
   Future<void> _onSave() async {

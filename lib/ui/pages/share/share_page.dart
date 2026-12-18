@@ -297,6 +297,7 @@ class _SharePageState extends State<SharePage> {
                     content: _request.content,
                     card: _card.id,
                     format: _shown.name,
+                    source: _request.source,
                   ),
                   const SizedBox(height: 12),
                 ],

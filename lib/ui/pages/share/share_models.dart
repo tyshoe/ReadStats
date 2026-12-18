@@ -135,6 +135,10 @@ class ShareRequest {
   /// Usually the app's accent.
   final Color seed;
 
+  /// For analytics: where the page was opened from, when that matters. See
+  /// `AnalyticsService.shared`.
+  final String? source;
+
   const ShareRequest({
     required this.content,
     required this.fileName,
@@ -143,5 +147,6 @@ class ShareRequest {
     required this.seed,
     this.coverPath,
     this.initialCard = 0,
+    this.source,
   });
 }

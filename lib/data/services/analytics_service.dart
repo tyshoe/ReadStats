@@ -248,18 +248,26 @@ class AnalyticsService {
   /// `library_list` (the text one). [destination]: `system` (the share sheet),
   /// `save`, `copy`, or the name of a `ShareTarget`. [card] and [format] are
   /// the design and shape of an image — a `ShareCard.id` and a
-  /// `ShareFormat`'s name.
+  /// `ShareFormat`'s name. [source], where the share page was opened from
+  /// when that is worth telling apart: `finished` (the sheet right after
+  /// finishing a book).
   void shared(
     String content, {
     String destination = 'system',
     String? card,
     String? format,
+    String? source,
   }) => _log('content_shared', {
     'content': content,
     'destination': destination,
     'card': ?card,
     'format': ?format,
+    'source': ?source,
   });
+
+  /// "Share this read" tapped on the sheet right after finishing a book —
+  /// how often that prompt leads to the share page.
+  void finishShareOpened() => _log('finish_share_opened');
 
   void onboardingFinished() => _log('onboarding_finished');
 

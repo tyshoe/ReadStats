@@ -2,7 +2,9 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/repositories/book_repository.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
+import 'package:read_stats/data/services/cover_service.dart';
 import 'package:read_stats/ui/pages/book/book_review_page.dart';
+import 'package:read_stats/ui/pages/book/widgets/book_share_cards.dart';
 import 'package:read_stats/ui/pages/book/widgets/rating_favorite_row.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
@@ -14,6 +16,10 @@ import 'package:read_stats/ui/widgets/book_cover.dart';
 /// Whatever was chosen is kept however the sheet closes: Done, a swipe down
 /// or a tap outside. [justFinished] is for right after finishing the book,
 /// and [again] for when that finish was a reread.
+///
+/// Just finished, the sheet is a short flow — rate, review, then share: the
+/// review page comes back to the sheet, now showing the review, with Share
+/// as its last step.
 Future<void> showRateBookSheet({
   required BuildContext context,
   required Map<String, dynamic> book,
@@ -22,53 +28,90 @@ Future<void> showRateBookSheet({
   bool justFinished = false,
   bool again = false,
 }) async {
-  final draft = _Draft(
-    rating: (book['rating'] as num?)?.toDouble(),
-    favorite: book['is_favorite'] == 1,
-  );
-  final writeReview = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-    ),
-    builder: (_) => _RateBookSheet(
-      book: book,
-      draft: draft,
-      justFinished: justFinished,
-      again: again,
-      useStars: settingsViewModel.defaultRatingStyleNotifier.value == 0,
-    ),
-  );
-
   final id = book['id'] as int;
   final source = justFinished ? 'finished' : 'book';
-  final initialRating = (book['rating'] as num?)?.toDouble();
-  if (draft.rating != initialRating) {
-    await bookRepository.setRating(id, draft.rating);
-    if (draft.rating != null) {
-      AnalyticsService.instance.bookRated(source: source);
-    }
-  }
-  if (draft.favorite != (book['is_favorite'] == 1)) {
-    await bookRepository.toggleFavoriteStatus(id, draft.favorite);
+  var current = book;
+  // Callers pass the stored filename or the full path; the sheet's cover
+  // needs the full one.
+  final rawCover = book['cover_path'] as String?;
+  if (rawCover != null && rawCover.isNotEmpty) {
+    current = {
+      ...book,
+      'cover_path': await CoverService.resolveFullPath(rawCover),
+    };
   }
 
-  if (writeReview == true && context.mounted) {
-    await openBookReviewPage(
-      context: context,
-      book: {
-        ...book,
-        'rating': draft.rating,
-        'is_favorite': draft.favorite ? 1 : 0,
-      },
-      bookRepository: bookRepository,
-      settingsViewModel: settingsViewModel,
-      source: source,
+  while (true) {
+    if (!context.mounted) return;
+    final draft = _Draft(
+      rating: (current['rating'] as num?)?.toDouble(),
+      favorite: current['is_favorite'] == 1,
     );
+    final next = await showModalBottomSheet<_Next>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (_) => _RateBookSheet(
+        book: current,
+        draft: draft,
+        justFinished: justFinished,
+        again: again,
+        useStars: settingsViewModel.defaultRatingStyleNotifier.value == 0,
+      ),
+    );
+
+    final initialRating = (current['rating'] as num?)?.toDouble();
+    if (draft.rating != initialRating) {
+      await bookRepository.setRating(id, draft.rating);
+      if (draft.rating != null) {
+        AnalyticsService.instance.bookRated(source: source);
+      }
+    }
+    if (draft.favorite != (current['is_favorite'] == 1)) {
+      await bookRepository.toggleFavoriteStatus(id, draft.favorite);
+    }
+
+    if (!context.mounted) return;
+    switch (next) {
+      case _Next.review:
+        await openBookReviewPage(
+          context: context,
+          book: {
+            ...current,
+            'rating': draft.rating,
+            'is_favorite': draft.favorite ? 1 : 0,
+          },
+          bookRepository: bookRepository,
+          settingsViewModel: settingsViewModel,
+          source: source,
+        );
+        if (!justFinished || !context.mounted) return;
+        // Back to the sheet for the share, with whatever the review page
+        // saved — it edits the rating and heart too.
+        final fresh = await bookRepository.getBookById(id);
+        if (fresh == null || !context.mounted) return;
+        current = {
+          ...current,
+          'rating': fresh['rating'],
+          'is_favorite': fresh['is_favorite'],
+          'user_review': fresh['user_review'],
+        };
+      case _Next.share:
+        // After the rating is saved, so the cards show it.
+        AnalyticsService.instance.finishShareOpened();
+        await openBookShareById(context, id, source: source);
+        return;
+      case null:
+        return;
+    }
   }
 }
+
+/// Where the sheet leads once it closes, if anywhere.
+enum _Next { review, share }
 
 /// What the sheet has chosen so far, read once it closes.
 class _Draft {
@@ -114,7 +157,8 @@ class _RateBookSheetState extends State<_RateBookSheet> {
     final book = widget.book;
     final cover = book['cover_path'] as String?;
     final author = (book['author'] as String?)?.trim();
-    final hasReview = (book['user_review'] as String? ?? '').trim().isNotEmpty;
+    final review = (book['user_review'] as String? ?? '').trim();
+    final finished = widget.justFinished;
 
     return Padding(
       padding: EdgeInsets.only(
@@ -123,14 +167,17 @@ class _RateBookSheetState extends State<_RateBookSheet> {
       child: SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: 12),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: cs.onSurfaceVariant.withAlpha(80),
-                borderRadius: BorderRadius.circular(2),
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: cs.onSurfaceVariant.withAlpha(80),
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -140,7 +187,7 @@ class _RateBookSheetState extends State<_RateBookSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      switch ((widget.justFinished, widget.again)) {
+                      switch ((finished, widget.again)) {
                         (true, true) => 'Finished again!',
                         (true, false) => 'Finished!',
                         _ => 'Rate this book',
@@ -148,13 +195,21 @@ class _RateBookSheetState extends State<_RateBookSheet> {
                       style: theme.textTheme.titleLarge,
                     ),
                   ),
-                  FilledButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: theme.primaryColor,
+                  // Just finished, Share below is the way out that matters;
+                  // Done stands back.
+                  if (finished)
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Done'),
+                    )
+                  else
+                    FilledButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: theme.primaryColor,
+                      ),
+                      child: const Text('Done'),
                     ),
-                    child: const Text('Done'),
-                  ),
                 ],
               ),
             ),
@@ -199,6 +254,10 @@ class _RateBookSheetState extends State<_RateBookSheet> {
                 ],
               ),
             ),
+            if (finished) ...[
+              const SizedBox(height: 16),
+              const Divider(height: 1),
+            ],
             const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -216,12 +275,50 @@ class _RateBookSheetState extends State<_RateBookSheet> {
             const SizedBox(height: 8),
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-              leading: Icon(FluentIcons.compose_16_filled, color: cs.primary),
-              title: Text(hasReview ? 'Edit your review' : 'Write a review'),
-              trailing: Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
-              onTap: () => Navigator.pop(context, true),
+              leading: Icon(
+                review.isEmpty
+                    ? FluentIcons.compose_16_filled
+                    : Icons.check_circle,
+                color: cs.primary,
+              ),
+              title: Text(review.isEmpty ? 'Write a review' : 'Your review'),
+              subtitle: review.isEmpty
+                  ? null
+                  : Text(
+                      review,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: cs.onSurfaceVariant,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+              trailing: review.isEmpty
+                  ? Icon(Icons.chevron_right, color: cs.onSurfaceVariant)
+                  : Text(
+                      'Edit',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: cs.primary,
+                      ),
+                    ),
+              onTap: () => Navigator.pop(context, _Next.review),
             ),
-            const SizedBox(height: 8),
+            if (finished)
+              // The last step: the moment a read is most worth showing,
+              // offered where the reader already is.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                child: FilledButton.icon(
+                  onPressed: () => Navigator.pop(context, _Next.share),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  icon: const Icon(FluentIcons.share_16_filled, size: 18),
+                  label: const Text('Share this read'),
+                ),
+              )
+            else
+              const SizedBox(height: 8),
           ],
         ),
       ),

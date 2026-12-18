@@ -3,7 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/data/models/read.dart';
+import 'package:read_stats/data/repositories/book_repository.dart';
+import 'package:read_stats/data/repositories/read_repository.dart';
+import 'package:read_stats/data/repositories/session_repository.dart';
+import 'package:read_stats/data/services/cover_service.dart';
 import 'package:read_stats/domain/book_journey.dart';
+import 'package:read_stats/domain/read_history.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_share_data.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_share_review_card.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_share_stats_cards.dart';
@@ -15,11 +20,51 @@ import 'package:read_stats/ui/pages/share/widgets/share_parts.dart';
 import 'package:read_stats/ui/pages/share/widgets/share_stats_parts.dart';
 import 'package:read_stats/ui/pages/share/widgets/share_text_sheet.dart';
 
+/// Opens the share page on the book with [id], loading what its cards need —
+/// for screens that don't already have it, like the sheet after finishing.
+/// [source] is passed on to [openBookShare].
+Future<void> openBookShareById(
+  BuildContext context,
+  int id, {
+  String? source,
+}) async {
+  final fresh = await BookRepository().getBookById(id);
+  if (fresh == null) return;
+  final book = Map<String, dynamic>.from(fresh);
+  final rawCover = book['cover_path'] as String?;
+  if (rawCover != null && rawCover.isNotEmpty) {
+    book['cover_path'] = await CoverService.resolveFullPath(rawCover);
+  }
+  final sessionRepo = SessionRepository();
+  final stats = await BookRepository().getBookStats(id);
+  final sessions = await sessionRepo.getSessionRowsByBookId(id);
+  final reads = await ReadRepository().getReads(id);
+  final latest = ReadHistory.latest(reads);
+  final last = await sessionRepo.getLastPage(
+    id,
+    DateTime.now().add(const Duration(days: 1)),
+  );
+  if (!context.mounted) return;
+  await openBookShare(
+    context,
+    book: book,
+    sessions: [
+      for (final s in sessions)
+        if (latest == null || s['read_id'] == latest.id) s,
+    ],
+    stats: stats,
+    reads: reads,
+    currentPage: last?.page ?? 0,
+    source: source,
+  );
+}
+
 /// Opens the share page on one book.
 ///
 /// [sessions] and [stats] are those of its latest read and [reads] all of
 /// them; [book]'s cover path is already resolved. Only cards with something on them are
-/// offered: no rating or review, no card for them.
+/// offered: no rating or review, no card for them. [source], for analytics:
+/// see `AnalyticsService.shared`.
 Future<void> openBookShare(
   BuildContext context, {
   required Map<String, dynamic> book,
@@ -27,6 +72,7 @@ Future<void> openBookShare(
   required Map<String, dynamic> stats,
   required List<Read> reads,
   required int currentPage,
+  String? source,
 }) {
   final data = BookShare(
     row: book,
@@ -139,6 +185,7 @@ Future<void> openBookShare(
       cards: cards,
       coverPath: data.book.hasCover ? data.book.coverPath : null,
       seed: Theme.of(context).colorScheme.primary,
+      source: source,
     ),
   );
 }
