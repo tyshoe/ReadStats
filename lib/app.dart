@@ -143,6 +143,7 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
     // A backup that ends away from Backup & Restore — the daily one, or one
     // the reader left running — says so at the top of the app.
     AutoBackupService.instance.outcome.addListener(_onBackupOutcome);
+    CelebrationHold.held.addListener(_onCelebrationHold);
     // Covers cropped before the editor saved JPEGs are PNGs of several MB;
     // re-saved in the background, once each.
     unawaited(CoverService.compactStored());
@@ -294,6 +295,7 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
       _handleFinishRequest,
     );
     AutoBackupService.instance.outcome.removeListener(_onBackupOutcome);
+    CelebrationHold.held.removeListener(_onCelebrationHold);
     super.dispose();
   }
 
@@ -536,8 +538,7 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
           debugPrint('Seasonal milestone check failed: $e');
           seasonal = const [];
         }
-        // Goals first, so a night that does both builds toward the medal;
-        // the season's before the lifetime ones, which are the rarer.
+        // The celebration page ranks them itself, the rarest shown large.
         _pendingCelebrations = [
           ..._pendingCelebrations,
           for (final a in goalsMet) Celebration.goal(a),
@@ -564,12 +565,14 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
   }
 
   /// Show queued celebrations, but only once the reader is back at the tab
-  /// shell. A finishing session leaves the rating sheet open above it, and a
-  /// full-screen celebration dropped on top would bury a form mid-save.
-  void _flushMilestones() {
+  /// shell — a full-screen celebration dropped on a page could bury a form
+  /// mid-save — and never during a [CelebrationHold]. When a hold ends,
+  /// [anywhere] shows them where the reader is: the flow it held just ended.
+  void _flushMilestones({bool anywhere = false}) {
     if (_pendingCelebrations.isEmpty) return;
     final navigator = _navigatorKey.currentState;
-    if (navigator == null || !_stackObserver.isSettled) return;
+    if (navigator == null || CelebrationHold.held.value > 0) return;
+    if (!anywhere && !_stackObserver.isSettled) return;
 
     final celebrations = _pendingCelebrations;
     _pendingCelebrations = const [];
@@ -581,6 +584,14 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
           // Once it has gone from the stack.
           WidgetsBinding.instance.addPostFrameCallback((_) => _announceRecap());
         });
+  }
+
+  void _onCelebrationHold() {
+    if (CelebrationHold.held.value > 0) return;
+    // After the frame, so the flow's last screen has finished closing.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _flushMilestones(anywhere: true),
+    );
   }
 
   // A single save can touch several rows (book + cover path, session + book

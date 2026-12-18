@@ -12,6 +12,7 @@ import 'package:read_stats/domain/read_history.dart';
 import 'package:read_stats/domain/series_progress.dart';
 import 'package:read_stats/ui/pages/book/widgets/rate_book_sheet.dart';
 import 'package:read_stats/ui/pages/book_search/book_search_sheet.dart';
+import 'package:read_stats/ui/pages/profile/milestone_celebration_page.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/reading_dates_row.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
@@ -21,12 +22,14 @@ import 'package:read_stats/ui/widgets/page_frame.dart';
 /// Everything that follows finishing a book: rate it, then — if it's part of
 /// a series — see what comes next. Every "finished" path calls this, so the
 /// series prompt can't be skipped by finishing from a different screen.
+///
+/// Badges and goals the finish earned wait for the end of it, then show.
 Future<void> afterFinishingBook({
   required BuildContext context,
   required Map<String, dynamic> book,
   required BookRepository bookRepository,
   required SettingsViewModel settingsViewModel,
-}) async {
+}) => CelebrationHold.during(() async {
   // The rating and review on the book are the read just finished's — none
   // yet for a reread, whatever the page showed of the last one before it.
   final fresh = await bookRepository.getBookById(book['id'] as int);
@@ -51,7 +54,7 @@ Future<void> afterFinishingBook({
     bookRepository: bookRepository,
     settingsViewModel: settingsViewModel,
   );
-}
+});
 
 /// Opens book search for a number missing from a series, with the series and
 /// number already filled into whatever book the reader picks.

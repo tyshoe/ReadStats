@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -16,6 +17,7 @@ import 'package:read_stats/ui/pages/settings/notifications_page.dart';
 import 'package:read_stats/ui/pages/settings/recently_deleted_page.dart';
 import 'package:read_stats/ui/pages/settings/widgets/accent_color_picker.dart';
 import 'package:read_stats/ui/pages/settings/widgets/book_type_picker.dart';
+import 'package:read_stats/ui/pages/settings/widgets/celebration_tester.dart';
 import 'package:read_stats/ui/pages/settings/widgets/currency_picker.dart';
 import 'package:read_stats/ui/pages/settings/widgets/date_format_picker.dart';
 import 'package:read_stats/ui/pages/settings/widgets/deleted_count_builder.dart';
@@ -455,6 +457,23 @@ class SettingsPage extends StatelessWidget {
               ),
             ],
           ),
+
+          // Tools for working on the app. Debug builds only: a release build
+          // never shows this section.
+          if (kDebugMode)
+            _buildSettingsSection(
+              context,
+              header: 'Developer',
+              children: [
+                _buildActionTile(
+                  context,
+                  icon: Icons.celebration,
+                  title: 'Preview Celebration',
+                  subtitle: 'Medals and goals, without earning them',
+                  onTap: () => showCelebrationTester(context),
+                ),
+              ],
+            ),
 
           // Quiet version footer, like most apps. The copy button is for bug
           // reports, so the exact build travels with them.

@@ -110,13 +110,20 @@ class GoalAchievementService {
     return achievements;
   }
 
-  /// Periods met in a row up to and including the current one.
+  /// Periods met in a row up to and including the current one, walked back
+  /// period by period — not from [GoalRepository.getHistory], whose window
+  /// (twelve weeks, six months) would cut a longer run short. Stops at the
+  /// first period missed, or at the period the goal was set in.
   static Future<int> _streak(GoalRepository repo, Goal goal) async {
-    final history = await repo.getHistory(goal);
+    final first = goal.period.startOf(DateTime.parse(goal.createdAt));
     var streak = 0;
-    for (final p in history.reversed) {
-      if (!p.met) break;
+    var when = DateTime.now();
+    // A bound for safety: ten years of weeks.
+    while (streak < 520) {
+      final p = await repo.getProgressAt(goal, when);
+      if (!p.met || p.periodStart.isBefore(first)) break;
       streak++;
+      when = p.periodStart.subtract(const Duration(days: 1));
     }
     return streak == 0 ? 1 : streak;
   }
