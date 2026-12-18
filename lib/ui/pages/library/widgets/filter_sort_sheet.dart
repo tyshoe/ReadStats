@@ -403,6 +403,19 @@ class SortFilterPopup {
     required String defaultSortOption,
     int? shelfId,
   }) async {
+    // Layout and sort go into force as they're tapped, onto the options
+    // already in force — the draft's filters wait for the button.
+    var applied = currentOptions;
+    void displayChanged(SortFilterOptions draft) {
+      applied = applied.copyWith(
+        view: draft.view,
+        groupSeries: draft.groupSeries,
+        sortOption: draft.sortOption,
+        isAscending: draft.isAscending,
+      );
+      onOptionsChange(applied);
+    }
+
     Widget view({required bool side}) => _SortFilterView(
       initialOptions: currentOptions,
       availableYears: availableYears,
@@ -414,6 +427,7 @@ class SortFilterPopup {
       defaultSortOption: defaultSortOption,
       shelfId: shelfId,
       side: side,
+      onDisplayChange: displayChanged,
     );
 
     // A tablet on its side is too short for the sheet to show much of
@@ -490,6 +504,10 @@ class _SortFilterView extends StatefulWidget {
   /// Shown as a side sheet: no handle, and the full height.
   final bool side;
 
+  /// Called with the draft as soon as its layout or sort changes, which
+  /// take effect without the button.
+  final ValueChanged<SortFilterOptions> onDisplayChange;
+
   const _SortFilterView({
     required this.initialOptions,
     required this.availableYears,
@@ -501,6 +519,7 @@ class _SortFilterView extends StatefulWidget {
     required this.defaultSortOption,
     required this.shelfId,
     required this.side,
+    required this.onDisplayChange,
   });
 
   @override
@@ -554,7 +573,18 @@ class _SortFilterViewState extends State<_SortFilterView> {
     _o = widget.initialOptions;
   }
 
-  void _set(SortFilterOptions next) => setState(() => _o = next);
+  /// Layout and sort take effect as they're tapped — how the list looks
+  /// isn't something to preview and confirm — and stay if the sheet is
+  /// swiped away. Filters wait for the button, whose count previews them.
+  void _set(SortFilterOptions next) {
+    final display =
+        next.view != _o.view ||
+        next.groupSeries != _o.groupSeries ||
+        next.sortOption != _o.sortOption ||
+        next.isAscending != _o.isAscending;
+    setState(() => _o = next);
+    if (display) widget.onDisplayChange(next);
+  }
 
   /// Rating and finish year only mean something for books that have been
   /// read, so they're left off the to-read and reading shelves — unless one
