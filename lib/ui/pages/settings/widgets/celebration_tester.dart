@@ -85,6 +85,12 @@ Future<void> showCelebrationTester(BuildContext context) {
               () => [_weeklyGoal()],
             ),
             option(
+              Icons.bedtime,
+              'Just for fun',
+              'A one-off: Night Owl',
+              () => [_badge('night_owl')],
+            ),
+            option(
               Icons.auto_awesome,
               'Several at once',
               'Goals, season medals and lifetime medals together',
@@ -94,7 +100,8 @@ Future<void> showCelebrationTester(BuildContext context) {
                 ..._seasonBadges().take(2),
                 _badge('books'),
                 _badge('pages'),
-                _badge('time'),
+                _badge('authors'),
+                _badge('early_bird'),
               ],
             ),
             option(
@@ -139,6 +146,12 @@ const _lifetime = ReadingStats(
   maxSessionMinutes: 245,
   maxSessionPph: 72,
   readingSince: null,
+  authorsRead: 34,
+  newAuthors: 34,
+  rereadsFinished: 4,
+  lateNights: 9,
+  earlyStarts: 2,
+  booksSetDown: 3,
 );
 
 /// The same reader's season so far.
@@ -163,6 +176,8 @@ const _season = ReadingStats(
   maxSessionMinutes: 245,
   maxSessionPph: 72,
   readingSince: null,
+  authorsRead: 7,
+  newAuthors: 3,
 );
 
 Celebration _badge(String id) {

@@ -72,6 +72,38 @@ class AchievementsPage extends StatelessWidget {
       (min(MediaQuery.sizeOf(context).width, contentWidth) - 32) ~/ 120,
     );
 
+    // The ladders, then the one-offs under a heading of their own: those
+    // aren't climbed, so they shouldn't sit in the wall as if they were.
+    Widget grid(List<ReadingGoal> goals) => GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: medalColumns,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 8,
+            mainAxisExtent: 96,
+          ),
+          itemCount: goals.length,
+          itemBuilder: (context, index) {
+            final goal = goals[index];
+            return GoalTile(
+              goal: goal,
+              stats: stats,
+              accent: accent,
+              onTap: () => GoalDetailSheet.show(
+                context,
+                goal: goal,
+                stats: stats,
+                accent: accent,
+              ),
+            );
+          },
+        );
+    final ladders = [for (final g in kGoals) if (!g.isOneOff) g];
+    final oneOffs = [for (final g in kGoals) if (g.isOneOff) g];
+    final oneOffsEarned = oneOffs.where((g) => g.measure(stats) > 0).length;
+
     return DefaultTabController(
       length: 2,
       child: Scaffold(
@@ -105,32 +137,32 @@ class AchievementsPage extends StatelessWidget {
                   style: theme.textTheme.bodyMedium?.copyWith(color: muted),
                 ),
                 const SizedBox(height: 16),
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: EdgeInsets.zero,
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: medalColumns,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 8,
-                    mainAxisExtent: 96,
-                  ),
-                  itemCount: kGoals.length,
-                  itemBuilder: (context, index) {
-                    final goal = kGoals[index];
-                    return GoalTile(
-                      goal: goal,
-                      stats: stats,
-                      accent: accent,
-                      onTap: () => GoalDetailSheet.show(
-                        context,
-                        goal: goal,
-                        stats: stats,
-                        accent: accent,
+                grid(ladders),
+                const SizedBox(height: 28),
+                Row(
+                  children: [
+                    Text(
+                      'Just for fun',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
                       ),
-                    );
-                  },
+                    ),
+                    const Spacer(),
+                    Text(
+                      '$oneOffsEarned of ${oneOffs.length}',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: muted,
+                      ),
+                    ),
+                  ],
                 ),
+                const SizedBox(height: 4),
+                Text(
+                  'One-offs with no levels, earned once.',
+                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                ),
+                const SizedBox(height: 12),
+                grid(oneOffs),
               ],
             ),
           ],

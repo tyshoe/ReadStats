@@ -5,7 +5,8 @@ import 'package:read_stats/ui/pages/profile/widgets/goal_medals.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/row_pair.dart';
 
-/// One season's medals as the Achievements wall draws them, four across.
+/// One season's medals as the Achievements wall draws them: ten, five
+/// across in two even rows.
 /// Tapping one opens its ladder, captioned with the season — and, for a
 /// season that is over, saying where it finished rather than what is next.
 class SeasonMedalGrid extends StatelessWidget {
@@ -30,9 +31,9 @@ class SeasonMedalGrid extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       padding: EdgeInsets.zero,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 4,
+        crossAxisCount: 5,
         mainAxisSpacing: 12,
-        crossAxisSpacing: 8,
+        crossAxisSpacing: 2,
         // A fixed height, not a ratio: inside a season's card the tiles are
         // narrower than on Profile, and a ratio would squeeze the label out.
         mainAxisExtent: 96,

@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:read_stats/data/models/book_type.dart';
 import 'package:read_stats/data/models/goal.dart';
 import 'package:read_stats/data/models/read_state.dart';
+import 'package:read_stats/data/models/read_status.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/domain/badges.dart';
 import 'package:read_stats/domain/read_history.dart';
@@ -283,10 +284,31 @@ class ReadingActivity {
       final typeId = _int(book['book_type_id']);
       if (typeId == BookType.audiobook) audiobookIds.add(_int(book['id']));
 
-      // Each completed read is a finish, as ReadingStats counts them.
+      // Each completed read is a finish, as ReadingStats counts them; every
+      // one after the first is a reread, dated or not.
       final pages = _int(book['page_count']);
-      for (final d in ReadState.completedDates(book)) {
-        steps.add((d, (t) => t.finish(typeId, pages)));
+      final author = ReadingStats.authorKey(book['author']);
+      for (final (i, c) in ReadState.completions(book).indexed) {
+        final d = c.finishedAt;
+        if (d == null) continue;
+        steps.add((d, (t) => t.finish(typeId, pages, author, reread: i > 0)));
+      }
+
+      // Each read given up on, on the day it ended — or, for a book on the
+      // Unfinished shelf from before reads, the day it was last touched.
+      final reads = ReadState.readsOf(book);
+      final setDown = reads == null
+          ? [
+              if (ReadingStats.setDownCount(book) > 0)
+                _date(book['date_finished']) ?? _date(book['date_added']),
+            ]
+          : [
+              for (final r in reads)
+                if (r.status == ReadStatus.abandoned)
+                  _date(r.finishedAt) ?? _date(r.createdAt),
+            ];
+      for (final d in setDown) {
+        if (d != null) steps.add((d, (t) => t.booksSetDown++));
       }
       final judged =
           ReadState.completedAt(book) ?? _date(book['date_added']);
@@ -341,7 +363,9 @@ class ReadingActivity {
       final now = Season.of(date);
       if (now != season) {
         season = now;
-        seasonTally = _Tally();
+        // Who had been read before the season began, so its tally can tell
+        // a new author from one met before.
+        seasonTally = _Tally(known: {...tally.authors});
         seasonReached = List.filled(kSeasonGoals.length, -1);
       }
       apply(tally);
@@ -385,6 +409,16 @@ class ReadingActivity {
 /// Running totals for the badge replay — the [ReadingStats] fields the badges
 /// measure, built up one dated step at a time.
 class _Tally {
+  /// Authors finished before this tally began: none, for the lifetime one.
+  final Set<String> known;
+
+  _Tally({this.known = const {}});
+
+  final Set<String> authors = {};
+  int rereads = 0;
+  int lateNights = 0;
+  int earlyStarts = 0;
+  int booksSetDown = 0;
   int books = 0;
   int audiobooks = 0;
   int ebooks = 0;
@@ -404,8 +438,15 @@ class _Tally {
   int _run = 0;
   int longestStreak = 0;
 
-  void finish(int typeId, int bookPages) {
+  void finish(
+    int typeId,
+    int bookPages,
+    String author, {
+    required bool reread,
+  }) {
     books++;
+    if (reread) rereads++;
+    if (author.isNotEmpty) authors.add(author);
     if (typeId == BookType.audiobook) {
       audiobooks++;
     } else if (typeId == BookType.ebook) {
@@ -420,6 +461,8 @@ class _Tally {
     sessions++;
     pages += sessionPages;
     minutes += sessionMinutes;
+    if (ReadingStats.isLateNight(date, sessionMinutes)) lateNights++;
+    if (ReadingStats.isEarlyStart(date)) earlyStarts++;
     if (sessionPages > maxSessionPages) maxSessionPages = sessionPages;
     if (sessionMinutes > maxSessionMinutes) maxSessionMinutes = sessionMinutes;
     // Same qualifying rule as ReadingStats.maxSessionPph.
@@ -460,5 +503,11 @@ class _Tally {
         maxSessionMinutes: maxSessionMinutes,
         maxSessionPph: maxPph,
         readingSince: null,
+        authorsRead: authors.length,
+        newAuthors: authors.difference(known).length,
+        rereadsFinished: rereads,
+        lateNights: lateNights,
+        earlyStarts: earlyStarts,
+        booksSetDown: booksSetDown,
       );
 }

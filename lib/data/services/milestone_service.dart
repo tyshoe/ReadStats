@@ -33,7 +33,11 @@ class MilestoneService {
   /// check after the update adopts the new numbers rather than celebrating
   /// them. 1: finished books counted by ReadState, which can add books on
   /// Reading or To Read that carry a finish date from an earlier read.
-  static const _countingVersion = 1;
+  /// 2: new medals — authors, rereads, the one-offs, and the season's new
+  /// authors and reviews. Missing from the snapshot, they would otherwise
+  /// read as never earned, and a long-time reader would open the app to
+  /// every one of them at once.
+  static const _countingVersion = 2;
   static const _countingVersionKey = 'milestoneCountingVersion';
 
   static bool _resyncPending = false;

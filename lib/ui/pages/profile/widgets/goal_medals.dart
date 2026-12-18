@@ -79,14 +79,18 @@ class GoalTile extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            Text(
-              goal.label,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: labelColor,
-                fontWeight: started ? FontWeight.w600 : FontWeight.normal,
+            // A long label in a narrow grid (a season's, five across) shrinks
+            // a touch rather than losing its end.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                goal.label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: labelColor,
+                  fontWeight: started ? FontWeight.w600 : FontWeight.normal,
+                ),
               ),
             ),
           ],
@@ -206,6 +210,17 @@ class GoalDetailSheet extends StatelessWidget {
                   ),
                 ),
               ],
+              if (goal.blurb case final blurb?) ...[
+                const SizedBox(height: 4),
+                Text(
+                  blurb,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontStyle: FontStyle.italic,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
               const SizedBox(height: 8),
               // Current rank chip.
               Container(
@@ -235,7 +250,9 @@ class GoalDetailSheet extends StatelessWidget {
                     Text(
                       highest != null
                           ? '${badgeTierLabel(highest.tier)} · ${highest.title}'
-                          : 'Unranked',
+                          : goal.isOneOff
+                              ? 'Not earned yet'
+                              : 'Unranked',
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: headColor,
                         fontWeight: FontWeight.w600,
@@ -354,7 +371,11 @@ class GoalDetailSheet extends StatelessWidget {
                     Icon(Icons.verified_rounded, size: 18, color: headColor),
                     const SizedBox(width: 6),
                     Text(
-                      'Maxed out — ${goal.formatValue(current)} total',
+                      // A one-off is earned rather than maxed; what keeps it
+                      // alive is how often it has happened since.
+                      goal.isOneOff
+                          ? 'Earned · ${goal.formatValue(current)} so far'
+                          : 'Maxed out — ${goal.formatValue(current)} total',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: headColor,
                         fontWeight: FontWeight.w600,

@@ -82,15 +82,32 @@ class Celebration {
   /// meeting it confirms what they saw coming, where a medal is news — a
   /// week's or month's goal ranks under every medal and is shown large only
   /// when nothing else was earned. A year's comes round so rarely that it
-  /// sits just under a lifetime Gold.
-  static int _tierRank(BadgeTier tier) => tier.index * 10;
+  /// sits just under a lifetime Gold. A one-off, for fun, sits between a
+  /// Bronze and a Silver: a nice surprise, never the headline over real
+  /// progress.
+  static int _tierRank(BadgeTier tier) =>
+      tier == BadgeTier.fun ? 12 : tier.index * 10;
 
   /// A badge tier just earned. The footer says what the next rung costs — a
   /// milestone screen that only looked backward would end the moment instead
-  /// of feeding it forward.
+  /// of feeding it forward. A one-off has no next rung: its footer is a line
+  /// in its spirit instead.
   factory Celebration.badge(MilestoneUnlock unlock, ReadingStats stats) {
     final goal = unlock.goal;
     final tier = unlock.tier;
+    if (goal.isOneOff) {
+      return Celebration(
+        color: badgeTierColor(tier.tier),
+        icon: goal.icon,
+        eyebrow: 'JUST FOR FUN',
+        title: tier.title,
+        subtitle: goal.title,
+        total: goal.blurb ?? goal.title,
+        note: 'A one-off: no levels, just bragging rights.',
+        summary: 'Just for fun · ${goal.title}',
+        rank: _tierRank(tier.tier),
+      );
+    }
     final next = goal.nextTier(stats);
     return Celebration(
       color: badgeTierColor(tier.tier),

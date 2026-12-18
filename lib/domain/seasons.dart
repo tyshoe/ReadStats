@@ -110,6 +110,14 @@ ReadingStats seasonStats(
   DateTime? date(Object? v) => v is String ? DateTime.tryParse(v) : null;
 
   return ReadingStats.from(
+    // Authors finished before the season began, so its new ones can be told
+    // apart. A finish with no date can't be placed, and so can't make an
+    // author known.
+    knownAuthors: {
+      for (final b in books)
+        if (ReadState.completedDates(b).any((d) => d.isBefore(season.start)))
+          ReadingStats.authorKey(b['author']),
+    },
     // Each book with only the reads it finished in this season.
     books: [
       for (final b in books)
@@ -157,8 +165,12 @@ num _streak(ReadingStats s) => s.longestWeekStreak;
 num _maxBook(ReadingStats s) => s.maxBookPages;
 num _maxSession(ReadingStats s) => s.maxSessionPages;
 num _maxSessionMinutes(ReadingStats s) => s.maxSessionMinutes;
+num _newAuthors(ReadingStats s) => s.newAuthors;
+num _reviews(ReadingStats s) => s.reviewsWritten;
 
 String _n(num n) => NumberFormat.decimalPattern().format(n);
+String _asAuthors(num n) => '${_n(n)} new author${n == 1 ? '' : 's'}';
+String _asReviews(num n) => '${_n(n)} review${n == 1 ? '' : 's'}';
 String _asBooks(num n) => '${_n(n)} book${n == 1 ? '' : 's'}';
 String _asSessions(num n) => '${_n(n)} session${n == 1 ? '' : 's'}';
 String _asPages(num n) => '${_n(n)} pages';
@@ -218,8 +230,8 @@ final List<ReadingGoal> kSeasonGoals = [
     tiers: const [
       GoalTier(5, 'Showing Up', BadgeTier.bronze),
       GoalTier(15, 'In the Habit', BadgeTier.silver),
-      GoalTier(40, 'Most Days', BadgeTier.gold),
-      GoalTier(80, 'Nearly Daily', BadgeTier.platinum),
+      GoalTier(40, 'Creature of Habit', BadgeTier.gold),
+      GoalTier(80, 'Clockwork', BadgeTier.platinum),
     ],
   ),
   ReadingGoal(
@@ -266,7 +278,7 @@ final List<ReadingGoal> kSeasonGoals = [
   ),
   ReadingGoal(
     id: 'season_power_session',
-    label: 'Session',
+    label: 'Big Session',
     title: 'Most pages in one session this season',
     icon: Icons.bolt_rounded,
     measure: _maxSession,
@@ -290,6 +302,38 @@ final List<ReadingGoal> kSeasonGoals = [
       GoalTier(60, 'Full Hour', BadgeTier.silver),
       GoalTier(120, 'Long Afternoon', BadgeTier.gold),
       GoalTier(180, 'Lost Track of Time', BadgeTier.platinum),
+    ],
+  ),
+  // Authors finished this season and never before it: a reason to look
+  // further afield, not only to read more.
+  ReadingGoal(
+    id: 'season_new_authors',
+    label: 'New Authors',
+    title: 'New authors this season',
+    icon: Icons.person_add_alt_1_rounded,
+    measure: _newAuthors,
+    format: _asAuthors,
+    tiers: const [
+      GoalTier(1, 'New Acquaintance', BadgeTier.bronze),
+      GoalTier(2, 'Fresh Faces', BadgeTier.silver),
+      GoalTier(4, 'Branching Out', BadgeTier.gold),
+      GoalTier(6, 'Talent Scout', BadgeTier.platinum),
+    ],
+  ),
+  // Reviews on the books finished this season — what the Finished sheet's
+  // review step leads to.
+  ReadingGoal(
+    id: 'season_reviews',
+    label: 'Reviews',
+    title: 'Reviews written this season',
+    icon: Icons.rate_review_rounded,
+    measure: _reviews,
+    format: _asReviews,
+    tiers: const [
+      GoalTier(1, 'Two Cents', BadgeTier.bronze),
+      GoalTier(3, 'Opinionated', BadgeTier.silver),
+      GoalTier(6, 'Columnist', BadgeTier.gold),
+      GoalTier(10, 'Season Critic', BadgeTier.platinum),
     ],
   ),
 ];

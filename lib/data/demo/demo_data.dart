@@ -176,6 +176,14 @@ import 'package:read_stats/data/services/top_books_store.dart';
 ///   later ones as "again". Stats' rating lists name the read each rating
 ///   came from ("Read 2"), the recap's share card marks the ×2, and finishing
 ///   the reread in progress opens the rating sheet as "Finished again!".
+/// * Every medal has something to show. The rereads above earn Old Friends
+///   (Return Visit, Old Friends); the ~40 authors, Wide Reader; the abandoned
+///   read, the one-off "Life's Too Short". Weekday sittings that start late
+///   run on past midnight (Night Owl), and now and then a weekday one starts
+///   before six (Early Bird). A book finished earlier today, by an author
+///   found nowhere else in the library and reviewed (The Awakening, see
+///   `_buildThisSeason`), gives the season a new author and a review however
+///   young it is.
 class DemoData {
   DemoData._();
 
@@ -408,6 +416,12 @@ const _readStateEdges = (
   undated: _Title("Alice's Adventures in Wonderland", 'Lewis Carroll', 192,
       _hardback, ['Classic', 'Adventure']),
 );
+
+/// Finished earlier today: see `_buildThisSeason`. Kate Chopin is found
+/// nowhere else in the library — keep it that way, or the season loses its
+/// guaranteed new author.
+const _thisSeason =
+    _Title('The Awakening', 'Kate Chopin', 195, _paperback, ['Classic']);
 
 /// Books read more than once, with every read spelled out (see
 /// `_buildRereads`):
@@ -1060,6 +1074,7 @@ class _Generator {
     _buildLeatherstocking();
     _buildReadStateEdges();
     _buildRereads();
+    _buildThisSeason();
 
     sessions.sort((a, b) => a.date.compareTo(b.date));
     final (goals, targets) = _buildGoals();
@@ -1274,6 +1289,24 @@ class _Generator {
 
     _addBook(_readStateEdges.undated, Shelf.finished,
         added: ago(380, 21), fixedRating: 4.5);
+  }
+
+  /// A book finished earlier today, by an author found nowhere else in the
+  /// library, and reviewed — so the season always has a new author and a
+  /// review, however few days old it is. No sessions, so this week's
+  /// sessions goal is still one short, and a set rating, so nothing is drawn
+  /// from the generator. Last, so everything before it is as it always was.
+  void _buildThisSeason() {
+    final finished = _clampToNow(_at(today, 9, 40)) ??
+        now.subtract(const Duration(minutes: 1));
+    _addBook(_thisSeason, Shelf.finished,
+        added: today.subtract(const Duration(days: 6)).add(
+            const Duration(hours: 21)),
+        started: today.subtract(const Duration(days: 5)),
+        finished: finished,
+        fixedRating: 4,
+        fixedReview: 'Short, sharp and ahead of its time. Read it in a few '
+            'evenings and kept thinking about the ending.');
   }
 
   /// The books in [_rereads], after everything else so the library before
@@ -1635,6 +1668,9 @@ class _Generator {
       if (r < 0.65) return _at(day, 13 + rng.nextInt(4), rng.nextInt(60));
       return _at(day, 20 + rng.nextInt(3), rng.nextInt(60));
     }
+    // Now and then up before six, for the Early Bird medal — the same one
+    // draw as the 6:30 sittings, so the rest of the library is unchanged.
+    if (r < 0.02) return _at(day, 5, 15 + rng.nextInt(40));
     if (r < 0.15) return _at(day, 6, 30 + rng.nextInt(60));
     if (r < 0.3) return _at(day, 12, 10 + rng.nextInt(40));
     return _at(day, 19, 30 + rng.nextInt(250));
@@ -1674,6 +1710,7 @@ class _Generator {
     DateTime? finished,
     bool rated = false,
     double? fixedRating,
+    String? fixedReview,
   }) {
     final id = books.length + 1;
     final finishedIndex = books.where((b) => b.shelfId == Shelf.finished).length;
@@ -1681,7 +1718,7 @@ class _Generator {
     // A set rating draws nothing from the generator, so the books after it
     // come out as they always have.
     double? rating = fixedRating;
-    String? review;
+    String? review = fixedReview;
     if (rated && fixedRating == null && finishedIndex % 9 != 4) {
       const pool = [4.0, 4.5, 3.5, 5.0, 4.0, 3.0, 4.5, 5.0, 2.5, 4.0];
       rating = pool[rng.nextInt(pool.length)];

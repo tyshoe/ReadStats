@@ -347,7 +347,11 @@ class ActivityTile extends StatelessWidget {
         return [
           if (entry.season case final season?) season.name,
           badgeTierLabel(entry.tier!.tier),
-          entry.badge!.formatValue(entry.tier!.threshold),
+          // A one-off's threshold is always one ("1 late night"); what
+          // earned it reads better.
+          entry.badge!.isOneOff
+              ? entry.badge!.title
+              : entry.badge!.formatValue(entry.tier!.threshold),
         ].join(' · ');
       case ActivityKind.added:
       case ActivityKind.started:

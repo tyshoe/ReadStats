@@ -3,7 +3,10 @@ import 'package:intl/intl.dart';
 import 'package:read_stats/domain/reading_stats.dart';
 
 /// Visual rank of a milestone. Drives the medal color; purely cosmetic.
-enum BadgeTier { bronze, silver, gold, platinum }
+///
+/// [fun] isn't a rank: it is the one rung of a one-off medal (see
+/// [ReadingGoal.isOneOff]), earned once and for fun, in a colour of its own.
+enum BadgeTier { bronze, silver, gold, platinum, fun }
 
 /// One milestone within a goal: reach [threshold] to earn it.
 class GoalTier {
@@ -28,6 +31,11 @@ class ReadingGoal {
   final String Function(num)? _format;
   final String Function(num)? _formatShort;
 
+  /// For a one-off, a line in its spirit for when it is earned ("The best
+  /// chapters happen after dark."). Ladders say what the next rung costs
+  /// instead.
+  final String? blurb;
+
   const ReadingGoal({
     required this.id,
     required this.label,
@@ -37,8 +45,13 @@ class ReadingGoal {
     required this.tiers,
     String Function(num)? format,
     String Function(num)? formatShort,
+    this.blurb,
   })  : _format = format,
         _formatShort = formatShort;
+
+  /// A medal earned once, for fun, rather than climbed: one rung, and no
+  /// ladder to show. Its [title] says what earns it.
+  bool get isOneOff => tiers.length == 1;
 
   /// Full value with unit ("8,000 pages", "40 hours") — for the one headline
   /// sentence users read to see what's left to the next tier.
@@ -109,6 +122,8 @@ Color badgeTierColor(BadgeTier tier) {
       return const Color(0xFFD9A520);
     case BadgeTier.platinum:
       return const Color(0xFF3FB8C9);
+    case BadgeTier.fun:
+      return const Color(0xFFA77BDB); // playful violet — no metal, no rank
   }
 }
 
@@ -122,6 +137,8 @@ String badgeTierLabel(BadgeTier tier) {
       return 'Gold';
     case BadgeTier.platinum:
       return 'Platinum';
+    case BadgeTier.fun:
+      return 'Just for fun';
   }
 }
 
@@ -140,6 +157,11 @@ num _maxBook(ReadingStats s) => s.maxBookPages;
 num _maxSession(ReadingStats s) => s.maxSessionPages;
 num _maxSessionMinutes(ReadingStats s) => s.maxSessionMinutes;
 num _maxPph(ReadingStats s) => s.maxSessionPph;
+num _authors(ReadingStats s) => s.authorsRead;
+num _rereads(ReadingStats s) => s.rereadsFinished;
+num _lateNights(ReadingStats s) => s.lateNights;
+num _earlyStarts(ReadingStats s) => s.earlyStarts;
+num _setDown(ReadingStats s) => s.booksSetDown;
 
 String _asHours(num minutes) {
   final h = (minutes / 60).round();
@@ -171,7 +193,7 @@ final List<ReadingGoal> kGoals = [
     measure: _books,
     format: _count('book'),
     tiers: const [
-      GoalTier(5, 'First Finish', BadgeTier.bronze),
+      GoalTier(5, 'High Five', BadgeTier.bronze),
       GoalTier(25, 'Bookworm', BadgeTier.silver),
       GoalTier(75, 'Bibliophile', BadgeTier.gold),
       GoalTier(200, 'Library Legend', BadgeTier.platinum),
@@ -185,7 +207,7 @@ final List<ReadingGoal> kGoals = [
     measure: _physical,
     format: _count('book'),
     tiers: const [
-      GoalTier(3, 'Page Holder', BadgeTier.bronze),
+      GoalTier(3, 'Hands On', BadgeTier.bronze),
       GoalTier(10, 'Shelf Builder', BadgeTier.silver),
       GoalTier(25, 'Paper Purist', BadgeTier.gold),
       GoalTier(50, 'Library Keeper', BadgeTier.platinum),
@@ -193,7 +215,7 @@ final List<ReadingGoal> kGoals = [
   ),
   ReadingGoal(
     id: 'ebooks',
-    label: 'EBook',
+    label: 'Ebook',
     title: 'Ebooks finished',
     icon: Icons.tablet_android_rounded,
     measure: _ebooks,
@@ -228,7 +250,7 @@ final List<ReadingGoal> kGoals = [
     format: _asHours,
     formatShort: _hoursShort,
     tiers: const [
-      GoalTier(600, 'Settling In', BadgeTier.bronze),
+      GoalTier(600, 'Clocking In', BadgeTier.bronze),
       GoalTier(3000, 'Dedicated', BadgeTier.silver),
       GoalTier(9000, 'Time Well Spent', BadgeTier.gold),
       GoalTier(30000, 'Eternal Reader', BadgeTier.platinum),
@@ -257,7 +279,7 @@ final List<ReadingGoal> kGoals = [
     format: _asPages,
     tiers: const [
       GoalTier(1000, 'Page Turner', BadgeTier.bronze),
-      GoalTier(10000, 'Marathon Reader', BadgeTier.silver),
+      GoalTier(10000, 'Paper Trail', BadgeTier.silver),
       GoalTier(50000, 'Page Master', BadgeTier.gold),
       GoalTier(100000, 'Ink Ocean', BadgeTier.platinum),
     ],
@@ -298,9 +320,9 @@ final List<ReadingGoal> kGoals = [
     measure: _reviews,
     format: _count('review'),
     tiers: const [
-      GoalTier(1, 'Critic', BadgeTier.bronze),
+      GoalTier(1, 'First Take', BadgeTier.bronze),
       GoalTier(10, 'Reviewer', BadgeTier.silver),
-      GoalTier(25, 'Wordsmith', BadgeTier.gold),
+      GoalTier(25, 'Critic', BadgeTier.gold),
       GoalTier(50, 'Literary Voice', BadgeTier.platinum),
     ],
   ),
@@ -320,7 +342,7 @@ final List<ReadingGoal> kGoals = [
   ),
   ReadingGoal(
     id: 'power_session',
-    label: 'Session',
+    label: 'Big Session',
     title: 'Most pages in one session',
     icon: Icons.bolt_rounded,
     measure: _maxSession,
@@ -328,7 +350,7 @@ final List<ReadingGoal> kGoals = [
     tiers: const [
       GoalTier(50, 'In the Zone', BadgeTier.bronze),
       GoalTier(100, 'Power Reader', BadgeTier.silver),
-      GoalTier(200, 'Marathon Session', BadgeTier.gold),
+      GoalTier(200, 'Binge Reader', BadgeTier.gold),
       GoalTier(300, 'Page Devourer', BadgeTier.platinum),
     ],
   ),
@@ -360,12 +382,75 @@ final List<ReadingGoal> kGoals = [
       GoalTier(100, 'Speed Reader', BadgeTier.platinum),
     ],
   ),
+  // Breadth: the one ladder more of the same author doesn't climb.
+  ReadingGoal(
+    id: 'authors',
+    label: 'Authors',
+    title: 'Different authors read',
+    icon: Icons.groups_rounded,
+    measure: _authors,
+    format: _count('author'),
+    tiers: const [
+      GoalTier(10, 'Getting Around', BadgeTier.bronze),
+      GoalTier(25, 'Well Traveled', BadgeTier.silver),
+      GoalTier(60, 'Wide Reader', BadgeTier.gold),
+      GoalTier(120, "Who's Who", BadgeTier.platinum),
+    ],
+  ),
+  ReadingGoal(
+    id: 'rereads',
+    label: 'Rereads',
+    title: 'Rereads finished',
+    icon: Icons.replay_rounded,
+    measure: _rereads,
+    format: _count('reread'),
+    tiers: const [
+      GoalTier(1, 'Return Visit', BadgeTier.bronze),
+      GoalTier(3, 'Old Friends', BadgeTier.silver),
+      GoalTier(10, 'Comfort Reader', BadgeTier.gold),
+      GoalTier(25, 'Worn Spines', BadgeTier.platinum),
+    ],
+  ),
+  // One-offs, for fun: earned once, no ladder. Kept last so the wall of
+  // ladders reads first, and shown under their own heading.
+  ReadingGoal(
+    id: 'night_owl',
+    label: 'Night Owl',
+    title: 'Read past midnight',
+    icon: Icons.bedtime_rounded,
+    measure: _lateNights,
+    format: _count('late night'),
+    blurb: 'The best chapters happen after dark.',
+    tiers: const [GoalTier(1, 'Night Owl', BadgeTier.fun)],
+  ),
+  ReadingGoal(
+    id: 'early_bird',
+    label: 'Early Bird',
+    title: 'Read before 6am',
+    icon: Icons.wb_twilight_rounded,
+    measure: _earlyStarts,
+    format: _count('early start'),
+    blurb: 'Reading before the rest of the world wakes up.',
+    tiers: const [GoalTier(1, 'Early Bird', BadgeTier.fun)],
+  ),
+  ReadingGoal(
+    id: 'set_down',
+    label: 'DNF',
+    title: 'Gave up on a book',
+    icon: Icons.waving_hand_rounded,
+    measure: _setDown,
+    format: _count('book set down'),
+    blurb: "Life's too short for books you aren't enjoying.",
+    tiers: const [GoalTier(1, "Life's Too Short", BadgeTier.fun)],
+  ),
 ];
 
-/// Total milestones across every goal — the denominator for the header.
+/// Rungs across every ladder — the denominator for the lifetime header. The
+/// one-offs are left out: they keep a count of their own.
 int get totalMilestones =>
-    kGoals.fold(0, (sum, g) => sum + g.tiers.length);
+    kGoals.where((g) => !g.isOneOff).fold(0, (sum, g) => sum + g.tiers.length);
 
-/// Milestones earned so far across every goal.
-int earnedMilestones(ReadingStats s) =>
-    kGoals.fold(0, (sum, g) => sum + (g.achievedIndex(s) + 1));
+/// Rungs reached so far across every ladder.
+int earnedMilestones(ReadingStats s) => kGoals
+    .where((g) => !g.isOneOff)
+    .fold(0, (sum, g) => sum + (g.achievedIndex(s) + 1));
