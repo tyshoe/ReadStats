@@ -371,6 +371,8 @@ class _LibraryPageState extends State<LibraryPage> {
   Future<void> _refreshTags() async {
     await _loadAvailableTags();
     await _loadAllBookTags();
+    // The reads can outlive the page (a restart, or leaving mid-load).
+    if (!mounted) return;
     setState(() {});
   }
 
@@ -808,6 +810,7 @@ class _LibraryPageState extends State<LibraryPage> {
   Future<void> _loadAvailableTags() async {
     try {
       final tags = await _tagRepository.getAllTags();
+      if (!mounted) return;
       setState(() {
         _availableTags = tags.map((tag) => tag.name).toList();
       });

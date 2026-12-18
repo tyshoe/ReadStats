@@ -67,8 +67,11 @@ class _RecapGoalRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          Icon(goalMetricIcon(metric), size: 20, color: accent),
-          const SizedBox(width: 12),
+          GoalBadge(
+            metric: metric,
+            color: goal.met ? completion : accent,
+          ),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -91,30 +94,21 @@ class _RecapGoalRow extends StatelessWidget {
                       ),
                     ),
                     const Spacer(),
-                    if (goal.met) ...[
-                      Icon(Icons.check_circle, size: 16, color: completion),
-                      const SizedBox(width: 4),
-                    ],
-                    Text(
-                      '${metric.cardDisplay(goal.actual)} / '
-                      '${metric.unitLabel(goal.target)}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: cs.onSurfaceVariant,
-                      ),
+                    GoalTally(
+                      metric: metric,
+                      actual: goal.actual,
+                      target: goal.target,
+                      met: goal.met,
+                      completionColor: completion,
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: goal.ratio,
-                    minHeight: 6,
-                    backgroundColor: cs.surfaceContainerHighest,
-                    valueColor: AlwaysStoppedAnimation(
-                      goal.met ? completion : accent.withAlpha(200),
-                    ),
-                  ),
+                GoalBar(
+                  actual: goal.actual,
+                  target: goal.target,
+                  color: accent.withAlpha(200),
+                  completionColor: completion,
                 ),
                 if (status != null) ...[
                   const SizedBox(height: 4),

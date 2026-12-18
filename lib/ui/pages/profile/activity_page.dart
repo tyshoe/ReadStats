@@ -4,7 +4,9 @@ import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/domain/badges.dart';
 import 'package:read_stats/domain/reading_activity.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
+import 'package:read_stats/ui/widgets/goals_summary.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:read_stats/ui/widgets/season_mark.dart';
 
 /// The kinds the full feed can be narrowed to.
 enum _ActivityFilter {
@@ -278,6 +280,13 @@ class ActivityTile extends StatelessWidget {
         borderRadius: 4,
       );
     }
+    // A goal is drawn as goals are everywhere: square, not a medal's circle.
+    if (entry.kind == ActivityKind.goalMet) {
+      return GoalBadge(
+        metric: entry.goal!.metric,
+        color: goalCompletionColor(accent),
+      );
+    }
 
     final (icon, color) = switch (entry.kind) {
       ActivityKind.addedBooks || ActivityKind.added => (Icons.library_add, accent),
@@ -285,11 +294,11 @@ class ActivityTile extends StatelessWidget {
       ActivityKind.finished => (Icons.check_circle, accent),
       ActivityKind.setAside =>
         (Icons.pause_circle, theme.colorScheme.onSurfaceVariant),
-      ActivityKind.goalMet => (Icons.flag, accent),
+      ActivityKind.goalMet => (Icons.flag, accent), // drawn above
       ActivityKind.badge =>
         (entry.badge!.icon, badgeTierColor(entry.tier!.tier)),
     };
-    return Container(
+    final disc = Container(
       width: _leadingSize,
       height: _leadingSize,
       decoration: BoxDecoration(
@@ -297,6 +306,26 @@ class ActivityTile extends StatelessWidget {
         shape: BoxShape.circle,
       ),
       child: Icon(icon, size: 18, color: color),
+    );
+    // A season's medal carries its season on the corner, as it does on the
+    // celebration and the walls, so it never reads as the lifetime one.
+    final season = entry.kind == ActivityKind.badge ? entry.season : null;
+    if (season == null) return disc;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        disc,
+        Positioned(
+          right: -4,
+          bottom: -4,
+          child: SeasonMark(
+            season: season,
+            size: 18,
+            cutout: theme.cardTheme.color ??
+                theme.colorScheme.surfaceContainerLow,
+          ),
+        ),
+      ],
     );
   }
 

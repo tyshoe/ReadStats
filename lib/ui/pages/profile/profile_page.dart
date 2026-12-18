@@ -584,7 +584,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.auto_stories_outlined, size: 13, color: muted),
+                    Icon(Icons.auto_stories, size: 13, color: muted),
                     const SizedBox(width: 6),
                     Text(
                       _readingSinceLabel(),

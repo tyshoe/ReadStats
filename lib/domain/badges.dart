@@ -189,7 +189,7 @@ final List<ReadingGoal> kGoals = [
     id: 'books',
     label: 'Books',
     title: 'Books finished',
-    icon: Icons.local_library_rounded,
+    icon: Icons.library_add_check_rounded,
     measure: _books,
     format: _count('book'),
     tiers: const [
@@ -203,7 +203,7 @@ final List<ReadingGoal> kGoals = [
     id: 'physical',
     label: 'Physical',
     title: 'Physical books finished',
-    icon: Icons.auto_stories_rounded,
+    icon: Icons.book_rounded,
     measure: _physical,
     format: _count('book'),
     tiers: const [
@@ -330,7 +330,7 @@ final List<ReadingGoal> kGoals = [
     id: 'big_book',
     label: 'Big Book',
     title: 'Longest book finished',
-    icon: Icons.menu_book_outlined,
+    icon: Icons.landscape_rounded,
     measure: _maxBook,
     format: _asPages,
     tiers: const [
@@ -358,7 +358,7 @@ final List<ReadingGoal> kGoals = [
     id: 'long_session',
     label: 'Sitting',
     title: 'Longest single session',
-    icon: Icons.timer_rounded,
+    icon: Icons.chair_rounded,
     measure: _maxSessionMinutes,
     format: _asMinutes,
     tiers: const [

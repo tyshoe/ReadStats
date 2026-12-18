@@ -195,7 +195,7 @@ final List<ReadingGoal> kSeasonGoals = [
     id: 'season_books',
     label: 'Books',
     title: 'Books finished this season',
-    icon: Icons.local_library_rounded,
+    icon: Icons.library_add_check_rounded,
     measure: _books,
     format: _asBooks,
     tiers: const [
@@ -266,7 +266,7 @@ final List<ReadingGoal> kSeasonGoals = [
     id: 'season_big_book',
     label: 'Big Book',
     title: 'Longest book finished this season',
-    icon: Icons.menu_book_outlined,
+    icon: Icons.landscape_rounded,
     measure: _maxBook,
     format: _asPages,
     tiers: const [
@@ -294,7 +294,7 @@ final List<ReadingGoal> kSeasonGoals = [
     id: 'season_long_session',
     label: 'Sitting',
     title: 'Longest single session this season',
-    icon: Icons.timer_rounded,
+    icon: Icons.chair_rounded,
     measure: _maxSessionMinutes,
     format: _asMinutes,
     tiers: const [

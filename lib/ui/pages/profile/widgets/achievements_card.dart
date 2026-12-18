@@ -4,6 +4,7 @@ import 'package:read_stats/domain/reading_activity.dart';
 import 'package:read_stats/domain/reading_stats.dart';
 import 'package:read_stats/domain/seasons.dart';
 import 'package:read_stats/ui/pages/profile/activity_page.dart';
+import 'package:read_stats/ui/widgets/season_mark.dart';
 
 /// Profile's Achievements section: the medals most recently earned, lifetime
 /// and seasonal together, and the one nearest to being earned next. Both
@@ -102,33 +103,47 @@ class AchievementsCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // The two walls side by side, each its count and how full it
+                // is — read like the stats row above, not as one long line.
                 InkWell(
                   onTap: onOpen,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 12, 10),
+                    padding: const EdgeInsets.fromLTRB(16, 14, 8, 12),
                     child: Row(
                       children: [
-                        Icon(season.icon, size: 16, color: season.color),
-                        const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
-                            '${season.name} · '
-                            '${earnedSeasonMilestones(inSeason)} of '
-                            '$totalSeasonMilestones'
-                            '   Lifetime · ${earnedMilestones(stats)} of '
-                            '$totalMilestones',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: muted,
-                            ),
+                          child: _wallTally(
+                            theme,
+                            icon: season.icon,
+                            color: season.color,
+                            label: season.name,
+                            earned: earnedSeasonMilestones(inSeason),
+                            total: totalSeasonMilestones,
                           ),
                         ),
-                        Icon(Icons.chevron_right, size: 18, color: muted),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: _wallTally(
+                            theme,
+                            icon: Icons.workspace_premium_rounded,
+                            color: accent,
+                            label: 'Lifetime',
+                            earned: earnedMilestones(stats),
+                            total: totalMilestones,
+                          ),
+                        ),
+                        Icon(Icons.chevron_right, size: 20, color: muted),
                       ],
                     ),
                   ),
                 ),
+                Divider(
+                  height: 1,
+                  indent: 16,
+                  endIndent: 16,
+                  color: theme.dividerColor.withAlpha(60),
+                ),
+                const SizedBox(height: 4),
                 if (recent.isEmpty && next.isEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -155,6 +170,65 @@ class AchievementsCard extends StatelessWidget {
     );
   }
 
+  /// One wall's count: its mark and name over "18 of 40", and a thin bar of
+  /// how much of it is earned, in its own colour.
+  Widget _wallTally(
+    ThemeData theme, {
+    required IconData icon,
+    required Color color,
+    required String label,
+    required int earned,
+    required int total,
+  }) {
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelMedium?.copyWith(color: muted),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: '$earned',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              TextSpan(
+                text: ' of $total',
+                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(2),
+          child: LinearProgressIndicator(
+            value: total == 0 ? 0 : earned / total,
+            minHeight: 4,
+            backgroundColor: theme.colorScheme.surfaceContainerHighest,
+            valueColor: AlwaysStoppedAnimation(color),
+          ),
+        ),
+      ],
+    );
+  }
+
   /// A medal not yet earned and how far along it is: "Next: Half Dozen",
   /// "Fall 2026 · 5 of 6 books", and a bar.
   Widget _nextMedal(
@@ -173,14 +247,30 @@ class AchievementsCard extends StatelessWidget {
         child: Row(
           children: [
             // Matches the medal rows above it, but unearned: no tier colour.
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(goal.icon, size: 18, color: muted),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(goal.icon, size: 18, color: muted),
+                ),
+                if (season != null)
+                  Positioned(
+                    right: -4,
+                    bottom: -4,
+                    child: SeasonMark(
+                      season: season,
+                      size: 18,
+                      cutout: theme.cardTheme.color ??
+                          theme.colorScheme.surfaceContainerLow,
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(width: 12),
             Expanded(

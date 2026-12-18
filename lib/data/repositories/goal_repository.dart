@@ -6,9 +6,18 @@ class GoalRepository {
 
   GoalRepository([DatabaseHelper? db]) : _db = db ?? DatabaseHelper();
 
+  /// Every goal in the one order they're shown in everywhere: weekly, then
+  /// monthly, then yearly, and within each books, time, pages, sessions — not
+  /// the order they happened to be set in.
   Future<List<Goal>> getGoals() async {
     final rows = await _db.getGoals();
-    return rows.map(Goal.fromMap).toList();
+    return rows.map(Goal.fromMap).toList()
+      ..sort((a, b) {
+        final byPeriod = a.period.index.compareTo(b.period.index);
+        return byPeriod != 0
+            ? byPeriod
+            : a.metric.index.compareTo(b.metric.index);
+      });
   }
 
   Future<Goal> createGoal(GoalMetric metric, GoalPeriod period, int target) async {

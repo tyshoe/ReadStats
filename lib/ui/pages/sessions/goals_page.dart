@@ -254,42 +254,11 @@ class _GoalCardState extends State<_GoalCard> {
     return days <= 1 ? 'Last day' : '$days days left';
   }
 
-  Widget _buildProgressBar(int actual, int target, double ratio, Color color, ThemeData theme) {
-    final track = theme.colorScheme.surfaceContainerHighest;
-    if (_useSegments) {
-      final filled = actual.clamp(0, target);
-      return Row(
-        children: List.generate(target, (i) {
-          return Expanded(
-            child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 1.5),
-              height: 8,
-              decoration: BoxDecoration(
-                color: i < filled ? color : track,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-          );
-        }),
-      );
-    }
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
-      child: LinearProgressIndicator(
-        value: ratio,
-        minHeight: 8,
-        backgroundColor: track,
-        valueColor: AlwaysStoppedAnimation<Color>(color),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final p = widget.progress;
-    final ratio = p?.ratio ?? 0.0;
     final met = p?.met ?? false;
     final completionColor = goalCompletionColor(widget.accentColor);
     final barColor = met ? completionColor : widget.accentColor;
@@ -310,6 +279,13 @@ class _GoalCardState extends State<_GoalCard> {
               children: [
                 Row(
                   children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 14),
+                      child: GoalBadge(
+                        metric: widget.goal.metric,
+                        color: met ? completionColor : widget.accentColor,
+                      ),
+                    ),
                     Expanded(
                       child: Text(
                         widget.goal.metric.label,
@@ -387,7 +363,14 @@ class _GoalCardState extends State<_GoalCard> {
                           ],
                         ),
                       const SizedBox(height: 10),
-                      _buildProgressBar(p?.actual ?? 0, widget.goal.target, ratio, barColor, theme),
+                      GoalBar(
+                        actual: p?.actual ?? 0,
+                        target: widget.goal.target,
+                        color: barColor,
+                        completionColor: completionColor,
+                        height: 8,
+                        segmented: _useSegments,
+                      ),
                       const SizedBox(height: 10),
                       Row(
                         children: [

@@ -25,6 +25,15 @@ enum GoalMetric {
         GoalMetric.sessions => '$value ${value == 1 ? 'session' : 'sessions'}',
       };
 
+  /// "9 / 12 books": progress against a target, the unit counted on the
+  /// larger side, so a goal of one beaten reads "3 / 1 books", not "book".
+  String fraction(int actual, int target) => switch (this) {
+        GoalMetric.timeReading =>
+          '${_formatMinutes(actual)} / ${_formatMinutes(target)}',
+        _ => '$actual / ${unitLabel(actual > target ? actual : target)
+            .replaceFirst(RegExp(r'^\d+'), '$target')}',
+      };
+
   /// Display value for goal cards — time keeps its format, others show number only.
   String cardDisplay(int value) => switch (this) {
         GoalMetric.timeReading => _formatMinutes(value),

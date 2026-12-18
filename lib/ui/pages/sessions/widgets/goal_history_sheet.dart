@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/data/models/goal.dart';
+import 'package:read_stats/ui/widgets/goals_summary.dart';
 
 class GoalHistoryChart extends StatefulWidget {
   final List<PeriodProgress> periods;
@@ -136,9 +137,16 @@ class _GoalHistoryChartState extends State<GoalHistoryChart> {
         const SizedBox(height: 6),
         Row(
           children: [
-            _LegendDot(filled: true, color: accent.withValues(alpha: 0.75)),
+            _LegendDot(filled: true, color: goalCompletionColor(accent)),
             const SizedBox(width: 4),
-            Text('Actual',
+            Text('Met',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                )),
+            const SizedBox(width: 10),
+            _LegendDot(filled: true, color: accent.withValues(alpha: 0.55)),
+            const SizedBox(width: 4),
+            Text('Below',
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                 )),
@@ -253,8 +261,10 @@ class _Column extends StatelessWidget {
     final met = progress.met;
 
     final dotSize = isSelected ? _r * 2 + 2 : _r * 2;
-    final actualColor =
-        met ? accentColor.withValues(alpha: 0.75) : accentColor.withValues(alpha: 0.4);
+    // Met in the completion green the goal's bar turns, so the two agree.
+    final actualColor = met
+        ? goalCompletionColor(accentColor)
+        : accentColor.withValues(alpha: 0.55);
     final targetColor = theme.colorScheme.onSurface.withValues(alpha: 0.3);
     final lineColor = theme.colorScheme.onSurface.withValues(alpha: 0.15);
 

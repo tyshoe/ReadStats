@@ -11,6 +11,8 @@ import 'package:read_stats/data/services/milestone_service.dart';
 import 'package:read_stats/domain/badges.dart';
 import 'package:read_stats/domain/reading_stats.dart';
 import 'package:read_stats/domain/seasons.dart';
+import 'package:read_stats/ui/widgets/goals_summary.dart';
+import 'package:read_stats/ui/widgets/season_mark.dart';
 
 /// Holds celebrations back while a flow of several screens runs. Finishing a
 /// book goes rating sheet, review, share, next in series, and the stack is
@@ -154,8 +156,8 @@ class Celebration {
     );
   }
 
-  /// A reading goal just met for its current period. Same flag and accent as
-  /// the goal's entry in the Profile activity feed.
+  /// A reading goal just met for its current period. Drawn as goals are
+  /// everywhere: what it counts, in a square where a medal is round.
   factory Celebration.goal(GoalAchievement achievement) {
     final goal = achievement.goal;
     final p = achievement.progress;
@@ -180,7 +182,7 @@ class Celebration {
     // tier — rather than repeating any of it.
     return Celebration(
       isGoal: true,
-      icon: Icons.flag,
+      icon: goalMetricIcon(goal.metric),
       eyebrow: '${goal.period.label.toUpperCase()} GOAL MET',
       title: '${goal.metric.unitLabel(p.target)} this $unit',
       subtitle: _toSpare(daysLeft),
@@ -1089,7 +1091,7 @@ class _MilestoneCelebrationPageState extends State<MilestoneCelebrationPage>
                           : banged
                           ? math.max(0.0, pop)
                           : 0,
-                      child: _SeasonMark(season: season, size: size * 0.3),
+                      child: SeasonMark(season: season, size: size * 0.3),
                     ),
                   ),
                 ),
@@ -1305,7 +1307,7 @@ class _MilestoneCelebrationPageState extends State<MilestoneCelebrationPage>
                         Positioned(
                           right: -4,
                           bottom: -4,
-                          child: _SeasonMark(
+                          child: SeasonMark(
                             season: season,
                             size: 20,
                             muted: seen,
@@ -1360,40 +1362,6 @@ class _MilestoneCelebrationPageState extends State<MilestoneCelebrationPage>
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// A season's icon in its colour, as a small disc on a medal's corner — the
-/// mark that tells a season's medal from a lifetime one. Ringed in the page's
-/// background so it sits cut out of the medal under it; grey once [muted].
-class _SeasonMark extends StatelessWidget {
-  final Season season;
-  final double size;
-  final bool muted;
-
-  const _SeasonMark({
-    required this.season,
-    required this.size,
-    this.muted = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final color = muted ? cs.onSurfaceVariant : season.color;
-    return Tooltip(
-      message: season.name,
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: Color.alphaBlend(color.withValues(alpha: 0.22), cs.surface),
-          border: Border.all(color: cs.surface, width: size * 0.1),
-        ),
-        child: Icon(season.icon, size: size * 0.56, color: color),
       ),
     );
   }
