@@ -9,6 +9,7 @@ import 'package:read_stats/ui/pages/series/widgets/next_in_series_sheet.dart';
 import 'package:read_stats/ui/pages/sessions/session_form_page.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/delete_books_with_undo.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Opens a book's page from anywhere outside Library that only has its id: a
 /// stat, a cover in a recap. Editing, logging a session and deleting all work
@@ -44,6 +45,7 @@ Future<void> openBookById(
       await Navigator.push(
         context,
         MaterialPageRoute(
+          settings: FullWidthPage.settings,
           builder: (_) => BookFormPage(
             onSave: (_) async => changed(),
             settingsViewModel: settingsViewModel,
@@ -58,6 +60,7 @@ Future<void> openBookById(
       final finishedBook = await Navigator.push<Map<String, dynamic>>(
         context,
         MaterialPageRoute(
+          settings: FullWidthPage.settings,
           builder: (_) => SessionFormPage(
             availableBooks: books.map((b) => b.toMap()).toList(),
             book: book,

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:read_stats/data/models/read.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/domain/read_history.dart';
+import 'package:read_stats/ui/themes/app_theme.dart';
 
 /// A book's Started and Finished dates as a page edits them, and what moving
 /// the book to a shelf does to them. The session pages and the book page's
@@ -434,5 +435,6 @@ Future<DateTime?> pickReadingDate(
     initialDate: initial,
     firstDate: first,
     lastDate: last,
+    builder: AppTheme.pickerBuilder,
   );
 }

@@ -16,12 +16,15 @@ import 'package:read_stats/ui/pages/share/widgets/share_canvas.dart';
 import 'package:read_stats/ui/pages/share/widgets/share_controls.dart';
 import 'package:read_stats/ui/pages/share/widgets/share_customize_popup.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Opens the share page on [request]. Everything the app shares as an image
 /// goes through here.
 Future<void> openSharePage(BuildContext context, ShareRequest request) =>
     Navigator.of(context).push(
       MaterialPageRoute<void>(
+        // Its colour fills a tablet; the image and controls keep to a column.
+        settings: FullWidthPage.settings,
         fullscreenDialog: true,
         builder: (_) => SharePage(request: request),
       ),
@@ -245,7 +248,8 @@ class _SharePageState extends State<SharePage> {
 
     return Scaffold(
       backgroundColor: page,
-      appBar: AppBar(
+      appBar: GutteredAppBar(
+        child: AppBar(
         backgroundColor: page,
         scrolledUnderElevation: 0,
         leading: IconButton(
@@ -263,7 +267,10 @@ class _SharePageState extends State<SharePage> {
         // Balances the close button, so the picker is centered.
         actions: const [SizedBox(width: 56)],
       ),
-      body: SafeArea(
+      ),
+      body: PageFrame(
+        color: page,
+        child: SafeArea(
         top: false,
         child: !_ready
             ? const SizedBox.expand()
@@ -293,7 +300,8 @@ class _SharePageState extends State<SharePage> {
                   ),
                   const SizedBox(height: 12),
                 ],
-              ),
+                ),
+        ),
       ),
     );
   }

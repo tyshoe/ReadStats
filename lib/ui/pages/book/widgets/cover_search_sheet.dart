@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Full-screen cover search backed by Open Library. Prefilled with the book's
 /// title + author; the user searches and taps a cover to attach it. Returns the
@@ -79,7 +80,8 @@ class _CoverSearchSheetState extends State<CoverSearchSheet> {
     final hasText = _searchController.text.isNotEmpty;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: GutteredAppBar(
+        child: AppBar(
         backgroundColor: theme.colorScheme.surfaceContainerHighest,
         titleSpacing: 0,
         title: TextField(
@@ -102,7 +104,8 @@ class _CoverSearchSheetState extends State<CoverSearchSheet> {
             ),
         ],
       ),
-      body: _buildBody(theme),
+      ),
+      body: PageFrame(child: _buildBody(theme)),
     );
   }
 

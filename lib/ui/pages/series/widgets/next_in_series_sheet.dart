@@ -16,6 +16,7 @@ import 'package:read_stats/ui/pages/sessions/widgets/reading_dates_row.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Everything that follows finishing a book: rate it, then — if it's part of
 /// a series — see what comes next. Every "finished" path calls this, so the
@@ -66,7 +67,8 @@ Future<void> addMissingSeriesBook({
 }) {
   final what = title?.trim().isNotEmpty == true ? title!.trim() : seriesName;
   return Navigator.of(context).push(MaterialPageRoute(
-    builder: (_) => BookSearchSheet(
+      settings: FullWidthPage.settings,
+      builder: (_) => BookSearchSheet(
       settingsViewModel: settingsViewModel,
       // The app reloads on any book write, so nothing to refresh by hand.
       onSave: (_) {},

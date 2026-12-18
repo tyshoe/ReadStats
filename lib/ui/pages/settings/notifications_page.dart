@@ -3,7 +3,9 @@ import 'package:read_stats/data/models/notification_pref.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/notification_prefs_store.dart';
 import 'package:read_stats/data/services/notification_service.dart';
+import 'package:read_stats/ui/themes/app_theme.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Lists every reminder the app can send, each with its own switch and
 /// schedule. Reminders are entirely local — nothing here reaches a server.
@@ -89,14 +91,17 @@ class _NotificationsPageState extends State<NotificationsPage>
         .toList();
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: GutteredAppBar(
+        child: AppBar(
         title: const Text('Notifications'),
         backgroundColor: colors.surfaceContainer,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
       ),
-      body: ValueListenableBuilder<Map<NotificationType, NotificationPref>>(
+      ),
+      body: PageFrame(
+        child: ValueListenableBuilder<Map<NotificationType, NotificationPref>>(
         valueListenable: _store.prefs,
         builder: (context, prefs, _) {
           return ListView(
@@ -120,6 +125,7 @@ class _NotificationsPageState extends State<NotificationsPage>
           );
         },
       ),
+    ),
     );
   }
 }
@@ -151,6 +157,7 @@ class _ReminderTileState extends State<_ReminderTile> {
       context: context,
       initialTime:
           TimeOfDay(hour: widget.pref.hour, minute: widget.pref.minute),
+      builder: AppTheme.pickerBuilder,
     );
     if (picked == null) return;
     widget.onChanged(

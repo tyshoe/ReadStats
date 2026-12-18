@@ -12,6 +12,7 @@ import 'package:read_stats/data/services/milestone_service.dart';
 import 'package:read_stats/data/services/notification_service.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/drive_logo.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -120,7 +121,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
-      body: SafeArea(
+      // A tablet keeps the pages and button to a phone-like column; a swipe
+      // on either side still turns the page.
+      body: PageFrame(
+        color: colorScheme.surface,
+        child: SafeArea(
         child: Column(
           children: [
             Expanded(
@@ -182,6 +187,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
               ),
             ),
           ],
+          ),
         ),
       ),
     );

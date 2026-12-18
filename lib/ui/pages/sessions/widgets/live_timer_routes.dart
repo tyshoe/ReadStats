@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// What the top full page is, as far as the live timer bar cares.
 enum LiveTimerSpot {
@@ -21,13 +22,16 @@ abstract final class LiveTimer {
   /// to stay out of their way.
   static const timerRouteName = 'live_timer';
 
-  static const timerRouteSettings = RouteSettings(name: timerRouteName);
+  /// Spans the screen: the timer's light fills a tablet, its clock and
+  /// buttons keep to a column of their own.
+  static final timerRouteSettings = FullWidthPage.named( timerRouteName);
 
   /// The route name of a page that shows the shell's bottom navigation, and
   /// the bar with it.
   static const tabbedRouteName = 'tabbed';
 
-  static const tabbedRouteSettings = RouteSettings(name: tabbedRouteName);
+  /// Spans the screen, as the tabs do.
+  static final tabbedRouteSettings = FullWidthPage.named( tabbedRouteName);
 
   /// Kept by [LiveTimerRouteObserver].
   static final spot = ValueNotifier<LiveTimerSpot>(LiveTimerSpot.shell);

@@ -1,8 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 class AppTheme {
+  /// Every dialog's width, so each one looks the same: about a phone
+  /// dialog's on a tablet, and the room there is (less Material's margins)
+  /// on a phone. Material's own date and time pickers size themselves and
+  /// are shown with [pickerBuilder].
+  static const dialogWidth = 400.0;
+
+  static const _dialogTheme = DialogThemeData(
+    constraints: BoxConstraints.tightFor(width: dialogWidth),
+  );
+
+  /// For `showDatePicker` and `showTimePicker`: lets the picker take the
+  /// width it lays itself out for (wider on its side) rather than
+  /// [dialogWidth].
+  static Widget pickerBuilder(BuildContext context, Widget? child) => Theme(
+    data: Theme.of(context).copyWith(dialogTheme: const DialogThemeData()),
+    child: child!,
+  );
   static TextTheme _buildTextTheme(String fontName) {
     final font = GoogleFonts.getFont(fontName);
     return TextTheme(
@@ -54,6 +72,8 @@ class AppTheme {
       cardColor: Colors.black12,
       textTheme: _buildTextTheme(fontName),
       useMaterial3: true,
+      pageTransitionsTheme: PageFrameTransitionsBuilder.theme,
+      dialogTheme: _dialogTheme,
     );
   }
 
@@ -68,6 +88,8 @@ class AppTheme {
       colorScheme: _accentScheme(accent, Brightness.dark),
       textTheme: _buildTextTheme(fontName),
       useMaterial3: true,
+      pageTransitionsTheme: PageFrameTransitionsBuilder.theme,
+      dialogTheme: _dialogTheme,
     );
   }
 }

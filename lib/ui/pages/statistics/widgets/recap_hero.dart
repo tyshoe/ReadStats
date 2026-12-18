@@ -25,6 +25,10 @@ class RecapHero extends StatelessWidget {
 
   final double topInset;
 
+  /// Space either side on a tablet, where the backdrop spans the screen and
+  /// the rest keeps to the page's column.
+  final double gutter;
+
   /// Anchors the month picker under the month's name.
   final GlobalKey monthKey;
   final VoidCallback onMonthTap;
@@ -41,6 +45,7 @@ class RecapHero extends StatelessWidget {
     required this.covers,
     required this.backdropPath,
     required this.topInset,
+    this.gutter = 0,
     required this.monthKey,
     required this.onMonthTap,
     required this.onOlder,
@@ -59,7 +64,7 @@ class RecapHero extends StatelessWidget {
       children: [
         Positioned.fill(child: RecapBackdrop(path: backdropPath)),
         Padding(
-          padding: EdgeInsets.fromLTRB(8, topInset + 8, 8, 8),
+          padding: EdgeInsets.fromLTRB(8 + gutter, topInset + 8, 8 + gutter, 8),
           child: Column(
             children: [
               if (covers.isNotEmpty) ...[

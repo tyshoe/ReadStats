@@ -6,6 +6,7 @@ import 'package:read_stats/ui/pages/library/widgets/random_book_picker.dart';
 import 'package:read_stats/ui/pages/planner/widgets/planner_book_card.dart';
 import 'package:read_stats/ui/pages/planner/widgets/planner_book_sheet.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 class PlannerPage extends StatefulWidget {
   const PlannerPage({super.key});
@@ -167,7 +168,8 @@ class _PlannerPageState extends State<PlannerPage> {
         if (!didPop) _clearSelection();
       },
       child: Scaffold(
-        appBar: AppBar(
+        appBar: GutteredAppBar(
+          child: AppBar(
           backgroundColor: theme.colorScheme.surfaceContainer,
           elevation: 0,
           scrolledUnderElevation: 0,
@@ -190,7 +192,9 @@ class _PlannerPageState extends State<PlannerPage> {
               ),
           ],
         ),
-        body: _isLoading
+        ),
+        body: PageFrame(
+          child: _isLoading
             ? const Center(child: CircularProgressIndicator())
             : _books.isEmpty
                 ? _EmptyState(onAdd: _addBook)
@@ -218,7 +222,8 @@ class _PlannerPageState extends State<PlannerPage> {
                           onDismissed: () => _deleteBook(book),
                         );
                       },
-                    ),
+                  ),
+                ),
                   ),
         floatingActionButton: _selectionMode
             ? FloatingActionButton(

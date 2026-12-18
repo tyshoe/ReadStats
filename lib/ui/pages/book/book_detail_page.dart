@@ -51,6 +51,8 @@ import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
+import 'package:read_stats/ui/widgets/masonry.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Opens a book's full page.
 void openBookDetail(
@@ -69,6 +71,8 @@ void openBookDetail(
 }) {
   Navigator.of(context).push(
     MaterialPageRoute(
+      // The cover's blur spans a tablet; the page keeps to a column.
+      settings: FullWidthPage.settings,
       builder: (_) => BookDetailPage(
         book: book,
         tagRepository: tagRepository,
@@ -312,6 +316,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: FullWidthPage.settings,
         builder: (_) => BookFormPage(
           book: {
             'title': '${_book['title']} (Copy)',
@@ -460,6 +465,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
     if (book['id'] == _id) return;
     Navigator.of(from).push(
       MaterialPageRoute(
+        settings: FullWidthPage.settings,
         builder: (_) => BookDetailPage(
           book: book,
           tagRepository: widget.tagRepository,
@@ -481,6 +487,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: FullWidthPage.settings,
         builder: (_) => SessionFormPage(
           session: session,
           book: _book,
@@ -498,15 +505,20 @@ class _BookDetailPageState extends State<BookDetailPage> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: FullWidthPage.settings,
         builder: (_) => Scaffold(
-          appBar: AppBar(title: Text('Sessions · ${_book['title']}')),
-          body: BookSessionsContent(
+          appBar: GutteredAppBar(
+            child: AppBar(title: Text('Sessions · ${_book['title']}')),
+          ),
+          body: PageFrame(
+            child: BookSessionsContent(
             book: _book,
             dateFormatString:
                 widget.settingsViewModel.defaultDateFormatNotifier.value,
             settingsViewModel: widget.settingsViewModel,
             onChanged: widget.refreshCallback,
             expandable: false,
+            ),
           ),
         ),
       ),
@@ -536,9 +548,9 @@ class _BookDetailPageState extends State<BookDetailPage> {
           SliverToBoxAdapter(child: _hero(theme)),
           SliverPadding(
             padding: EdgeInsets.fromLTRB(
-              16,
+              16 + _gutter,
               4,
-              16,
+              16 + _gutter,
               24 + MediaQuery.paddingOf(context).bottom,
             ),
             sliver: SliverList.list(children: _sections()),
@@ -558,6 +570,10 @@ class _BookDetailPageState extends State<BookDetailPage> {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       color: scrolled ? cs.surfaceContainer : Colors.transparent,
+      child: GutteredAppBar(
+        maxWidth: PageFrame.twoColumns(context)
+            ? PageFrame.maxTwoColumnWidth
+            : PageFrame.maxPageWidth,
       child: AppBar(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
@@ -633,6 +649,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
           ),
         ],
       ),
+    ),
     );
   }
 
@@ -642,11 +659,15 @@ class _BookDetailPageState extends State<BookDetailPage> {
   /// format, rating, tags — over a blur of the cover, then the two actions.
   Widget _hero(ThemeData theme) {
     final cs = theme.colorScheme;
+    // A tablet shows a bigger cover, with the actions beside it under the
+    // rating rather than across the page below.
+    final twoColumns = PageFrame.twoColumns(context);
+    final coverWidth = twoColumns ? 150.0 : _coverWidth;
     final top = MediaQuery.paddingOf(context).top + kToolbarHeight;
     final cover = _cover;
     final onArt = cover != null;
     final coverHeight =
-        _coverWidth /
+        coverWidth /
         CoverShape.aspectRatio(_book['cover_shape'] as int?);
 
     // Over the darkened art the text is white; without art, the theme's.
@@ -719,7 +740,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
                 ),
         ),
         Padding(
-          padding: EdgeInsets.fromLTRB(16, top + 4, 16, 16),
+          padding: EdgeInsets.fromLTRB(16 + _gutter, top + 4, 16 + _gutter, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -745,13 +766,12 @@ class _BookDetailPageState extends State<BookDetailPage> {
                           ? BookCover(
                               path: cover,
                               shape: _book['cover_shape'] as int?,
-                              width: _coverWidth,
+                              width: coverWidth,
                               borderRadius: 8,
                             )
-                          : _coverPlaceholder(theme, coverHeight),
+                          : _coverPlaceholder(theme, coverWidth, coverHeight),
                     ),
-                  ),
-                  const SizedBox(width: 16),
+                  ), SizedBox(width: twoColumns ? 24 : 16),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -816,6 +836,13 @@ class _BookDetailPageState extends State<BookDetailPage> {
                         ),
                         const SizedBox(height: 6),
                         _ratingRow(theme, strong),
+                        if (twoColumns) ...[
+                          const SizedBox(height: 16),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 520),
+                            child: _actions(theme),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -823,8 +850,9 @@ class _BookDetailPageState extends State<BookDetailPage> {
               ),
               const SizedBox(height: 14),
               BookTagsRow(tags: _tags, onArt: onArt, onTap: _editTags),
-              const SizedBox(height: 14),
+              if (!twoColumns) ...[const SizedBox(height: 14),
               _actions(theme),
+            ],
             ],
           ),
         ),
@@ -832,11 +860,11 @@ class _BookDetailPageState extends State<BookDetailPage> {
     );
   }
 
-  Widget _coverPlaceholder(ThemeData theme, double height) {
+  Widget _coverPlaceholder(ThemeData theme, double width, double height) {
     final cs = theme.colorScheme;
     final (icon, _) = bookTypeDetails(_book['book_type_id'] as int?);
     return Container(
-      width: _coverWidth,
+      width: width,
       height: height,
       decoration: BoxDecoration(
         color: cs.surfaceContainerHighest,
@@ -1243,12 +1271,29 @@ class _BookDetailPageState extends State<BookDetailPage> {
         ),
     ];
     final shown = sections.nonNulls.toList();
+    // Two columns on a tablet, each about a phone's width.
+    if (PageFrame.twoColumns(context)) {
+      return [Masonry(spacing: 24, runSpacing: 20, children: shown)];
+    }
     return [
       for (var i = 0; i < shown.length; i++) ...[
         if (i > 0) const SizedBox(height: 20),
         shown[i],
       ],
     ];
+  }
+
+  /// Space either side of the page: a phone-like column on a tablet too
+  /// narrow for two, or two columns of cards on one wide enough.
+  double get _gutter {
+    final twoColumns = PageFrame.twoColumns(context);
+    return PageFrame.gutter(
+      context,
+      maxWidth: twoColumns
+          ? PageFrame.maxTwoColumnWidth
+          : PageFrame.maxPageWidth,
+      min: twoColumns ? 8 : 0,
+    );
   }
 
   static IconData _shelfIcon(int? shelfId) => switch (shelfId) {

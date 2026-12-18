@@ -21,6 +21,7 @@ import 'package:read_stats/ui/pages/statistics/widgets/recap_share_cards.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/recap_shelf.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/recap_time_split.dart';
 import 'package:read_stats/ui/widgets/month_picker_popup.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// A month of reading, on its own page: the month just gone by default, with
 /// every earlier month still reachable.
@@ -267,7 +268,8 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
       // The cover runs up under the bar and the status bar; the bar only
       // takes a background once the cover has scrolled away.
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
+      appBar: GutteredAppBar(
+        child: AppBar(
         backgroundColor: _scrolled
             ? theme.colorScheme.surfaceContainer
             : Colors.transparent,
@@ -293,6 +295,7 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
             onPressed: _recap.isEmpty ? null : _share,
           ),
         ],
+        ),
       ),
       // The whole month is swipeable, empty state included.
       body: GestureDetector(
@@ -338,6 +341,9 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
   Widget _buildIssue(ThemeData theme) {
     final recap = _recap;
     final media = MediaQuery.of(context);
+    // A tablet keeps the issue to the page's column under a cover that
+    // spans the screen; the margins still scroll it.
+    final gutter = PageFrame.gutter(context);
 
     final sections = <(String, String?, Widget, EdgeInsets?)>[
       if (_recapGoals.isNotEmpty)
@@ -403,12 +409,14 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
           covers: recap.coverBooks,
           backdropPath: recap.leadCover,
           topInset: media.padding.top,
+          gutter: gutter,
           monthKey: _monthLabelKey,
           onMonthTap: _pickMonth,
           onOlder: _canGoOlder ? () => _stepMonth(-1) : null,
           onNewer: _canGoNewer ? () => _stepMonth(1) : null,
         ),
-        if (recap.isEmpty)
+        for (final child in [
+          if (recap.isEmpty)
           _buildEmptyNote(theme)
         else ...[
           const SizedBox(height: 20),
@@ -430,6 +438,11 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
         ],
         const SizedBox(height: 40),
         _buildFooter(theme),
+        ])
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: gutter),
+            child: child,
+          ),
       ],
     );
   }

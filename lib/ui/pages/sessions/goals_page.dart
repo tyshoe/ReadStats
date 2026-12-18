@@ -7,6 +7,7 @@ import 'package:read_stats/ui/pages/sessions/widgets/goal_form_sheet.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/goal_history_sheet.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/goals_summary.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Every goal, grouped by period, with its progress and history: where goals
 /// are set, changed and deleted. Profile's goals summary opens here.
@@ -171,12 +172,14 @@ class _GoalsPageState extends State<GoalsPage> {
     }
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: GutteredAppBar(
+        child: AppBar(
         title: const Text('Goals'),
         backgroundColor: theme.scaffoldBackgroundColor,
         scrolledUnderElevation: 0,
       ),
-      body: body,
+      ),
+      body: PageFrame(child: body),
       floatingActionButton: FloatingActionButton(
         heroTag: 'goals_fab',
         backgroundColor: accentColor,

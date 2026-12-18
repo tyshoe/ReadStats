@@ -19,6 +19,8 @@ import 'package:read_stats/ui/pages/statistics/widgets/top_authors_chart.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/when_you_read_chart.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/year_summary.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/widgets/masonry.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/read_text.dart';
 
 class StatisticsPage extends StatefulWidget {
@@ -135,6 +137,37 @@ class _StatisticsPageState extends State<StatisticsPage> {
       }
     }
     return result;
+  }
+
+  /// The cards one under another, as on a phone, or in two columns with
+  /// the summary and each section's heading across both.
+  Widget _layOut(bool twoColumns, List<Widget> cards) {
+    if (!twoColumns) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: _spaced(cards),
+      );
+    }
+    return Masonry(
+      spacing: 12,
+      runSpacing: 8,
+      children: [
+        for (final card in cards)
+          if (card is YearSummary)
+            MasonrySpan(child: card)
+          // A section's heading, with the room above it a phone gives it.
+          else if (card is Padding)
+            MasonrySpan(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: card,
+              ),
+            )
+          // Nothing to show takes no place in a column.
+          else if (!(card is SizedBox && card.height == 0))
+            card,
+      ],
+    );
   }
 
   Widget _buildPair(Widget left, Widget right) {
@@ -515,15 +548,30 @@ class _StatisticsPageState extends State<StatisticsPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // A tablet sets the cards out in two columns, each about a phone's
+    // width, or in one phone-like column if it is too narrow for two. Its
+    // margins still scroll the cards.
+    final twoColumns = PageFrame.twoColumns(context);
+    final contentWidth = twoColumns
+        ? PageFrame.maxTwoColumnWidth
+        : PageFrame.maxPageWidth;
+    final gutter = PageFrame.gutter(
+      context,
+      maxWidth: contentWidth,
+      min: twoColumns ? 8 : 0,
+    );
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: GutteredAppBar(
+        maxWidth: contentWidth,
+        child: AppBar(
         title: const Text('Statistics'),
         backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
         toolbarHeight: 40,
+        ),
       ),
       body: NotificationListener<ScrollNotification>(
         onNotification: _onStatsScroll,
@@ -542,7 +590,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
                         height: 32,
                         child: ListView.builder(
                           scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          padding: EdgeInsets.only(
+                                left: 8 + gutter,
+                                right: 8),
                           itemCount: allYears.length,
                           itemBuilder: (context, index) {
                             final year = allYears[index];
@@ -573,8 +623,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    _buildChartStyleToggle(),
-                    const SizedBox(width: 8),
+                    _buildChartStyleToggle(), SizedBox(width: 8 + gutter),
                   ],
                 ),
               );
@@ -591,10 +640,10 @@ class _StatisticsPageState extends State<StatisticsPage> {
             child: _data == null
                 ? const Center(child: CircularProgressIndicator())
                 : SingleChildScrollView(
-              padding: const EdgeInsets.all(8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: _spaced([
+              padding: EdgeInsets.symmetric(
+                        horizontal: 8 + gutter,
+                        vertical: 8),
+              child: _layOut(twoColumns,[
                   YearSummary(
                     books: widget.books,
                     sessions: widget.sessions,
@@ -660,7 +709,6 @@ class _StatisticsPageState extends State<StatisticsPage> {
                 ]),
               ),
             ),
-          ),
         ],
       ),
       ),

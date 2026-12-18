@@ -92,7 +92,13 @@ class _TopNoticeHostState extends State<TopNoticeHost> {
                   (pill == null ? 0 : 44),
               left: 12,
               right: 12,
-              child: card!,
+              child: Center(
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: card,
+                ),
+              ),
             ),
             child: IgnorePointer(
               ignoring: !_visible,

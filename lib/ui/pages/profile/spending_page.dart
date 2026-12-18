@@ -7,6 +7,7 @@ import 'package:read_stats/domain/spending_summary.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// What the reader's books have cost: the total, how it built up, and where
 /// it went — by year, by format, and into books read or still waiting.
@@ -56,8 +57,9 @@ class _SpendingPageState extends State<SpendingPage> {
     final muted = theme.colorScheme.onSurfaceVariant;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Spending')),
-      body: s.isEmpty
+      appBar: GutteredAppBar(child: AppBar(title: const Text('Spending'))),
+      body: PageFrame(
+        child: s.isEmpty
           ? _buildEmpty(theme)
           : ListView(
               padding: EdgeInsets.fromLTRB(
@@ -111,7 +113,8 @@ class _SpendingPageState extends State<SpendingPage> {
                   ),
                 ],
               ],
-            ),
+              ),
+      ),
     );
   }
 

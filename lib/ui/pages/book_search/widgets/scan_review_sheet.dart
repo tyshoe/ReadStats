@@ -9,6 +9,7 @@ import 'package:read_stats/ui/pages/book/book_form_page.dart';
 import 'package:read_stats/ui/pages/book/book_tag_editor_page.dart';
 import 'package:read_stats/ui/pages/book_search/widgets/scan_queue.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Review list shown after tapping "Review". Lets the user pick which scans
 /// to keep, tap a book to edit it in the full form (or fill in one Open
@@ -58,6 +59,7 @@ class _ScanReviewSheetState extends State<ScanReviewSheet> {
     final result = item.result;
     await Navigator.of(context).push(
       MaterialPageRoute(
+        settings: FullWidthPage.settings,
         builder: (_) => BookFormPage(
           searchResult: result,
           settingsViewModel: widget.settingsViewModel,

@@ -19,6 +19,7 @@ import 'package:read_stats/ui/pages/book_search/widgets/scan_queue.dart';
 import 'package:read_stats/ui/pages/book_search/widgets/scan_review_sheet.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// How a scan is handled: [single] opens the edit form for that one book;
 /// [batch] queues it for a review-and-save-all pass.
@@ -140,6 +141,7 @@ class _BookScannerPageState extends State<BookScannerPage> {
     setState(() => _covered = true);
     await Navigator.of(context).push(
       MaterialPageRoute(
+        settings: FullWidthPage.settings,
         builder: (_) => BookFormPage(
           searchResult: searchResult,
           initialIsbn: searchResult == null ? isbn : null,
@@ -427,7 +429,9 @@ class _BookScannerPageState extends State<BookScannerPage> {
               ScannerTorchButton(controller: _controller),
             ],
           ),
-          body: Stack(
+          body: PageFrame(
+            color: Colors.black,
+            child: Stack(
             fit: StackFit.expand,
             children: [
               IsbnScannerView(
@@ -466,6 +470,7 @@ class _BookScannerPageState extends State<BookScannerPage> {
                 child: _buildCaptureBar(),
               ),
             ],
+            ),
           ),
         ),
       ),

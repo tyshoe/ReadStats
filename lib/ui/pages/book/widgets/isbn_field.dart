@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/ui/pages/book/widgets/isbn_input_formatter.dart';
 import 'package:read_stats/ui/pages/book_search/barcode_scanner_page.dart';
 import 'package:read_stats/ui/widgets/field_decoration.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// The ISBN, typed or scanned from the barcode with the button beside it.
 class IsbnField extends StatelessWidget {
@@ -55,6 +56,7 @@ class IsbnField extends StatelessWidget {
                   onTap: () async {
                     final result = await Navigator.of(context).push<String>(
                       MaterialPageRoute(
+                        settings: FullWidthPage.settings,
                         builder: (_) => const BarcodeScannerPage(),
                       ),
                     );

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
@@ -47,9 +48,13 @@ class SessionsCalendar extends StatelessWidget {
     return ((leading + days) / 7).ceil();
   }
 
+  /// A day's share of the width, up to what a tablet still reads as a
+  /// calendar rather than a grid of buttons.
+  static double _cellFor(double width) =>
+      math.min((width - _trackWidth - _trackGap) / 7, 52);
+
   /// One week row's height in a calendar [width] wide.
-  static double rowHeightFor(double width) =>
-      (width - _trackWidth - _trackGap) / 7 * 0.92;
+  static double rowHeightFor(double width) => _cellFor(width) * 0.92;
 
   @override
   Widget build(BuildContext context) {
@@ -77,7 +82,7 @@ class SessionsCalendar extends StatelessWidget {
       builder: (context, constraints) {
         final daysWidth = constraints.maxWidth - _trackWidth - _trackGap;
         final column = daysWidth / 7;
-        final mark = column * 0.8;
+        final mark = _cellFor(constraints.maxWidth) * 0.8;
         final rowHeight = rowHeightFor(constraints.maxWidth);
 
         Widget week(int index) {

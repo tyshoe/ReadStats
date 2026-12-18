@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/series_order.dart';
@@ -34,6 +36,8 @@ import 'package:read_stats/ui/pages/sessions/session_form_page.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/delete_books_with_undo.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:read_stats/ui/widgets/row_pair.dart';
 import 'package:share_plus/share_plus.dart';
 
 class LibraryPage extends StatefulWidget {
@@ -421,6 +425,7 @@ class _LibraryPageState extends State<LibraryPage> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: FullWidthPage.settings,
         builder: (_) => const PlannerPage(),
       ),
     );
@@ -450,6 +455,7 @@ class _LibraryPageState extends State<LibraryPage> {
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: FullWidthPage.settings,
         builder: (context) => BookSearchSheet(
           settingsViewModel: widget.settingsViewModel,
           onSave: (book) async {
@@ -464,6 +470,7 @@ class _LibraryPageState extends State<LibraryPage> {
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: FullWidthPage.settings,
         builder: (context) => BookFormPage(
           onSave: (updatedBook) async {
             widget.refreshBooks();
@@ -480,6 +487,7 @@ class _LibraryPageState extends State<LibraryPage> {
     final finishedBook = await Navigator.push<Map<String, dynamic>>(
       context,
       MaterialPageRoute(
+        settings: FullWidthPage.settings,
         builder: (context) => SessionFormPage(
           availableBooks: widget.books,
           book: book,
@@ -870,9 +878,26 @@ class _LibraryPageState extends State<LibraryPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final accentColor = widget.settingsViewModel.accentColorNotifier.value;
+    // A tablet gets Material's wider margins and gaps, and as many columns
+    // of covers as fit at about a phone's size.
+    final tablet = MediaQuery.sizeOf(context).width >= WindowWidth.medium;
+    final margin = tablet ? 16.0 : 8.0;
+    final gap = tablet ? 16.0 : 12.0;
+    // Rows read best at a page's width, or in two such columns on a tablet
+    // wide enough: the shelves and count above them keep to the same width.
+    final pairs = _libraryBookView != "grid" && PageFrame.twoColumns(context);
+    final rowsMax = pairs
+        ? PageFrame.maxTwoColumnWidth
+        : PageFrame.maxPageWidth;
+    final rowsWidth = rowsMax + 2 * margin;
+    final side = _libraryBookView == "grid"
+        ? 0.0
+        : PageFrame.gutter(context, maxWidth: rowsWidth);
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: GutteredAppBar(
+        maxWidth: _libraryBookView == "grid" ? double.infinity : rowsWidth,
+        child: AppBar(
         title: _selectionMode
             ? Text("${_selectedBookIds.length} selected")
             : _isSearching
@@ -932,17 +957,22 @@ class _LibraryPageState extends State<LibraryPage> {
           ),
         ],
       ),
+      ),
       body: widget.books.isEmpty
                     ? const EmptyLibrary()
                     : NotificationListener<ScrollNotification>(
                   onNotification: _onBodyScroll,
                   child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  padding: EdgeInsets.symmetric(horizontal: margin),
                   child: Column(
                     children: [
                       // Shelf filter chips
                       const SizedBox(height: 4),
-                      ShelfChips(
+                      // Lined up with the rows, which scroll from the
+                      // margins either side of them.
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: side),
+                        child: ShelfChips(
                         shelves: _shelves,
                         selectedShelfId: _selectedShelfId,
                         selectedKey: _selectedShelfChipKey,
@@ -956,10 +986,13 @@ class _LibraryPageState extends State<LibraryPage> {
                           WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToSelectedChip());
                         },
                       ),
+                      ),
                       const SizedBox(height: 4),
                       // The filters in force sit beside the count they
                       // explain, so a shorter list is never a mystery.
-                      Row(
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: side),
+                        child: Row(
                         children: [
                           Expanded(
                             child: _hasActiveFilters
@@ -976,9 +1009,13 @@ class _LibraryPageState extends State<LibraryPage> {
                           ),
                         ],
                       ),
+                      ),
                       if (_selectedShelfId == Shelf.wantToRead) ...[
                         const SizedBox(height: 8),
-                        PlannerBanner(onTap: _navigateToPlannerPage),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: side),
+                          child: PlannerBanner(onTap: _navigateToPlannerPage),
+                        ),
                         const SizedBox(height: 8),
                       ],
                       // Break out of the body's 8px horizontal padding so the
@@ -1025,71 +1062,7 @@ class _LibraryPageState extends State<LibraryPage> {
                                   id, allBySeries[id] ?? const [],
                                   placeholders: _placeholders[id] ?? const [],
                                   order: _orderOf(id));
-                          return Scrollbar(
-                          child: _libraryBookView == "grid"
-                              ? CustomScrollView(
-                            slivers: [
-                            SliverPadding(
-                            // Tiles have no margin, so the cell is exactly
-                            // the 2:3 cover shape and covers aren't cropped.
-                            padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
-                            sliver: SliverGrid.builder(
-                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 3,
-                              childAspectRatio: 2 / 3,
-                              crossAxisSpacing: 12,
-                              mainAxisSpacing: 12,
-                            ),
-                            itemCount: items.length,
-                            itemBuilder: (context, index) {
-                              final item = items[index];
-                              if (item is _SeriesGroup) {
-                                return SeriesGridTile(
-                                  progress: seriesProgress(item.seriesId),
-                                  books: item.books,
-                                  selected: item.books.every(
-                                      (b) => _selectedBookIds.contains(b['id'])),
-                                  selectionColor: theme.colorScheme.primary,
-                                  onTap: () => _selectionMode
-                                      ? _toggleGroupSelection(item.books)
-                                      : _openSeries(item.seriesId),
-                                  onLongPress: () =>
-                                      _startGroupSelection(item.books),
-                                );
-                              }
-                              final book = item as Map<String, dynamic>;
-                              return GestureDetector(
-                                onLongPress: () => _startSelection(book['id']),
-                                child: BookGridItem(
-                                  book: book,
-                                  onTap: () {
-                                    if (_selectionMode) {
-                                      _toggleSelection(book['id']);
-                                    } else {
-                                      _openBookPage(context, book);
-                                    }
-                                  },
-                                  isPinned: _pinnedBookIds.contains(book['id']),
-                                  isSelected: _selectedBookIds.contains(book['id']),
-                                  selectionMode: _selectionMode,
-                                  selectionColor: theme.colorScheme.primary,
-                                ),
-                              );
-                            },
-                            ),
-                            ),
-                            if (upNext != null)
-                              SliverPadding(
-                                padding: const EdgeInsets.symmetric(horizontal: 4),
-                                sliver: SliverToBoxAdapter(child: upNext),
-                              ),
-                            ],
-                          )
-                              : ListView.builder(
-                            itemCount: items.length + (upNext != null ? 1 : 0),
-                            itemBuilder: (context, index) {
-                              if (index == items.length) return upNext;
-                              final item = items[index];
+                          Widget rowFor(Object item) {
                               if (item is _SeriesGroup) {
                                 final id = item.seriesId;
                                 return SeriesRow(
@@ -1141,9 +1114,94 @@ class _LibraryPageState extends State<LibraryPage> {
                                   },
                                 ),
                               );
+                          }
+
+                          return LayoutBuilder(builder: (context, box) {
+                          // Rows read best at a page's width, centred.
+                          final rowGutter = math.max(
+                              0.0, (box.maxWidth - rowsMax) / 2);
+                          return Scrollbar(
+                          child: _libraryBookView == "grid"
+                              ? CustomScrollView(
+                            slivers: [
+                            SliverPadding(
+                            // Tiles have no margin, so the cell is exactly
+                            // the 2:3 cover shape and covers aren't cropped.
+                            padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
+                            sliver: SliverGrid.builder(
+                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: math.max(
+                                  3, (box.maxWidth - 8 + gap) ~/ (124 + gap)),
+                              childAspectRatio: 2 / 3,
+                              crossAxisSpacing: gap,
+                              mainAxisSpacing: gap,
+                            ),
+                            itemCount: items.length,
+                            itemBuilder: (context, index) {
+                              final item = items[index];
+                              if (item is _SeriesGroup) {
+                                return SeriesGridTile(
+                                  progress: seriesProgress(item.seriesId),
+                                  books: item.books,
+                                  selected: item.books.every(
+                                      (b) => _selectedBookIds.contains(b['id'])),
+                                  selectionColor: theme.colorScheme.primary,
+                                  onTap: () => _selectionMode
+                                      ? _toggleGroupSelection(item.books)
+                                      : _openSeries(item.seriesId),
+                                  onLongPress: () =>
+                                      _startGroupSelection(item.books),
+                                );
+                              }
+                              final book = item as Map<String, dynamic>;
+                              return GestureDetector(
+                                onLongPress: () => _startSelection(book['id']),
+                                child: BookGridItem(
+                                  book: book,
+                                  onTap: () {
+                                    if (_selectionMode) {
+                                      _toggleSelection(book['id']);
+                                    } else {
+                                      _openBookPage(context, book);
+                                    }
+                                  },
+                                  isPinned: _pinnedBookIds.contains(book['id']),
+                                  isSelected: _selectedBookIds.contains(book['id']),
+                                  selectionMode: _selectionMode,
+                                  selectionColor: theme.colorScheme.primary,
+                                ),
+                              );
+                            },
+                            ),
+                            ),
+                            if (upNext != null)
+                              SliverPadding(
+                                padding: EdgeInsets.symmetric(
+                                    horizontal: 4 + rowGutter),
+                                sliver: SliverToBoxAdapter(child: upNext),
+                              ),
+                            ],
+                          )
+                              : ListView.builder(
+                            padding: EdgeInsets.symmetric(horizontal: rowGutter),
+                            itemCount: (pairs ? (items.length + 1) ~/ 2 : items.length) +
+                                (upNext != null ? 1 : 0),
+                            itemBuilder: (context, index) {
+                              final rows = pairs ? (items.length + 1) ~/ 2 : items.length;
+                              if (index == rows) return upNext;
+                              if (!pairs) return rowFor(items[index]);
+                              // Two to a line, left to right in the sort.
+                              final both = items.skip(index * 2).take(2).toList();
+                              return RowPair(
+                                equalHeights: !both.any((item) =>
+                                    item is _SeriesGroup &&
+                                    _seriesExpanded(item.seriesId)),
+                                children: [for (final item in both) rowFor(item)],
+                              );
                             },
                           ),
                         );
+                        });
                         }),
                       ),
                     ],

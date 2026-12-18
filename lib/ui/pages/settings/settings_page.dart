@@ -26,6 +26,8 @@ import 'package:read_stats/ui/pages/settings/widgets/theme_mode_picker.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/import_progress_dialog.dart';
+import 'package:read_stats/ui/widgets/masonry.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -37,9 +39,6 @@ class SettingsPage extends StatelessWidget {
   final SettingsViewModel settingsViewModel;
   final ReadingTimerService timerService;
 
-  /// The app's own tab bar, kept here so any tab is one tap away.
-  final Widget bottomBar;
-
   const SettingsPage({
     super.key,
     required this.toggleTheme,
@@ -49,7 +48,6 @@ class SettingsPage extends StatelessWidget {
     required this.refreshSessions,
     required this.settingsViewModel,
     required this.timerService,
-    required this.bottomBar,
   });
 
   @override
@@ -57,18 +55,33 @@ class SettingsPage extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
+    // On a tablet wide enough, the sections sit in two columns, each about
+    // a phone's width, under the support card.
+    final twoColumns = PageFrame.twoColumns(context);
+    final contentWidth = twoColumns
+        ? PageFrame.maxTwoColumnWidth
+        : PageFrame.maxPageWidth;
+    final gutter = PageFrame.gutter(
+      context,
+      maxWidth: contentWidth,
+      min: twoColumns ? 8 : 0,
+    );
+
+    // Shown with the app's own tabs around it, so any tab is one tap away.
     return Scaffold(
-      appBar: AppBar(
+      appBar: GutteredAppBar(
+        maxWidth: contentWidth,
+        child: AppBar(
         title: const Text('Settings'),
         backgroundColor: theme.colorScheme.surfaceContainer,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
       ),
-      bottomNavigationBar: bottomBar,
+      ),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
+        padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 24),
+        children: _arrange(twoColumns, [
           // Support section — first, so the one place the app asks for
           // anything is easy to find without being a pop-up.
           ValueListenableBuilder<Color>(
@@ -125,6 +138,7 @@ class SettingsPage extends StatelessWidget {
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
+                    settings: FullWidthPage.settings,
                     builder: (context) =>
                         FontSelectionPage(settingsViewModel: settingsViewModel),
                   ),
@@ -202,7 +216,9 @@ class SettingsPage extends StatelessWidget {
                     size: 20, color: colors.onSurfaceVariant),
                 onTap: () => Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => const NotificationsPage()),
+                  MaterialPageRoute(
+                    settings: FullWidthPage.settings,
+                    builder: (_) => const NotificationsPage()),
                 ),
               ),
             ],
@@ -286,6 +302,7 @@ class SettingsPage extends StatelessWidget {
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
+                    settings: FullWidthPage.settings,
                     builder: (_) => AutoBackupPage(
                       onRestored: () {
                         refreshBooks();
@@ -307,6 +324,7 @@ class SettingsPage extends StatelessWidget {
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
+                    settings: FullWidthPage.settings,
                     builder: (_) => ImportExportPage(
                       service: importExportService,
                       onImport: (run) => _handleImport(context, run),
@@ -335,6 +353,7 @@ class SettingsPage extends StatelessWidget {
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
+                    settings: FullWidthPage.settings,
                     builder: (_) => const RecentlyDeletedPage(),
                   ),
                 ),
@@ -468,7 +487,23 @@ class SettingsPage extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
+  }
+
+  /// The sections one under another, as on a phone; or in two columns
+  /// between the support card and the version, which run across both.
+  static List<Widget> _arrange(bool twoColumns, List<Widget> children) {
+    if (!twoColumns) return children;
+    return [
+      children.first,
+      Masonry(
+        spacing: 0,
+        runSpacing: 0,
+        children: children.sublist(1, children.length - 1),
+      ),
+      children.last,
+    ];
   }
 
   Future<void> _handleImportExport(
@@ -792,6 +827,7 @@ class SettingsPage extends StatelessWidget {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: FullWidthPage.settings,
         builder: (ctx) => OnboardingPage(
           onDone: () => Navigator.of(ctx).pop(),
           importExportService: importExportService,

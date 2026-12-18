@@ -8,6 +8,7 @@ import 'package:read_stats/ui/pages/profile/widgets/top_books_grid.dart';
 import 'package:read_stats/ui/pages/profile/widgets/top_books_share_cards.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/book_picker_sheet.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Ranking the reader's top books, in the grid itself: all time, or any
 /// year they finished books in. Tap an empty place to add — each pick fills
@@ -261,7 +262,8 @@ class _TopBooksPageState extends State<TopBooksPage> {
           final ranked = _ranked(lists[_key] ?? const []);
           final full = ranked.length >= TopBooksLayout.maxCount;
           return Scaffold(
-            appBar: AppBar(
+            appBar: GutteredAppBar(
+              child: AppBar(
               title: const Text('Top books'),
               centerTitle: false,
               actions: [
@@ -287,7 +289,9 @@ class _TopBooksPageState extends State<TopBooksPage> {
                   ),
               ],
             ),
-            body: Column(
+            ),
+            body: PageFrame(
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SizedBox(
@@ -354,6 +358,7 @@ class _TopBooksPageState extends State<TopBooksPage> {
                 ),
               ],
             ),
+          ),
           );
         },
       ),

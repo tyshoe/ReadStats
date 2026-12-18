@@ -19,6 +19,7 @@ import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_picker_sheet.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Opens a series' page. Returns the book the reader tapped (cover path
 /// resolved, ready for the detail sheet), or null if they went back.
@@ -35,6 +36,7 @@ Future<Map<String, dynamic>?> openSeriesPage({
 }) {
   return Navigator.of(context).push<Map<String, dynamic>>(
     MaterialPageRoute(
+      settings: FullWidthPage.settings,
       builder: (_) => SeriesPage(
         seriesId: seriesId,
         currentBookId: currentBookId,
@@ -464,39 +466,11 @@ class _SeriesPageState extends State<SeriesPage> {
     final listSorted =
         p == null || _editing || _listSort == null ? null : _listSorted(p);
 
-    return Scaffold(
-      appBar: AppBar(
-        actions: [
-          if (p != null)
-            _editing
-                ? TextButton(
-                    onPressed: () {
-                      FocusManager.instance.primaryFocus?.unfocus();
-                      setState(() => _editing = false);
-                    },
-                    child: const Text('Done'),
-                  )
-                : IconButton(
-                    tooltip: 'Edit series',
-                    icon: const Icon(Icons.edit),
-                    onPressed: () => setState(() {
-                      _editing = true;
-                      _adding = false;
-                      _listSort = null;
-                      _editOrder = _editItems(p);
-                    }),
-                  ),
-        ],
-      ),
-      body: p == null
-          ? const Center(child: CircularProgressIndicator())
-          : GestureDetector(
-              // Tapping off a field commits it.
-              onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-              behavior: HitTestBehavior.translucent,
-              child: CustomScrollView(
-                slivers: [
-                  _padded(SliverList.list(children: [
+    // What the series is and how far along: above its books on a phone,
+    // beside them on a tablet.
+    final overview = p == null
+          ? const <Widget>[]
+        : <Widget> [
                     const SizedBox(height: 12),
                     SeriesHeader(progress: p),
                     const SizedBox(height: 24),
@@ -538,11 +512,11 @@ class _SeriesPageState extends State<SeriesPage> {
                         onKeep: () => _keepNumbers(p),
                       ),
                     ],
-                    const SizedBox(height: 28),
-                    _booksHeading(theme),
-                    const SizedBox(height: 4),
-                  ])),
-                  if (_editing)
+          ];
+    final books = p == null
+        ? const <Widget>[]
+        : <Widget>[
+            if (_editing)
                     _padded(SliverReorderableList(
                       itemCount: _editOrder.length,
                       onReorder: _onReorder,
@@ -602,11 +576,102 @@ class _SeriesPageState extends State<SeriesPage> {
                     ]),
                     bottom: 32 + MediaQuery.paddingOf(context).bottom,
                   ),
-                ],
+                ];
+
+    return Scaffold(
+      appBar: GutteredAppBar(
+        maxWidth: _contentWidth,
+        child: AppBar(
+          actions: [
+            if (p != null)
+              _editing
+                  ? TextButton(
+                      onPressed: () {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        setState(() => _editing = false);
+                      },
+                      child: const Text('Done'),
+                    )
+                  : IconButton(
+                      tooltip: 'Edit series',
+                      icon: const Icon(Icons.edit),
+                      onPressed: () => setState(() {
+                        _editing = true;
+                        _adding = false;
+                        _listSort = null;
+                        _editOrder = _editItems(p);
+                      }),
+                    ),
+          ],
+        ),
+      ),
+      body: PageFrame(
+        maxWidth: _contentWidth,
+        child: p == null
+            ? const Center(child: CircularProgressIndicator())
+            : GestureDetector(
+                // Tapping off a field commits it.
+                onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+                behavior: HitTestBehavior.translucent,
+                child: _twoColumns
+                    // Side by side on a tablet: the series at a glance, and
+                    // its books beside it rather than below the fold.
+                    ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: ListView(
+                              padding: EdgeInsets.fromLTRB(
+                                16,
+                                0,
+                                16,
+                                32 + MediaQuery.paddingOf(context).bottom,
+                              ),
+                              children: overview,
+                            ),
+                          ),
+                          Expanded(
+                            child: CustomScrollView(
+                              slivers: [
+                                _padded(
+                                  SliverList.list(
+                                    children: [
+                                      const SizedBox(height: 12),
+                                      _booksHeading(theme),
+                                      const SizedBox(height: 4),
+                                    ],
+                                  ),
+                                ),
+                                ...books,
+                              ],
+                            ),
+                          ),
+                        ],
+                      )
+                    : CustomScrollView(
+                        slivers: [
+                          _padded(
+                            SliverList.list(
+                              children: [
+                                ...overview,
+                                const SizedBox(height: 28),
+                                _booksHeading(theme),
+                                const SizedBox(height: 4),
+                              ],
+                            ),
+                          ),
+                          ...books,
+                        ],
+                      ),
               ),
             ),
     );
   }
+
+  bool get _twoColumns => PageFrame.twoColumns(context);
+
+  double get _contentWidth =>
+      _twoColumns ? PageFrame.maxTwoColumnWidth : PageFrame.maxPageWidth;
 
   Widget _padded(Widget sliver, {double bottom = 0}) => SliverPadding(
         padding: EdgeInsets.fromLTRB(16, 0, 16, bottom),

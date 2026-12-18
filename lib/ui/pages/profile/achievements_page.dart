@@ -1,9 +1,12 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:read_stats/domain/badges.dart';
 import 'package:read_stats/domain/reading_stats.dart';
 import 'package:read_stats/domain/seasons.dart';
 import 'package:read_stats/ui/pages/profile/seasons_page.dart';
 import 'package:read_stats/ui/pages/profile/widgets/goal_medals.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Opens a medal's ladder, measured the way that medal is: a seasonal one
 /// against its own [season], captioned with it, and a lifetime one against
@@ -58,11 +61,23 @@ class AchievementsPage extends StatelessWidget {
     final muted = theme.colorScheme.onSurfaceVariant;
     final stats = ReadingStats.from(books: books, sessions: sessions);
     final bottom = 24 + MediaQuery.paddingOf(context).bottom;
+    // A tablet wide enough shows two seasons to a row and more medals to a
+    // line, each at about a phone's size.
+    final twoColumns = PageFrame.twoColumns(context);
+    final contentWidth = twoColumns
+        ? PageFrame.maxTwoColumnWidth
+        : PageFrame.maxPageWidth;
+    final medalColumns = max(
+      4,
+      (min(MediaQuery.sizeOf(context).width, contentWidth) - 32) ~/ 120,
+    );
 
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        appBar: AppBar(
+        appBar: GutteredAppBar(
+          maxWidth: contentWidth,
+          child: AppBar(
           title: const Text('Achievements'),
           bottom: TabBar(
             indicatorColor: accent,
@@ -76,7 +91,10 @@ class AchievementsPage extends StatelessWidget {
             ],
           ),
         ),
-        body: TabBarView(
+        ),
+        body: PageFrame(
+          maxWidth: contentWidth,
+          child: TabBarView(
           children: [
             SeasonsList(books: books, sessions: sessions, accent: accent),
             ListView(
@@ -91,9 +109,8 @@ class AchievementsPage extends StatelessWidget {
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   padding: EdgeInsets.zero,
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 4,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: medalColumns,
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 8,
                     mainAxisExtent: 96,
@@ -119,6 +136,7 @@ class AchievementsPage extends StatelessWidget {
           ],
         ),
       ),
+    ),
     );
   }
 }

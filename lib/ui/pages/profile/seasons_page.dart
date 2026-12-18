@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/domain/reading_stats.dart';
 import 'package:read_stats/domain/seasons.dart';
 import 'package:read_stats/ui/pages/profile/widgets/goal_medals.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:read_stats/ui/widgets/row_pair.dart';
 
 /// One season's medals as the Achievements wall draws them, four across.
 /// Tapping one opens its ladder, captioned with the season — and, for a
@@ -82,12 +84,7 @@ class SeasonsList extends StatelessWidget {
     final now = DateTime.now();
     final seasons = seasonsWithReading(books, sessions, now);
 
-    return ListView.separated(
-        padding: EdgeInsets.fromLTRB(
-            16, 16, 16, 24 + MediaQuery.paddingOf(context).bottom),
-        itemCount: seasons.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemBuilder: (context, index) {
+    Widget card(int index) {
           final season = seasons[index];
           final stats = seasonStats(season, books, sessions);
           final current = season.contains(now);
@@ -138,7 +135,31 @@ class SeasonsList extends StatelessWidget {
               ],
             ),
           );
-        },
+        }
+
+    // Two seasons to a row on a tablet, each card about a phone's width.
+    final pairs = PageFrame.twoColumns(context);
+    return ListView.separated(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        24 + MediaQuery.paddingOf(context).bottom,
+      ),
+      itemCount: pairs ? (seasons.length + 1) ~/ 2 : seasons.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      itemBuilder: (context, index) => pairs
+          ? RowPair(
+              children: [
+                for (
+                  var i = index * 2;
+                  i < seasons.length && i < index * 2 + 2;
+                  i++
+                )
+                  card(i),
+              ],
+            )
+          : card(index),
     );
   }
 

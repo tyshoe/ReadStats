@@ -3,6 +3,7 @@ import 'package:read_stats/data/models/book_type.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/domain/library_filter.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 class SortFilterOptions {
   final String sortOption;
@@ -380,6 +381,9 @@ const List<List<String>> _sortGroups = [
 };
 
 class SortFilterPopup {
+  /// About a phone's width, which the sheet is laid out for.
+  static const _sideSheetWidth = 400.0;
+
   /// [booksFor] gives the books a set of options would show — for the live
   /// count on the sheet's button. [scopeLabel] names what the sheet filters —
   /// the shelf, or all books — and [shelfFormats] the formats on it, which
@@ -399,24 +403,71 @@ class SortFilterPopup {
     required String defaultSortOption,
     int? shelfId,
   }) async {
-    final result = await showModalBottomSheet<SortFilterOptions>(
+    Widget view({required bool side}) => _SortFilterView(
+      initialOptions: currentOptions,
+      availableYears: availableYears,
+      availableTags: availableTags,
+      settingsViewModel: settingsViewModel,
+      booksFor: booksFor,
+      scopeLabel: scopeLabel,
+      shelfFormats: shelfFormats,
+      defaultSortOption: defaultSortOption,
+      shelfId: shelfId,
+      side: side,
+    );
+
+    // A tablet on its side is too short for the sheet to show much of
+    // itself from below: there it comes in from the side, the full height
+    // of the screen and a phone's width, with the books still in view.
+    final result = WindowWidth.isExpanded(context)
+        ? await showGeneralDialog<SortFilterOptions>(
+            context: context,
+            barrierDismissible: true,
+            barrierLabel: MaterialLocalizations.of(
+              context,
+            ).modalBarrierDismissLabel,
+            barrierColor: Colors.black54,
+            transitionDuration: const Duration(milliseconds: 250),
+            pageBuilder: (context, _, _) => Align(
+              alignment: Alignment.centerRight,
+              child: Material(
+                // A bottom sheet's colour and corners, on the side it opens
+                // from.
+                color: Theme.of(context).colorScheme.surfaceContainerLow,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.horizontal(
+                    left: Radius.circular(16),
+                  ),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: SizedBox(
+                  width: _sideSheetWidth,
+                  height: double.infinity,
+                  child: SafeArea(left: false, child: view(side: true)),
+                ),
+              ),
+            ),
+            transitionBuilder: (context, animation, _, child) =>
+                SlideTransition(
+                  position: Tween(begin: const Offset(1, 0), end: Offset.zero)
+                      .animate(
+                        CurvedAnimation(
+                          parent: animation,
+                          curve: Curves.easeOutCubic,
+                          reverseCurve: Curves.easeInCubic,
+                        ),
+                      ),
+                  child: child,
+                ),
+          )
+        : await showModalBottomSheet<SortFilterOptions>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (context) => _SortFilterView(
-        initialOptions: currentOptions,
-        availableYears: availableYears,
-        availableTags: availableTags,
-        settingsViewModel: settingsViewModel,
-        booksFor: booksFor,
-        scopeLabel: scopeLabel,
-        shelfFormats: shelfFormats,
-        defaultSortOption: defaultSortOption,
-        shelfId: shelfId,
-      ),
+      builder: (context) => view(side: false),
     );
 
     if (result != null) {
@@ -436,6 +487,9 @@ class _SortFilterView extends StatefulWidget {
   final String defaultSortOption;
   final int? shelfId;
 
+  /// Shown as a side sheet: no handle, and the full height.
+  final bool side;
+
   const _SortFilterView({
     required this.initialOptions,
     required this.availableYears,
@@ -446,6 +500,7 @@ class _SortFilterView extends StatefulWidget {
     required this.shelfFormats,
     required this.defaultSortOption,
     required this.shelfId,
+    required this.side,
   });
 
   @override
@@ -1401,13 +1456,18 @@ class _SortFilterViewState extends State<_SortFilterView> {
       ),
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.85,
+          maxHeight: widget.side
+              ? double.infinity
+              : MediaQuery.of(context).size.height * 0.85,
         ),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: widget.side ? MainAxisSize.max : MainAxisSize.min,
           children: [
             // ── Handle ──────────────────────────────────────────────────
-            const SizedBox(height: 12),
+            if (widget.side)
+              const SizedBox(height: 20)
+            else ...[
+              const SizedBox(height: 12),
             Container(
               width: 40,
               height: 4,
@@ -1417,6 +1477,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
               ),
             ),
             const SizedBox(height: 14),
+            ],
 
             // ── Header ──────────────────────────────────────────────────
             Padding(
@@ -1455,6 +1516,8 @@ class _SortFilterViewState extends State<_SortFilterView> {
 
             // ── Sections ────────────────────────────────────────────────
             Flexible(
+              // On the side, the button stays at the foot of the screen.
+              fit: widget.side ? FlexFit.tight : FlexFit.loose,
               // A chip paints the theme's canvas colour under its own
               // background, so the clear "+23 more" chip came out as a dark
               // pill in the sheet. A clear canvas lets it be plain text.

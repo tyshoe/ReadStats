@@ -7,6 +7,7 @@ import 'package:read_stats/ui/pages/sessions/fullscreen_timer_page.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/live_timer_routes.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/mini_timer_bar.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Opens the fullscreen timer for the running session, as Sessions's timer
 /// card does, and offers the rating and what's next if the session finished
@@ -138,7 +139,13 @@ class LiveTimerDock extends StatelessWidget {
             ),
             ColoredBox(
               color: theme.scaffoldBackgroundColor,
-              child: LiveTimerBar(
+              child: Center(
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: PageFrame.maxPageWidth,
+                  ),
+                  child: LiveTimerBar(
                 visible: visible,
                 timerService: timerService,
                 book: book,
@@ -150,6 +157,8 @@ class LiveTimerDock extends StatelessWidget {
                   12,
                   6 + media.viewPadding.bottom,
                 ),
+              ),
+            ),
               ),
             ),
           ],

@@ -7,6 +7,7 @@ import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
 import 'package:read_stats/ui/pages/book_search/barcode_scanner_page.dart';
 import 'package:read_stats/ui/widgets/edition_completeness.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The edition the reader picked, and the work it belongs to. A null
@@ -306,7 +307,9 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
   Future<void> _scan() async {
     FocusManager.instance.primaryFocus?.unfocus();
     final code = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => const BarcodeScannerPage()),
+      MaterialPageRoute(
+        settings: FullWidthPage.settings,
+        builder: (_) => const BarcodeScannerPage()),
     );
     if (code == null || !mounted) return;
     _filterController.text = code;
@@ -372,7 +375,8 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
     final hasText = _filterController.text.isNotEmpty;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: GutteredAppBar(
+        child: AppBar(
         backgroundColor: theme.colorScheme.surfaceContainerHighest,
         titleSpacing: 0,
         title: TextField(
@@ -401,12 +405,15 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
           ),
         ],
       ),
-      body: Column(
+      ),
+      body: PageFrame(
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (_editions.isNotEmpty) _buildFilters(theme),
           Expanded(child: _buildBody(theme)),
         ],
+        ),
       ),
     );
   }

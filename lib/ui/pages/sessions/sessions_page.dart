@@ -14,6 +14,7 @@ import 'package:read_stats/ui/pages/sessions/widgets/session_calendar.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/session_day_group.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/month_picker_popup.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 class SessionsPage extends StatefulWidget {
   final List<Map<String, dynamic>> books;
@@ -104,6 +105,7 @@ class _SessionsPageState extends State<SessionsPage> {
       await Navigator.push(
         context,
         MaterialPageRoute(
+          settings: FullWidthPage.settings,
           builder: (context) => SessionFormPage(
             session: session,
             book: book,
@@ -139,6 +141,7 @@ class _SessionsPageState extends State<SessionsPage> {
     final finishedBook = await Navigator.push<Map<String, dynamic>>(
       context,
       MaterialPageRoute(
+        settings: FullWidthPage.settings,
         builder: (context) => SessionFormPage(
           availableBooks: sessionBookOptions(widget.books),
           // A guess, not a commitment — the banner is still tappable.
@@ -553,9 +556,21 @@ class _SessionsPageState extends State<SessionsPage> {
     // With no sessions there is nothing to browse, so the timer simply sits
     // above the message. Otherwise it is the list's first item and scrolls
     // away with it, so it is never in the way of reading back through sessions.
+    // A tablet keeps the page to a phone-like column; its margins still
+    // scroll the list.
+    final twoColumns = PageFrame.twoColumns(context);
+    final gutter = PageFrame.gutter(
+      context,
+      maxWidth: twoColumns
+          ? PageFrame.maxTwoColumnWidth
+          : PageFrame.maxPageWidth,
+      min: twoColumns ? 8 : 0,
+    );
     final Widget sessionsContent;
     if (widget.sessions.isEmpty) {
-      sessionsContent = Column(
+      sessionsContent = Padding(
+        padding: EdgeInsets.symmetric(horizontal: gutter),
+        child: Column(
         children: [
           // With no books there's nothing to time — the message below says
           // what to do instead.
@@ -577,6 +592,33 @@ class _SessionsPageState extends State<SessionsPage> {
             ),
           ),
         ],
+      ),
+      );
+    } else if (twoColumns) {
+      // Side by side on a tablet: the timer and the month on one side, the
+      // month's sessions beside them, each scrolling on its own.
+      final monthSessions = _sessionsInMonth();
+      sessionsContent = Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: ListView(
+              controller: _sessionsScroll,
+              padding: EdgeInsets.only(left: gutter, bottom: 24),
+              children: [timer, _buildMonthSection(theme, monthSessions)],
+            ),
+          ),
+          Expanded(
+            child: Scrollbar(
+              child: ListView(
+                // Room for the last session to scroll clear of the add
+                // button.
+                padding: EdgeInsets.only(right: gutter, bottom: 88),
+                children: _buildDayGroups(theme, monthSessions),
+              ),
+            ),
+          ),
+        ],
       );
     } else {
       final monthSessions = _sessionsInMonth();
@@ -585,7 +627,7 @@ class _SessionsPageState extends State<SessionsPage> {
         child: ListView(
           controller: _sessionsScroll,
           // Room for the last session to scroll clear of the add button.
-          padding: const EdgeInsets.only(bottom: 88),
+          padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 88),
           children: [
             timer,
             _buildMonthSection(theme, monthSessions),
@@ -622,7 +664,11 @@ class _SessionsPageState extends State<SessionsPage> {
     final accentColor = widget.settingsViewModel.accentColorNotifier.value;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: GutteredAppBar(
+        maxWidth: PageFrame.twoColumns(context)
+            ? PageFrame.maxTwoColumnWidth
+            : PageFrame.maxPageWidth,
+        child: AppBar(
         title: const Text('Sessions'),
         backgroundColor: theme.scaffoldBackgroundColor,
         centerTitle: false,
@@ -630,6 +676,7 @@ class _SessionsPageState extends State<SessionsPage> {
         scrolledUnderElevation: 0,
         toolbarHeight: 40,
         actions: [_buildStreakChip(theme)],
+      ),
       ),
       body: _buildSessionsTab(theme, accentColor),
     );

@@ -6,6 +6,7 @@ import 'package:read_stats/ui/pages/book/widgets/rating_favorite_row.dart';
 import 'package:read_stats/ui/pages/book/widgets/review_book_header.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/field_decoration.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Opens the review page for [book] and waits for it to close.
 ///
@@ -19,6 +20,7 @@ Future<void> openBookReviewPage({
 }) {
   return Navigator.of(context).push(
     MaterialPageRoute(
+      settings: FullWidthPage.settings,
       builder: (_) => BookReviewPage(
         book: book,
         bookRepository: bookRepository,
@@ -143,8 +145,11 @@ class _BookReviewPageState extends State<BookReviewPage> {
         }
       },
       child: Scaffold(
-        appBar: AppBar(centerTitle: false, title: const Text('Review')),
-        body: Column(
+        appBar: GutteredAppBar(
+          child: AppBar(centerTitle: false, title: const Text('Review')),
+        ),
+        body: PageFrame(
+          child: Column(
           children: [
             // Scrolls rather than stretching the box to fit, so the keyboard
             // moves the page up instead of squeezing the review.
@@ -204,6 +209,7 @@ class _BookReviewPageState extends State<BookReviewPage> {
           ],
         ),
       ),
+    ),
     );
   }
 }

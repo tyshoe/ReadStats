@@ -6,6 +6,7 @@ import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/utils/isbn.dart';
 import 'package:read_stats/ui/pages/book_search/widgets/isbn_scanner_view.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Reads one ISBN — from the camera or a photo — and returns it. Used by
 /// the book form's ISBN field and the edition picker.
@@ -90,12 +91,15 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
           ScannerTorchButton(controller: _controller),
         ],
       ),
-      body: IsbnScannerView(
+      body: PageFrame(
+        color: Colors.black,
+        child: IsbnScannerView(
         controller: _controller,
         onIsbn: _finish,
         paused: _picking,
         hint: 'Line up the barcode on the back of the book',
       ),
+    ),
     );
   }
 }

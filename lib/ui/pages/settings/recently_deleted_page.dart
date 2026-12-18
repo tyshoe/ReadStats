@@ -5,6 +5,7 @@ import 'package:read_stats/data/repositories/book_repository.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Books deleted in the last 30 days, to restore or delete for good.
 class RecentlyDeletedPage extends StatefulWidget {
@@ -114,7 +115,8 @@ class _RecentlyDeletedPageState extends State<RecentlyDeletedPage> {
     final books = _books;
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(
+      appBar: GutteredAppBar(
+        child: AppBar(
         title: const Text('Recently Deleted'),
         actions: [
           if (books != null && books.isNotEmpty) ...[
@@ -130,7 +132,9 @@ class _RecentlyDeletedPageState extends State<RecentlyDeletedPage> {
           ],
         ],
       ),
-      body: books == null
+      ),
+      body: PageFrame(
+        child: books == null
           ? const Center(child: CircularProgressIndicator())
           : books.isEmpty
               ? Center(
@@ -157,6 +161,7 @@ class _RecentlyDeletedPageState extends State<RecentlyDeletedPage> {
                       bottom: 8 + MediaQuery.paddingOf(context).bottom),
                   itemCount: books.length,
                   itemBuilder: (context, i) => _row(context, books[i]),
+              ),
                 ),
     );
   }

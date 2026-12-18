@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/ui/pages/library/widgets/book_row.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 class FontSelectionPage extends StatefulWidget {
   final SettingsViewModel settingsViewModel;
@@ -89,21 +90,30 @@ class _FontSelectionPageState extends State<FontSelectionPage> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
+    // On a tablet wide enough, the preview stays in view beside the fonts
+    // rather than above them.
+    final twoColumns = PageFrame.twoColumns(context);
+    final contentWidth = twoColumns
+        ? PageFrame.maxTwoColumnWidth
+        : PageFrame.maxPageWidth;
+
     return Scaffold(
-      appBar: AppBar(
+      appBar: GutteredAppBar(
+        maxWidth: contentWidth,
+        child: AppBar(
         title: const Text('Font Style'),
         backgroundColor: colors.surfaceContainer,
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
+      ),
       backgroundColor: theme.scaffoldBackgroundColor,
-      body: ValueListenableBuilder<String>(
+      body: PageFrame(
+        maxWidth: contentWidth,
+        child: ValueListenableBuilder<String>(
         valueListenable: widget.settingsViewModel.selectedFontNotifier,
         builder: (context, selectedFont, _) {
-          return Column(
-            children: [
-              // Preview section
-              Padding(
+            final preview = Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -127,16 +137,50 @@ class _FontSelectionPageState extends State<FontSelectionPage> {
                         tags: _tags,
                       ),
                     ),
-                  ],
-                ),
+                  // With the room a tablet gives, the font at reading
+                  // sizes too, to compare one against the next.
+                  if (twoColumns)
+                    Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 28, 4, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            selectedFont,
+                            style: GoogleFonts.getFont(
+                              selectedFont,
+                              textStyle: theme.textTheme.headlineMedium,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            '“The supreme art of war is to subdue the '
+                            'enemy without fighting.”',
+                            style: GoogleFonts.getFont(
+                              selectedFont,
+                              textStyle: theme.textTheme.bodyLarge?.copyWith(
+                                height: 1.5,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Aa Bb Cc Dd Ee  0123456789',
+                            style: GoogleFonts.getFont(
+                              selectedFont,
+                              textStyle: theme.textTheme.titleMedium?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
               ),
-
-              const Divider(height: 24),
-
-              // Font list
-              Expanded(
-                child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            );
+            final fonts = ListView.separated(
+              padding: EdgeInsets.fromLTRB(16, twoColumns ? 36 : 0, 16, 16),
                   itemCount: _fonts.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
@@ -149,11 +193,25 @@ class _FontSelectionPageState extends State<FontSelectionPage> {
                           await widget.settingsViewModel.setSelectedFont(fontName),
                     );
                   },
-                ),
-              ),
+                );
+            if (twoColumns) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: preview),
+                  Expanded(child: fonts),
             ],
           );
-        },
+        }
+            return Column(
+              children: [
+                preview,
+                const Divider(height: 24),
+                Expanded(child: fonts),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

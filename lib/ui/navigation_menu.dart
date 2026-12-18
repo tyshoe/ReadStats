@@ -15,6 +15,7 @@ import 'package:read_stats/ui/pages/settings/settings_page.dart';
 import 'package:read_stats/ui/pages/statistics/statistics_page.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/nav_tabs.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:stylish_bottom_bar/stylish_bottom_bar.dart';
 
 /// The bottom-navigation shell holding the four main tabs.
@@ -79,12 +80,130 @@ class _NavigationMenuState extends State<NavigationMenu> {
       builder: (context, accentColor, child) {
         return ValueListenableBuilder<IconStyle>(
           valueListenable: widget.settingsViewModel.navStyleNotifier,
-          builder: (context, tabVisibility, child) {
-            return Scaffold(
-              body: _getPage(_activeTabIndex),
-              bottomNavigationBar: _buildBottomBar(onTap: _selectTab),
-            );
-          },
+          builder: (context, tabVisibility, child) => _buildShell(
+            context,
+            onTap: _selectTab,
+            // Library fills the width with covers; the rest keep to a
+            // readable column of their own.
+            body: _getPage(_activeTabIndex),
+          ),
+        );
+      },
+    );
+  }
+
+  /// [body] with the tabs: along the bottom, as on a phone, or down the side
+  /// once the screen is wide enough that the height is the scarcer.
+  Widget _buildShell(
+    BuildContext context, {
+    required ValueChanged<int> onTap,
+    required Widget body,
+  }) {
+    final wide = WindowWidth.isExpanded(context);
+    // The same tree either way, with the rail's and the timer bar's places
+    // left empty on a phone, so turning a tablet keeps the page as it was
+    // rather than building it again.
+    return Scaffold(
+      body: Row(
+        children: [
+          if (wide) _buildRail(onTap: onTap) else const SizedBox.shrink(),
+          Expanded(
+            child: Column(
+              children: [
+                Expanded(
+                  // The page measures what's beside the rail, not the screen.
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final media = MediaQuery.of(context);
+                      return MediaQuery(
+                        data: media.copyWith(
+                          size: Size(box.maxWidth, media.size.height),
+                          padding: wide
+                              ? media.padding.copyWith(left: 0)
+                              : media.padding,
+                          viewPadding: wide
+                              ? media.viewPadding.copyWith(left: 0)
+                              : media.viewPadding,
+                        ),
+                        child: body,
+                      );
+                    },
+                  ),
+                ),
+                if (wide)
+                  Center(
+                    heightFactor: 1,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: PageFrame.maxPageWidth,
+                      ),
+                      child: _buildLiveTimerBar(
+                        widget.settingsViewModel.accentColorNotifier.value,
+                        bottomInset: MediaQuery.viewPaddingOf(context).bottom,
+                      ),
+                    ),
+                  )
+                else
+                  const SizedBox.shrink(),
+              ],
+            ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: wide ? null : _buildBottomBar(onTap: onTap),
+    );
+  }
+
+  /// The tabs down the side, as the bottom bar shows them.
+  Widget _buildRail({required ValueChanged<int> onTap}) {
+    final settings = widget.settingsViewModel;
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        settings.accentColorNotifier,
+        settings.navStyleNotifier,
+      ]),
+      builder: (context, _) {
+        final theme = Theme.of(context);
+        final accent = settings.accentColorNotifier.value;
+        final style = settings.navStyleNotifier.value;
+        return Container(
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            border: Border(
+              right: BorderSide(
+                color: theme.dividerColor.withAlpha(128),
+                width: .25,
+              ),
+            ),
+          ),
+          child: NavigationRail(
+            selectedIndex: _activeTabIndex,
+            onDestinationSelected: onTap,
+            backgroundColor: Colors.transparent,
+            groupAlignment: 0,
+            labelType: switch (style) {
+              IconStyle.simple => NavigationRailLabelType.none,
+              IconStyle.animated => NavigationRailLabelType.selected,
+              _ => NavigationRailLabelType.all,
+            },
+            indicatorColor: accent.withValues(alpha: .15),
+            selectedIconTheme: IconThemeData(color: accent, size: 28),
+            unselectedIconTheme: const IconThemeData(
+              color: Colors.grey,
+              size: 28,
+            ),
+            selectedLabelTextStyle: theme.textTheme.labelMedium?.copyWith(
+              color: accent,
+              fontWeight: FontWeight.w600,
+            ),
+            unselectedLabelTextStyle: theme.textTheme.labelMedium?.copyWith(
+              color: Colors.grey,
+            ),
+            destinations: [
+              for (final (icon, label) in navTabs)
+                NavigationRailDestination(icon: Icon(icon), label: Text(label)),
+            ],
+          ),
         );
       },
     );
@@ -111,7 +230,15 @@ class _NavigationMenuState extends State<NavigationMenu> {
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _buildLiveTimerBar(accent),
+            Center(
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: PageFrame.maxPageWidth,
+                ),
+                child: _buildLiveTimerBar(accent),
+              ),
+            ),
             Container(
               decoration: BoxDecoration(
                 border: Border(
@@ -121,16 +248,35 @@ class _NavigationMenuState extends State<NavigationMenu> {
                   ),
                 ),
               ),
-              child: StylishBottomBar(
-                items: navBarItems(accent),
-                currentIndex: _activeTabIndex,
-                onTap: onTap,
-                option: AnimatedBarOptions(
-                  iconSize: 28,
-                  iconStyle: settings.navStyleNotifier.value,
-                  opacity: 0.3,
+              // The tabs keep to the page's width on a tablet, rather
+              // than spreading to its corners.
+              child: ColoredBox(
+                color: Theme.of(context).colorScheme.surface,
+                child: Center(
+                  heightFactor: 1,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: PageFrame.maxPageWidth,
+                    ),
+                    child: StylishBottomBar(
+                      items: navBarItems(accent),
+                      currentIndex: _activeTabIndex,
+                      onTap: onTap,
+                      option: AnimatedBarOptions(
+                        iconSize: 28,
+                        iconStyle: settings.navStyleNotifier.value,
+                        opacity: 0.3,
+                      ),
+                      backgroundColor: Theme.of(context).colorScheme.surface,
+                      // Its shadow would outline the narrower bar.
+                      elevation:
+                          MediaQuery.sizeOf(context).width >
+                              PageFrame.maxPageWidth
+                          ? 0
+                          : 8,
+                    ),
+                  ),
                 ),
-                backgroundColor: Theme.of(context).colorScheme.surface,
               ),
             ),
           ],
@@ -142,7 +288,7 @@ class _NavigationMenuState extends State<NavigationMenu> {
   /// The running session, above the navigation on every tab, so the reader
   /// always knows a timer is going — except on Sessions while its own timer
   /// card is on screen, where the bar would only repeat it.
-  Widget _buildLiveTimerBar(Color accentColor) {
+  Widget _buildLiveTimerBar(Color accentColor, {double bottomInset = 0}) {
     final timer = widget.timerService;
     return ListenableBuilder(
       listenable: Listenable.merge([timer, LiveTimer.timerCardInView]),
@@ -157,7 +303,7 @@ class _NavigationMenuState extends State<NavigationMenu> {
           timerService: timer,
           book: book,
           accent: accentColor,
-          padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+          padding: EdgeInsets.fromLTRB(12, 6, 12, 6 + bottomInset),
           onTap: () => openLiveTimer(
             navigator: Navigator.of(context),
             book: book!,
@@ -216,20 +362,23 @@ class _NavigationMenuState extends State<NavigationMenu> {
             Navigator.of(ctx).push(
               MaterialPageRoute(
                 settings: LiveTimer.tabbedRouteSettings,
-                builder: (_) => SettingsPage(
-                  toggleTheme: widget.toggleTheme,
-                  themeMode: widget.themeMode,
-                  importExportService: widget.importExportService,
-                  refreshBooks: widget.refreshBooks,
-                  refreshSessions: widget.refreshSessions,
-                  settingsViewModel: widget.settingsViewModel,
-                  timerService: widget.timerService,
-                  // Back to the tabs, on the one tapped.
-                  bottomBar: _buildBottomBar(
+                builder: (_) => Builder(
+                  builder: (context) => _buildShell(
+                    context,
+                    // Back to the tabs, on the one tapped.
                     onTap: (index) {
                       Navigator.of(ctx).popUntil((route) => route.isFirst);
                       _selectTab(index);
                     },
+                    body: SettingsPage(
+                      toggleTheme: widget.toggleTheme,
+                      themeMode: widget.themeMode,
+                      importExportService: widget.importExportService,
+                      refreshBooks: widget.refreshBooks,
+                      refreshSessions: widget.refreshSessions,
+                      settingsViewModel: widget.settingsViewModel,
+                      timerService: widget.timerService,
+                    ),
                   ),
                 ),
               ),

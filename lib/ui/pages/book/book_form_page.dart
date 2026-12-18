@@ -36,7 +36,9 @@ import 'package:read_stats/ui/pages/book/widgets/series_fields.dart';
 import 'package:read_stats/ui/pages/book/widgets/title_case_field.dart';
 import 'package:read_stats/ui/pages/book_search/edition_picker_page.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/themes/app_theme.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 class BookFormPage extends StatefulWidget {
   final Map<String, dynamic>? book;
@@ -865,6 +867,7 @@ class _BookFormPageState extends State<BookFormPage> {
     FocusManager.instance.primaryFocus?.unfocus();
     final choice = await Navigator.of(context).push<EditionChoice>(
       MaterialPageRoute(
+        settings: FullWidthPage.settings,
         builder: (_) => EditionPickerPage(
           workKey: _workKey,
           isbn: _isbnController.text,
@@ -1103,9 +1106,7 @@ class _BookFormPageState extends State<BookFormPage> {
       initialDate: initialDate,
       firstDate: firstDate,
       lastDate: _dateToday,
-      builder: (BuildContext context, Widget? child) {
-        return Theme(data: Theme.of(context), child: child!);
-      },
+      builder: AppTheme.pickerBuilder,
     );
 
     if (picked != null) {
@@ -1139,13 +1140,16 @@ class _BookFormPageState extends State<BookFormPage> {
     final bool isAudiobook = _selectedBookType == 3;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: GutteredAppBar(
+        child: AppBar(
         title: Text(widget.isEditing ? 'Edit Book' : 'Add Book'),
         backgroundColor: theme.colorScheme.surfaceContainer,
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
-      body: Column(
+      ),
+      body: PageFrame(
+        child: Column(
         children: [
           Expanded(
             child: NotificationListener<UserScrollNotification>(
@@ -1424,6 +1428,7 @@ class _BookFormPageState extends State<BookFormPage> {
           ),
         ],
       ),
+    ),
     );
   }
 
@@ -1433,6 +1438,7 @@ class _BookFormPageState extends State<BookFormPage> {
       initialDate: _datePurchased ?? _dateToday,
       firstDate: DateTime(1900),
       lastDate: _dateToday,
+      builder: AppTheme.pickerBuilder,
     );
     if (picked != null) setState(() => _datePurchased = picked);
   }

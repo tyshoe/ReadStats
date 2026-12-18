@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/import_export_service.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Moving books between ReadStats and other reading apps: the apps a
 /// library can come in from, and the files it can go out as. A new app is
@@ -89,20 +90,24 @@ class _ImportExportPageState extends State<ImportExportPage> {
     ];
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: GutteredAppBar(
+        child: AppBar(
         title: const Text('Import & Export'),
         backgroundColor: colors.surfaceContainer,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
       ),
-      body: ListView(
+      ),
+      body: PageFrame(
+        child: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           _note(context),
           _section(context, 'Import', imports),
           _section(context, 'Export', exports),
         ],
+        ),
       ),
     );
   }

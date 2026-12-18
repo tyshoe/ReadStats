@@ -15,6 +15,7 @@ import 'package:read_stats/ui/pages/sessions/widgets/session_position_field.dart
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/field_decoration.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 class PostSessionPage extends StatefulWidget {
   final Map<String, dynamic> book;
@@ -409,7 +410,8 @@ class _PostSessionPageState extends State<PostSessionPage> {
         _goBack();
       },
       child: Scaffold(
-        appBar: AppBar(
+        appBar: GutteredAppBar(
+          child: AppBar(
           title: const Text('Save Session'),
           backgroundColor: theme.colorScheme.surfaceContainer,
           elevation: 0,
@@ -419,7 +421,9 @@ class _PostSessionPageState extends State<PostSessionPage> {
             onPressed: _goBack,
           ),
         ),
-        body: Column(
+        ),
+        body: PageFrame(
+          child: Column(
           children: [
             Expanded(
               child: NotificationListener<UserScrollNotification>(
@@ -726,6 +730,7 @@ class _PostSessionPageState extends State<PostSessionPage> {
           ],
         ),
       ),
+    ),
     );
   }
 }

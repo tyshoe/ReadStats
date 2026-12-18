@@ -7,6 +7,7 @@ import 'package:read_stats/ui/pages/profile/widgets/recap_entry_card.dart';
 import 'package:read_stats/ui/pages/statistics/monthly_recap_page.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_page.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_style.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// The way into the recaps on Profile: the newest yearly one beside last
 /// month's. Earlier years are under Past years; earlier months are in the
@@ -88,6 +89,7 @@ class _RecapsCardState extends State<RecapsCard> {
   void _openMonth() {
     Navigator.of(context).push(
       MaterialPageRoute(
+        settings: FullWidthPage.settings,
         builder: (_) => MonthlyRecapPage(
           books: widget.books,
           sessions: widget.sessions,

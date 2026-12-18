@@ -8,6 +8,7 @@ import 'package:read_stats/ui/pages/book/widgets/book_cover_picker.dart';
 import 'package:read_stats/ui/pages/book/widgets/cover_search_sheet.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/image_editor_page.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// The book form's cover: the image it will save, the shape it is framed
 /// to, and getting a new one — from the camera, the photo library, an
@@ -198,7 +199,9 @@ class BookCoverController extends ChangeNotifier {
         await _pick(
           context,
           (context) => Navigator.of(context).push<File>(
-            MaterialPageRoute(builder: (_) => const CoverCameraPage()),
+            MaterialPageRoute(
+              settings: FullWidthPage.settings,
+              builder: (_) => const CoverCameraPage()),
           ),
         );
     }
@@ -274,6 +277,7 @@ class BookCoverController extends ChangeNotifier {
     final shapeBefore = shape;
     final edited = await Navigator.of(context).push<File>(
       MaterialPageRoute(
+        settings: FullWidthPage.settings,
         builder: (_) => ImageEditorPage(
           imageFile: source,
           aspectRatio: CoverShape.aspectRatio(shape),
@@ -307,7 +311,9 @@ class BookCoverController extends ChangeNotifier {
 
   Future<void> _searchOnline(BuildContext context, String query) async {
     final url = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => CoverSearchSheet(initialQuery: query)),
+      MaterialPageRoute(
+        settings: FullWidthPage.settings,
+        builder: (_) => CoverSearchSheet(initialQuery: query)),
     );
     if (url == null || _disposed) return;
     await loadFromUrl(url);

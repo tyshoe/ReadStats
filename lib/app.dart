@@ -41,6 +41,7 @@ import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/themes/app_theme.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/import_progress_dialog.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/top_notice.dart';
 
 /// The root widget: loads the books and sessions every tab shares, keeps them
@@ -263,16 +264,21 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
       );
       _isReady = true;
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) => _announceRecap());
-
     // Anyone already past onboarding never passes through the request there,
     // so the first launch after updating is where they get asked. Deferred to
     // after the frame that _isReady unblocks, so the system dialog lands over
     // the app rather than over the blank scaffold shown while settings load.
+    // A recap to announce waits for the answer.
     if (_hasSeenOnboarding) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => NotificationService.instance.ensurePermissionRequested(),
-      );
+      _askingPermission = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        try {
+          await NotificationService.instance.ensurePermissionRequested();
+        } finally {
+          _askingPermission = false;
+          _announceRecap();
+        }
+      });
     }
   }
 
@@ -391,6 +397,7 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
     final month = MonthlyRecap.previousMonthOf(DateTime.now());
     navigator.push(
       MaterialPageRoute(
+        settings: FullWidthPage.settings,
         builder: (_) => MonthlyRecapPage(
           books: _books,
           sessions: _sessions,
@@ -407,6 +414,9 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
   /// opening the app, not to wherever the reader is five minutes in.
   bool _recapCheckDue = false;
 
+  /// The system's notification request may be up; the recap waits for it.
+  bool _askingPermission = false;
+
   /// A celebration is up; the recap waits for it to close.
   bool _celebrating = false;
 
@@ -421,13 +431,13 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
   /// Offer a recap the reader hasn't opened, once, as the app opens.
   ///
   /// Called again as each thing it waits on comes in: both lists, the
-  /// milestone check, a celebration closing.
+  /// milestone check, the notification request, a celebration closing.
   Future<void> _announceRecap() async {
     if (!mounted || !_recapCheckDue) return;
     if (!_isReady || !_hasSeenOnboarding) return;
     if (!_booksLoaded || !_sessionsLoaded) return;
     if (_checkingMilestones || _pendingCelebrations.isNotEmpty) return;
-    if (_celebrating) return;
+    if (_celebrating || _askingPermission) return;
     final navigator = _navigatorKey.currentState;
     if (navigator == null) return;
 
@@ -453,6 +463,7 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
       year != null
           ? WrappedPage.route(books: _books, sessions: _sessions, year: year)
           : MaterialPageRoute<void>(
+              settings: FullWidthPage.settings,
               builder: (_) => MonthlyRecapPage(
                 books: _books,
                 sessions: _sessions,

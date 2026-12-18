@@ -18,10 +18,12 @@ import 'package:read_stats/ui/pages/sessions/widgets/session_position_field.dart
 import 'package:read_stats/ui/pages/sessions/widgets/session_shelf_picker.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/time_range_calculator.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/themes/app_theme.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/book_picker_sheet.dart';
 import 'package:read_stats/ui/widgets/book_selector_tile.dart';
 import 'package:read_stats/ui/widgets/field_decoration.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/read_text.dart';
 
 class SessionFormPage extends StatefulWidget {
@@ -511,9 +513,7 @@ class _SessionFormPageState extends State<SessionFormPage> {
       initialDate: _sessionDate,
       firstDate: DateTime(2000),
       lastDate: DateTime.now(),
-      builder: (BuildContext context, Widget? child) {
-        return Theme(data: Theme.of(context), child: child!);
-      },
+      builder: AppTheme.pickerBuilder,
     );
 
     // Only the day moves — the time of day the session was read at is carried
@@ -539,6 +539,7 @@ class _SessionFormPageState extends State<SessionFormPage> {
     final time = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(_sessionDate),
+      builder: AppTheme.pickerBuilder,
     );
 
     if (time != null) {
@@ -689,14 +690,17 @@ class _SessionFormPageState extends State<SessionFormPage> {
     final accentColor = widget.settingsViewModel.accentColorNotifier.value;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: GutteredAppBar(
+        child: AppBar(
         title: Text(widget.isEditing ? 'Edit Session' : 'Add Session'),
         backgroundColor: theme.colorScheme.surfaceContainer,
         elevation: 0,
         scrolledUnderElevation: 0,
         actions: const [],
       ),
-      body: Column(
+      ),
+      body: PageFrame(
+        child: Column(
         children: [
           Expanded(
             child: NotificationListener<UserScrollNotification>(
@@ -852,6 +856,7 @@ class _SessionFormPageState extends State<SessionFormPage> {
           ),
         ],
       ),
+    ),
     );
   }
 }

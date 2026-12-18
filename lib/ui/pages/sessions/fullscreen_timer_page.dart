@@ -14,6 +14,7 @@ import 'package:read_stats/ui/pages/sessions/widgets/countdown_sheet.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/live_timer_routes.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/resume_sheen.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Immersive version of the inline reading timer. Pops with the finished book
 /// (or null) once the session has been saved or discarded, so the caller can
@@ -250,7 +251,11 @@ class _FullscreenTimerPageState extends State<FullscreenTimerPage>
           GestureDetector(
             behavior: HitTestBehavior.translucent,
             onTap: _wake,
-            child: AnimatedOpacity(
+            // The light fills a tablet; the clock and buttons keep to a
+            // phone-like column in the middle.
+            child: PageFrame(
+              color: Colors.transparent,
+              child: AnimatedOpacity(
               opacity: _asleep ? 0.62 : 1,
               duration: const Duration(milliseconds: 700),
               curve: Curves.easeOut,
@@ -295,6 +300,7 @@ class _FullscreenTimerPageState extends State<FullscreenTimerPage>
                     ),
                   ),
                 ],
+                ),
               ),
             ),
           ),

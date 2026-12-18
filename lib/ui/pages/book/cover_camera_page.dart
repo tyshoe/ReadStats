@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Full-screen camera capture for a book cover. Mirrors the barcode scanner's
 /// controls: defaults to the back camera and offers camera swapping and a flash
@@ -181,7 +182,8 @@ class _CoverCameraPageState extends State<CoverCameraPage>
     final ready = controller != null && controller.value.isInitialized;
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(
+      appBar: GutteredAppBar(
+        child: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         title: const Text('Take a photo'),
@@ -199,7 +201,10 @@ class _CoverCameraPageState extends State<CoverCameraPage>
           ),
         ],
       ),
-      body: Column(
+      ),
+      body: PageFrame(
+        color: Colors.black,
+        child: Column(
         children: [
           Expanded(
             child: ready
@@ -237,6 +242,7 @@ class _CoverCameraPageState extends State<CoverCameraPage>
           ),
         ],
       ),
+    ),
     );
   }
 }

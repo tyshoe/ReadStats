@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:read_stats/app.dart';
 import 'package:read_stats/app_config.dart';
 import 'package:read_stats/data/database/database_helper.dart';
@@ -16,15 +15,13 @@ import 'package:read_stats/data/services/notification_service.dart';
 import 'package:read_stats/data/services/rating_service.dart';
 import 'package:read_stats/data/services/reading_timer_service.dart';
 import 'package:read_stats/data/services/recap_store.dart';
+import 'package:read_stats/data/services/screen_orientation_service.dart';
 import 'package:read_stats/data/services/top_books_store.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
+  await ScreenOrientationService.instance.init();
   await AppConfig.init();
   // First, so crashes during the rest of startup are reported too.
   await AnalyticsService.instance.init();

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +12,7 @@ import 'package:read_stats/ui/pages/profile/top_books_page.dart';
 import 'package:read_stats/ui/pages/wrapped/slides/wrapped_slide_view.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_share.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_style.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// ReadStats Wrapped: a year of reading told one full-screen slide at a time.
 ///
@@ -258,11 +261,10 @@ class _WrappedPageState extends State<WrappedPage>
     if (_heading == index) _heading = null;
   }
 
-  void _onTapUp(TapUpDetails details) {
+  void _onTapUp(TapUpDetails details, double width) {
     // Count from where a slide in progress is heading, so a quick second
     // tap moves on again instead of repeating the first.
     final from = _heading ?? _index;
-    final width = MediaQuery.sizeOf(context).width;
     if (details.localPosition.dx < width * 0.28) {
       _go(from - 1);
     } else {
@@ -304,6 +306,7 @@ class _WrappedPageState extends State<WrappedPage>
     final before = TopBooksStore.instance.listFor(key).firstOrNull;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
+        settings: FullWidthPage.settings,
         builder: (_) => TopBooksPage(books: widget.books, initialKey: key),
       ),
     );
@@ -341,13 +344,17 @@ class _WrappedPageState extends State<WrappedPage>
         maxScaleFactor: 1.15,
         child: Scaffold(
           backgroundColor: palette.deep,
-          body: _story.wrapped.isEmpty ? _buildEmpty() : _buildStory(),
+          body: _PhoneShape(
+            color: palette.deep,
+            builder: (context) =>
+                _story.wrapped.isEmpty ? _buildEmpty() : _buildStory(context),
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildStory() {
+  Widget _buildStory(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
     final isFinale = _slide == WrappedSlide.finale;
 
@@ -356,7 +363,8 @@ class _WrappedPageState extends State<WrappedPage>
       children: [
         GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTapUp: _onTapUp,
+          onTapUp: (details) =>
+              _onTapUp(details, MediaQuery.sizeOf(context).width),
           child: PageView.builder(
             controller: _pager,
             onPageChanged: _onPageChanged,
@@ -525,6 +533,54 @@ class _ProgressSegment extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Slides are composed for a phone held upright, so a wide screen shows them
+/// at that shape, in the middle; on its side, where it is also shorter than
+/// a phone is tall, they are laid out at a phone's height and drawn smaller.
+class _PhoneShape extends StatelessWidget {
+  static const _phoneHeight = 900.0;
+
+  final Color color;
+
+  /// Given a context that measures the phone rather than the screen.
+  final WidgetBuilder builder;
+
+  const _PhoneShape({required this.color, required this.builder});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        final scale = box.maxWidth > box.maxHeight
+            ? (box.maxHeight / _phoneHeight).clamp(0.65, 1.0)
+            : 1.0;
+        return PageFrame(
+          maxWidth: max(480, box.maxHeight * 0.62),
+          color: color,
+          child: Builder(
+            builder: (context) {
+              final media = MediaQuery.of(context);
+              final size = media.size / scale;
+              return FittedBox(
+                child: SizedBox.fromSize(
+                  size: size,
+                  child: MediaQuery(
+                    data: media.copyWith(
+                      size: size,
+                      padding: media.padding / scale,
+                      viewPadding: media.viewPadding / scale,
+                    ),
+                    child: Builder(builder: builder),
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 }

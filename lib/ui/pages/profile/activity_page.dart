@@ -4,6 +4,7 @@ import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/domain/badges.dart';
 import 'package:read_stats/domain/reading_activity.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// The kinds the full feed can be narrowed to.
 enum _ActivityFilter {
@@ -82,7 +83,8 @@ class _ActivityPageState extends State<ActivityPage> {
     }
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: GutteredAppBar(
+        child: AppBar(
         title: const Text('Activity'),
         bottom: filters.length <= 2
             ? null
@@ -91,7 +93,9 @@ class _ActivityPageState extends State<ActivityPage> {
                 child: _buildFilters(theme, filters),
               ),
       ),
-      body: ListView.builder(
+      ),
+      body: PageFrame(
+        child: ListView.builder(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
         itemCount: months.length,
         itemBuilder: (context, i) {
@@ -116,6 +120,7 @@ class _ActivityPageState extends State<ActivityPage> {
             ],
           );
         },
+        ),
       ),
     );
   }

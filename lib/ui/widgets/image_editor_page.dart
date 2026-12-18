@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:read_stats/data/models/cover_shape.dart';
 import 'package:read_stats/data/services/image_files.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Full-screen crop editor. The user pans, pinch-zooms and rotates the image
 /// inside a fixed-[aspectRatio] frame, and the framed region is captured on
@@ -288,7 +289,8 @@ class _ImageEditorPageState extends State<ImageEditorPage> {
     final cs = theme.colorScheme;
     return Scaffold(
       backgroundColor: cs.surface,
-      appBar: AppBar(
+      appBar: GutteredAppBar(
+        child: AppBar(
         backgroundColor: cs.surface,
         foregroundColor: cs.onSurface,
         elevation: 0,
@@ -299,7 +301,10 @@ class _ImageEditorPageState extends State<ImageEditorPage> {
         ),
         title: Text(widget.title),
       ),
-      body: Column(
+      ),
+      body: PageFrame(
+        color: cs.surface,
+        child: Column(
         children: [
           // Reposition hint — sits above the image and fades out once the user
           // starts adjusting.
@@ -440,6 +445,7 @@ class _ImageEditorPageState extends State<ImageEditorPage> {
             ),
           ),
         ],
+        ),
       ),
     );
   }

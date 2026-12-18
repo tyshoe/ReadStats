@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flex_color_picker/flex_color_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -87,7 +89,9 @@ class _AccentColorPickerState extends State<AccentColorPicker> {
                 borderRadius: 8,
                 spacing: 8,
                 runSpacing: 8,
-                wheelDiameter: MediaQuery.of(context).size.width * 0.7,
+                // The sheet stops widening on a tablet; the wheel does too.
+                wheelDiameter:
+                    min(MediaQuery.of(context).size.width, 440) * 0.7,
                 enableOpacity: false,
                 subheading: const Text('Select color shade'),
                 pickerTypeLabels: const {

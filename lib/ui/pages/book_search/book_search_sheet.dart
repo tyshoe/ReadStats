@@ -11,6 +11,7 @@ import 'package:read_stats/ui/pages/book_search/edition_picker_page.dart';
 import 'package:read_stats/ui/pages/book_search/widgets/search_result_tile.dart';
 import 'package:read_stats/ui/pages/book_search/widgets/search_start_view.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 class BookSearchSheet extends StatefulWidget {
   final SettingsViewModel settingsViewModel;
@@ -254,6 +255,7 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
     _dismissKeyboard();
     Navigator.of(context).push(
       MaterialPageRoute(
+        settings: FullWidthPage.settings,
         builder: (_) => BookScannerPage(
           settingsViewModel: widget.settingsViewModel,
           onSaved: () => widget.onSave(const {}),
@@ -272,6 +274,7 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
     if (result.edition == null && result.workKey != null) {
       final choice = await Navigator.of(context).push<EditionChoice>(
         MaterialPageRoute(
+          settings: FullWidthPage.settings,
           builder: (_) => EditionPickerPage(
             workKey: result.workKey,
             general: result,
@@ -288,6 +291,7 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
     if (!mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute(
+        settings: FullWidthPage.settings,
         builder: (_) => BookFormPage(
           searchResult: book,
           onSave: widget.onSave,
@@ -303,6 +307,7 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
     _dismissKeyboard();
     Navigator.of(context).push(
       MaterialPageRoute(
+        settings: FullWidthPage.settings,
         builder: (_) => BookFormPage(
           onSave: widget.onSave,
           settingsViewModel: widget.settingsViewModel,
@@ -323,7 +328,8 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
         !_isLoading && _error == null && (!_searched || _results.isEmpty);
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: GutteredAppBar(
+        child: AppBar(
         backgroundColor: theme.colorScheme.surfaceContainerHighest,
         titleSpacing: 0,
         title: TextField(
@@ -352,7 +358,9 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
             ),
         ],
       ),
-      body: GestureDetector(
+      ),
+      body: PageFrame(
+        child: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: _dismissKeyboard,
         child: Column(
@@ -367,6 +375,7 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
                 onAddManually: _openManualForm,
               ),
           ],
+          ),
         ),
       ),
     );

@@ -28,6 +28,8 @@ import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/goals_summary.dart';
 import 'package:read_stats/ui/widgets/hero_stats.dart';
 import 'package:read_stats/ui/widgets/image_editor_page.dart';
+import 'package:read_stats/ui/widgets/masonry.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// The reader's identity surface: avatar + name, lifetime headline stats, and
 /// a tiered achievements wall. Deliberately the "headline" to the Statistics
@@ -352,6 +354,7 @@ class _ProfilePageState extends State<ProfilePage> {
     if (!mounted) return;
     final edited = await Navigator.of(context).push<File>(
       MaterialPageRoute(
+        settings: FullWidthPage.settings,
         builder: (_) => ImageEditorPage(
           imageFile: source,
           aspectRatio: 1,
@@ -384,7 +387,8 @@ class _ProfilePageState extends State<ProfilePage> {
   void _openAchievements(Color accent) {
     AnalyticsService.instance.screen('achievements');
     Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => AchievementsPage(
+        settings: FullWidthPage.settings,
+        builder: (_) => AchievementsPage(
         books: widget.books,
         sessions: widget.sessions,
         accent: accent,
@@ -398,10 +402,29 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final accent = widget.settingsViewModel.accentColorNotifier.value;
+    // A tablet keeps the page to a phone-like column under a header that
+    // spans the screen; the margins still scroll the cards.
+    // On a tablet wide enough, the sections below the headline numbers sit
+    // in two columns, each about a phone's width.
+    final twoColumns = PageFrame.twoColumns(context);
+    final contentWidth = twoColumns
+        ? PageFrame.maxTwoColumnWidth
+        : PageFrame.maxPageWidth;
+    final gutter = PageFrame.gutter(
+      context,
+      maxWidth: contentWidth,
+      min: twoColumns ? 8 : 0,
+    );
+    Widget column(Widget child) => Padding(
+      padding: EdgeInsets.symmetric(horizontal: gutter),
+      child: child,
+    );
 
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
+      appBar: GutteredAppBar(
+        maxWidth: contentWidth,
+        child: AppBar(
         title: const Text('Profile'),
         backgroundColor:
             theme.scaffoldBackgroundColor.withValues(alpha: _appBarOpacity),
@@ -423,12 +446,14 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
         ],
       ),
+      ),
       body: ListView(
         controller: _scrollController,
         padding: const EdgeInsets.only(bottom: 32),
         children: [
-          _buildHeader(theme, accent),
-          RecapsCard(
+          _buildHeader(theme, accent, gutter),
+          for (final child in _arrange(twoColumns, [
+            RecapsCard(
             books: widget.books,
             sessions: widget.sessions,
             accent: accent,
@@ -458,7 +483,8 @@ class _ProfilePageState extends State<ProfilePage> {
             accent: accent,
             onOpen: (key) => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => TopBooksPage(
+                  settings: FullWidthPage.settings,
+                  builder: (_) => TopBooksPage(
                   books: widget.books,
                   settingsViewModel: widget.settingsViewModel,
                   initialKey: key,
@@ -472,16 +498,34 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
           _buildActivity(theme, accent),
+          ]))
+            column(child),
         ],
       ),
     );
   }
 
-  Widget _buildHeader(ThemeData theme, Color accent) {
+  /// The sections one under another, as on a phone; or in two columns,
+  /// under the recaps and headline numbers that run across both.
+  List<Widget> _arrange(bool twoColumns, List<Widget> sections) {
+    // The recaps, the space under them and the headline numbers.
+    const across = 3;
+    if (!twoColumns) return sections;
+    return [
+      ...sections.take(across),
+      Masonry(
+        spacing: 0,
+        runSpacing: 0,
+        children: sections.skip(across).toList(),
+      ),
+    ];
+  }
+
+  Widget _buildHeader(ThemeData theme, Color accent, double gutter) {
     final muted = theme.colorScheme.onSurfaceVariant;
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 48, 16, 24),
+      padding: EdgeInsets.fromLTRB(16 + gutter, MediaQuery.of(context).padding.top + 48, 16 + gutter, 24),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
@@ -669,6 +713,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 child: InkWell(
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
+                      settings: FullWidthPage.settings,
                       builder: (_) => SpendingPage(
                         books: widget.books,
                         sessions: widget.sessions,
@@ -722,6 +767,7 @@ class _ProfilePageState extends State<ProfilePage> {
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: FullWidthPage.settings,
         builder: (_) => GoalsPage(
           goalRepository: widget.goalRepository,
           settingsViewModel: widget.settingsViewModel,
@@ -792,7 +838,8 @@ class _ProfilePageState extends State<ProfilePage> {
 
   void _openActivity(Color accent) {
     Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => ActivityPage(
+        settings: FullWidthPage.settings,
+        builder: (_) => ActivityPage(
         entries: _activity,
         accent: accent,
         onBadgeTap: (e) => _showMedal(e.badge!, e.season),

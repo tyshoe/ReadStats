@@ -14,6 +14,7 @@ import 'package:read_stats/ui/pages/settings/widgets/restore_sheet.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/drive_logo.dart';
 import 'package:read_stats/ui/widgets/import_progress_dialog.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/top_notice.dart';
 
 /// Backup & Restore: where automatic backups go (Google Drive or a folder),
@@ -341,17 +342,21 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(
+      appBar: GutteredAppBar(
+        child: AppBar(
         title: const Text('Backup & Restore'),
         backgroundColor: colors.surfaceContainer,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
       ),
-      body: ValueListenableBuilder<AutoBackupStatus>(
+      ),
+      body: PageFrame(
+        child: ValueListenableBuilder<AutoBackupStatus>(
         valueListenable: _service.status,
         builder: (context, status, _) =>
             status.connected ? _connected(context, status) : _intro(context),
+        ),
       ),
     );
   }

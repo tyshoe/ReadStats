@@ -6,6 +6,7 @@ import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
 import 'package:read_stats/data/services/open_library_update_service.dart';
 import 'package:read_stats/ui/widgets/edition_completeness.dart';
+import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// What the reader chose: the changes to make, and the lookup they came
 /// from (its edition and work are linked when they're applied).
@@ -25,6 +26,7 @@ Future<OpenLibraryUpdateChoice?> openOpenLibraryUpdate({
 }) {
   return Navigator.of(context).push<OpenLibraryUpdateChoice>(
     MaterialPageRoute(
+      settings: FullWidthPage.settings,
       builder: (_) => OpenLibraryUpdatePage(
         book: book,
         coverPath: coverPath,
@@ -241,11 +243,14 @@ class _OpenLibraryUpdatePageState extends State<OpenLibraryUpdatePage> {
     }
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: GutteredAppBar(
+        child: AppBar(
         centerTitle: false,
         title: const Text('Update from Open Library'),
       ),
-      body: Column(
+      ),
+      body: PageFrame(
+        child: Column(
         children: [
           Expanded(child: body),
           if (button != null)
@@ -256,6 +261,7 @@ class _OpenLibraryUpdatePageState extends State<OpenLibraryUpdatePage> {
               ),
             ),
         ],
+        ),
       ),
     );
   }
