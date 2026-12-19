@@ -72,7 +72,7 @@ class _ImportExportPageState extends State<ImportExportPage> {
       _App(
         logo: 'assets/icon/bookmory.png',
         name: 'Bookmory',
-        file: 'Use its Database export (.bookmory)',
+        file: 'Use its Database export (.db) or a backup',
         onTap: () => widget.onImport(
           (report) => service.importBookmory(onProgress: report),
         ),

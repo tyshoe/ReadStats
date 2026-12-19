@@ -260,6 +260,18 @@ class BookEdition {
   static String languageNameOf(String code) =>
       _languageNames[code] ?? code.toUpperCase();
 
+  /// The code Open Library writes for a language given by its English name
+  /// ("English" → "eng") or already as one of the common codes; null for
+  /// anything else.
+  static String? languageCodeOf(String language) {
+    final s = language.trim().toLowerCase();
+    if (_languageNames.containsKey(s)) return s;
+    for (final MapEntry(:key, :value) in _languageNames.entries) {
+      if (value.toLowerCase() == s) return key;
+    }
+    return null;
+  }
+
   /// "Penguin Books · 2003 · Paperback" — whichever of those are known.
   String get summary => [
         ?publisher,

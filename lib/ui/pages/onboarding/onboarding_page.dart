@@ -514,7 +514,7 @@ class _ImportContentState extends State<_ImportContent> {
               ),
             ),
             title: 'Import from Bookmory',
-            subtitle: "Use Bookmory's 'Database' export (.bookmory)",
+            subtitle: "Use Bookmory's Database export (.db) or a backup",
             state: _states['bookmory']!,
             message: _messages['bookmory'],
             progress: _progress['bookmory'],

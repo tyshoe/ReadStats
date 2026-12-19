@@ -30,6 +30,7 @@ import 'package:read_stats/data/repositories/series_repository.dart';
 import 'package:read_stats/data/repositories/session_repository.dart';
 import 'package:read_stats/data/repositories/tag_repository.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
+import 'package:read_stats/data/services/book_search_service.dart';
 import 'package:read_stats/data/services/cover_service.dart';
 import 'package:read_stats/data/services/recap_store.dart';
 import 'package:read_stats/data/services/top_books_store.dart';
@@ -37,6 +38,7 @@ import 'package:read_stats/data/utils/date_utils.dart';
 import 'package:read_stats/data/utils/series_title.dart';
 import 'package:read_stats/domain/imported_reads.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:sqflite/sqflite.dart' show Database, openDatabase;
 
 part 'import_export_archive.dart';
 part 'import_export_bookmory.dart';
@@ -1104,13 +1106,15 @@ class ImportExportService {
 
   // ─── BOOKMORY IMPORT ───────────────────────────────────────────────────────
 
-  /// Import books from a Bookmory backup. The picked `.bookmory` file is a zip
-  /// whose portable data lives in `bookmory.db` — a sembast text database where
-  /// the first line is metadata and every other line is one JSON record
-  /// `{"key":…,"store":…,"value":{…}}`. We only read the `books` store (plus
-  /// `collections`, to resolve the "Favorite" collection). Sessions and notes
-  /// are intentionally not imported. Cover images are best-effort: Bookmory
-  /// stores only a URL, so each is re-downloaded and any failures are skipped.
+  /// Import books from a Bookmory export. Bookmory keeps its data in a
+  /// sembast database, whose records are `{store, key, value}` with a JSON
+  /// value. Three files carry it:
+  /// - the `.db` export, or `new_bookmory.db` inside a backup zip: SQLite,
+  ///   one record per row of its `entry` table;
+  /// - `bookmory.db` inside older `.bookmory` zips (until late 2026, beside
+  ///   `new_bookmory.db`): text, one JSON record per line.
+  /// See `_parseAndInsertBookmory` for what is read from them. Cover images
+  /// are best-effort: Bookmory stores only a URL, so each is re-downloaded.
   Future<ImportExportResult> importBookmory(
       {ImportProgressCallback? onProgress}) async {
     try {
@@ -1121,29 +1125,14 @@ class ImportExportService {
 
       onProgress?.call(const ImportProgress('Reading export…'));
       final bytes = await File(result.files.single.path!).readAsBytes();
-
-      // A .bookmory file is a zip (PK magic); extracted, it's the raw db text.
-      String? dbText;
-      final isZip = bytes.length >= 2 && bytes[0] == 0x50 && bytes[1] == 0x4B;
-      if (isZip) {
-        final archive = ZipDecoder().decodeBytes(bytes);
-        for (final f in archive.files) {
-          if (f.isFile &&
-              p.basename(f.name.replaceAll('\\', '/')) == 'bookmory.db') {
-            dbText = utf8.decode(f.content as List<int>);
-            break;
-          }
-        }
-        if (dbText == null) {
-          throw Exception(
-              'Not a Bookmory Database backup. In Bookmory, export using the '
-              '"Database" (.bookmory) format.');
-        }
-      } else {
-        dbText = utf8.decode(bytes);
+      final records = await _bookmoryRecords(bytes);
+      if (records == null) {
+        throw Exception(
+            "Not a Bookmory export. In Bookmory, export your books in the "
+            "Database (.db) format, or pick one of its backup files.");
       }
 
-      final imported = await _parseAndInsertBookmory(dbText, onProgress);
+      final imported = await _parseAndInsertBookmory(records, onProgress);
       if (imported.success) AnalyticsService.instance.dataImported('bookmory');
       return imported;
     } catch (e) {
@@ -1151,6 +1140,111 @@ class ImportExportService {
       return ImportExportResult(success: false, message: 'Import failed: $e');
     } finally {
       clearPickedFiles();
+    }
+  }
+
+  /// The live records of a Bookmory file — a SQLite `.db`, a zip holding
+  /// one, or the older text database, bare or zipped — or null when [bytes]
+  /// are none of those.
+  Future<List<BookmoryRecord>?> _bookmoryRecords(Uint8List bytes) async {
+    final isZip = bytes.length >= 2 && bytes[0] == 0x50 && bytes[1] == 0x4B;
+    if (!isZip) {
+      return _isSqlite(bytes)
+          ? _bookmorySqliteRecords(bytes)
+          : _bookmoryTextRecords(utf8.decode(bytes, allowMalformed: true));
+    }
+    final files = {
+      for (final f in ZipDecoder().decodeBytes(bytes).files)
+        if (f.isFile)
+          p.basename(f.name.replaceAll('\\', '/')): f.content as List<int>,
+    };
+    // Both are the same data where a zip has both; the SQLite one is what
+    // Bookmory writes now.
+    if (files['new_bookmory.db'] case final db? when _isSqlite(db)) {
+      return _bookmorySqliteRecords(Uint8List.fromList(db));
+    }
+    if (files['bookmory.db'] case final text?) {
+      return _bookmoryTextRecords(utf8.decode(text, allowMalformed: true));
+    }
+    return null;
+  }
+
+  static bool _isSqlite(List<int> bytes) =>
+      bytes.length >= 16 &&
+      String.fromCharCodes(bytes.sublist(0, 15)) == 'SQLite format 3';
+
+  /// The rows of a SQLite Bookmory database's `entry` table, less deleted
+  /// ones. sqflite only opens files, so [bytes] go through a temporary one.
+  Future<List<BookmoryRecord>?> _bookmorySqliteRecords(Uint8List bytes) async {
+    final dir = await getTemporaryDirectory();
+    final file = File(p.join(dir.path,
+        'bookmory_import_${DateTime.now().microsecondsSinceEpoch}.db'));
+    await file.writeAsBytes(bytes, flush: true);
+    Database? db;
+    try {
+      db = await openDatabase(file.path, readOnly: true, singleInstance: false);
+      final tables = await db.query('sqlite_master',
+          where: "type = 'table' AND name = 'entry'");
+      if (tables.isEmpty) return null;
+      final rows = await db.query('entry',
+          columns: ['store', 'key', 'value', 'deleted']);
+      return [
+        for (final row in rows)
+          if (row['deleted'] != 1)
+            if (_decodeBookmoryValue(row['value']) case final value?)
+              (
+                store: row['store'].toString(),
+                key: row['key'].toString(),
+                value: value,
+              ),
+      ];
+    } finally {
+      await db?.close();
+      if (await file.exists()) await file.delete();
+    }
+  }
+
+  /// The records of the older text database: a meta line, then one JSON
+  /// record per line, where a later line for the same record replaces it
+  /// and `"deleted": true` removes it.
+  List<BookmoryRecord>? _bookmoryTextRecords(String text) {
+    final byId = <(String, String), BookmoryRecord>{};
+    var sawMeta = false;
+    for (final raw in const LineSplitter().convert(text)) {
+      final line = raw.trim();
+      if (line.isEmpty) continue;
+      final Object? decoded;
+      try {
+        decoded = jsonDecode(line);
+      } catch (_) {
+        continue; // a malformed line
+      }
+      if (decoded is! Map) continue;
+      if (decoded['sembast'] != null) sawMeta = true;
+      final store = decoded['store'];
+      if (store == null) continue;
+      final id = (store.toString(), decoded['key'].toString());
+      final value = decoded['value'];
+      if (decoded['deleted'] == true || value is! Map) {
+        byId.remove(id);
+      } else {
+        byId[id] = (
+          store: id.$1,
+          key: id.$2,
+          value: Map<String, dynamic>.from(value),
+        );
+      }
+    }
+    return sawMeta || byId.isNotEmpty ? byId.values.toList() : null;
+  }
+
+  static Map<String, dynamic>? _decodeBookmoryValue(Object? value) {
+    if (value == null) return null;
+    try {
+      final decoded = jsonDecode(value.toString());
+      return decoded is Map ? Map<String, dynamic>.from(decoded) : null;
+    } catch (_) {
+      return null;
     }
   }
 
