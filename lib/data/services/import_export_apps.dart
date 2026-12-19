@@ -104,10 +104,7 @@ extension ImportFromApps on ImportExportService {
       if (candidates.isEmpty) {
         throw const ImportFileException('No books found in this file.');
       }
-      final benchCheck = Stopwatch()..start(); // BENCH
       await checkAgainstLibrary(candidates);
-      // ignore: avoid_print
-      print('BENCH after check=${benchCheck.elapsedMilliseconds}ms'); // BENCH
       return candidates;
     } finally {
       clearPickedFiles();
@@ -153,7 +150,6 @@ extension ImportFromApps on ImportExportService {
       };
       var books = 0, sessions = 0, newTags = 0, failed = 0;
       final covers = <(int, String)>[];
-      final benchBooks = Stopwatch()..start(); // BENCH
 
       for (final (i, c) in chosen.indexed) {
         onBook?.call(i, ImportBookStatus.adding);
@@ -220,13 +216,7 @@ extension ImportFromApps on ImportExportService {
         }
       }
 
-      benchBooks.stop(); // BENCH
-      final benchCovers = Stopwatch()..start(); // BENCH
       final coversAdded = await _downloadCovers(covers, onCovers);
-      // ignore: avoid_print
-      print('BENCH after books=${benchBooks.elapsedMilliseconds}ms ' // BENCH
-          'covers=${benchCovers.elapsedMilliseconds}ms added=$books ' // BENCH
-          'covers=$coversAdded sessions=$sessions'); // BENCH
       if (books > 0) AnalyticsService.instance.dataImported(source.analytics);
       return ImportOutcome(
         books: books,

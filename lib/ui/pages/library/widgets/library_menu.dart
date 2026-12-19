@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 /// What the library's overflow menu can do.
-enum LibraryMenuAction { planner, shareImage, shareText, findSeries }
+enum LibraryMenuAction { planner, health, shareImage, shareText, findSeries }
 
 /// The library's overflow menu, for what isn't a way of viewing the list:
-/// the reading planner, sharing the list, and finding series in titles.
+/// the reading planner, the library's health, sharing the list, and
+/// finding series in titles.
 /// Layout, sort and filters — series grouping among them — live in the View
 /// sheet.
 class LibraryMenu extends StatelessWidget {
@@ -21,6 +22,10 @@ class LibraryMenu extends StatelessWidget {
         PopupMenuItem(
           value: LibraryMenuAction.planner,
           child: Text('Reading planner'),
+        ),
+        PopupMenuItem(
+          value: LibraryMenuAction.health,
+          child: Text('Library health'),
         ),
         PopupMenuItem(
           value: LibraryMenuAction.shareImage,

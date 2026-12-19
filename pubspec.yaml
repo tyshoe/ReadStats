@@ -1,7 +1,7 @@
 name: read_stats
 description: "A private, minimal book tracker."
 publish_to: "none"
-version: 1.4.1+36
+version: 1.4.2+37
 
 environment:
   sdk: ^3.11.1

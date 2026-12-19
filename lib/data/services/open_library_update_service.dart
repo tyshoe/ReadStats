@@ -258,6 +258,137 @@ class OpenLibraryUpdate {
     );
   }
 
+  /// What Open Library has for the details [book] is missing — the "could
+  /// be" on Library health, and what its "Review and add all" saves. Only
+  /// additions, so [changes] all have no current value, and [apply] links
+  /// the book to what was looked up, as [check]'s do.
+  ///
+  /// Lighter than [check]: only what's missing is looked up (the edition
+  /// only for its own details, the editions list behind the first-published
+  /// year only when that's missing), nothing that's there is compared, and
+  /// author and series aren't asked for.
+  ///
+  /// Throws [BookSearchException] when Open Library can't be reached.
+  static Future<OpenLibraryUpdate> additions(
+    Map<String, dynamic> book, {
+    required bool hasCover,
+  }) async {
+    bool noText(String column) => _text(book[column]) == null;
+    bool noNumber(String column) {
+      final v = book[column];
+      return v is! num || v <= 0;
+    }
+
+    final nowType = book['book_type_id'] as int?;
+    final audio = nowType == BookType.audiobook;
+    final wantsEdition = !hasCover ||
+        (audio
+            ? noNumber('duration_minutes') || noText('narrator')
+            : noNumber('page_count')) ||
+        noText('isbn') ||
+        noText('edition_publisher') ||
+        noNumber('edition_year') ||
+        noText('language');
+    final wantsDescription = noText('description');
+    final wantsYear = noNumber('first_published');
+    var workKey = _text(book['open_library_key']);
+    if (!wantsEdition && !wantsDescription && !wantsYear) {
+      return OpenLibraryUpdate(edition: null, workKey: workKey, changes: []);
+    }
+
+    final editionKey = _text(book['open_library_edition_key']);
+    final isbn = _text(book['isbn']);
+    ({BookEdition edition, String? workKey})? found;
+    // The edition also finds the work when only the ISBN is known.
+    if (wantsEdition || workKey == null) {
+      if (editionKey != null && editionKey.startsWith('/books/')) {
+        found = await BookSearchService.editionByKey(editionKey);
+      }
+      if (found == null && BookSearchService.asIsbn(isbn ?? '') != null) {
+        found = await BookSearchService.editionByIsbn(isbn!);
+      }
+    }
+    final looked = found?.edition;
+    final theirType = looked?.bookTypeId;
+    final isOtherFormat = nowType != null &&
+        theirType != null &&
+        (nowType == BookType.audiobook) != (theirType == BookType.audiobook);
+    final edition = isOtherFormat ? null : looked;
+    workKey = found?.workKey ?? workKey;
+
+    final changes = <DetailChange>[];
+    void add(BookDetail detail, String label, String shown, Object value) =>
+        changes.add(DetailChange(
+          detail: detail,
+          label: label,
+          current: null,
+          proposed: shown,
+          value: value,
+        ));
+
+    if (edition != null) {
+      final cover = edition.coverUrl;
+      if (!hasCover && cover != null) {
+        add(BookDetail.cover, 'Cover', 'Open Library cover', cover);
+      }
+      if (audio) {
+        final length = edition.durationMinutes ?? 0;
+        if (noNumber('duration_minutes') && length > 0) {
+          add(BookDetail.length, 'Length', _length(length), length);
+        }
+        final narrator = _text(edition.narrator);
+        if (noText('narrator') && narrator != null) {
+          add(BookDetail.narrator, 'Narrator', narrator, narrator);
+        }
+      } else {
+        final pages = edition.pageCount ?? 0;
+        if (noNumber('page_count') && pages > 0) {
+          add(BookDetail.pages, 'Pages', '$pages', pages);
+        }
+      }
+      final theirIsbn = edition.isbn;
+      if (noText('isbn') && theirIsbn != null) {
+        add(BookDetail.isbn, 'ISBN', theirIsbn, theirIsbn);
+      }
+      final publisher = _text(edition.publisher);
+      if (noText('edition_publisher') && publisher != null) {
+        add(BookDetail.publisher, 'Publisher', publisher, publisher);
+      }
+      final year = edition.year;
+      if (noNumber('edition_year') && year != null) {
+        add(BookDetail.editionYear, 'Edition published', '$year', year);
+      }
+      final language = edition.language;
+      if (noText('language') && language != null) {
+        add(BookDetail.language, 'Language',
+            BookEdition.languageNameOf(language), language);
+      }
+    }
+    // Neither of these throws: each is null on any failure.
+    final (description, firstYear) = await (
+      wantsDescription
+          ? BookSearchService.descriptionFor(edition: looked, workKey: workKey)
+          : Future<String?>.value(),
+      wantsYear
+          ? BookSearchService.firstPublishedYear(workKey)
+          : Future<int?>.value(),
+    ).wait;
+    if (firstYear != null && firstYear > 0) {
+      add(BookDetail.firstPublished, 'First published', '$firstYear',
+          firstYear);
+    }
+    final about = _text(description);
+    if (about != null) {
+      add(BookDetail.description, 'Description', about, about);
+    }
+    return OpenLibraryUpdate(
+      edition: edition,
+      workKey: workKey,
+      changes: changes,
+      otherFormat: isOtherFormat ? looked : null,
+    );
+  }
+
   /// Saves the [chosen] changes to book [bookId], with the links to Open
   /// Library that go with them. Returns how many were saved — a cover that
   /// fails to download isn't.

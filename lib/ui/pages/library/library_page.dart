@@ -14,6 +14,7 @@ import 'package:read_stats/domain/series_progress.dart';
 import 'package:read_stats/ui/pages/book/book_detail_page.dart';
 import 'package:read_stats/ui/pages/book/book_form_page.dart';
 import 'package:read_stats/ui/pages/book_search/book_search_sheet.dart';
+import 'package:read_stats/ui/pages/library/library_health_page.dart';
 import 'package:read_stats/ui/pages/library/widgets/active_filter_chips.dart';
 import 'package:read_stats/ui/pages/library/widgets/book_grid.dart';
 import 'package:read_stats/ui/pages/library/widgets/book_row.dart';
@@ -429,6 +430,18 @@ class _LibraryPageState extends State<LibraryPage> {
       MaterialPageRoute(
         settings: FullWidthPage.settings,
         builder: (_) => const PlannerPage(),
+      ),
+    );
+  }
+
+  void _navigateToHealthPage() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        settings: FullWidthPage.settings,
+        builder: (_) => LibraryHealthPage(
+          settingsViewModel: widget.settingsViewModel,
+        ),
       ),
     );
   }
@@ -953,6 +966,7 @@ class _LibraryPageState extends State<LibraryPage> {
           LibraryMenu(
             onSelected: (action) => switch (action) {
               LibraryMenuAction.planner => _navigateToPlannerPage(),
+              LibraryMenuAction.health => _navigateToHealthPage(),
               LibraryMenuAction.shareImage => _shareLibraryAsImage(),
               LibraryMenuAction.shareText => _shareLibraryAsText(),
               LibraryMenuAction.findSeries => _findSeriesInTitles(),

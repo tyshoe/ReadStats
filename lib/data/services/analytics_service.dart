@@ -5,6 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:read_stats/data/models/book_type.dart';
+import 'package:read_stats/domain/library_completeness.dart';
 import 'package:read_stats/firebase_options.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -203,8 +204,23 @@ class AnalyticsService {
   /// One of a book's Open Library links (its work or edition) was opened.
   void openLibraryOpened() => _log('open_library_opened');
 
+  /// Library health' Open Library check ran to the end: the share of
+  /// details filled in now, and what it could be with everything Open
+  /// Library has, each in steps of 10 ("70-79").
+  void libraryChecked({required double filled, required double possible}) =>
+      _log('library_checked', {
+        'filled': _tens(filled),
+        'possible': _tens(possible),
+      });
+
+  /// A book was linked to the edition the reader chose. [source]:
+  /// `library_health`.
+  void openLibraryLinked({required String source}) =>
+      _log('open_library_linked', {'source': source});
+
   /// Details from the "Update from Open Library" page were taken. [source]:
-  /// `book_page` (saved at once) or `edit_form` (filled into the form);
+  /// `book_page` or `library_health` (saved at once) or `edit_form`
+  /// (filled into the form);
   /// [changes], how many.
   void openLibraryUpdated({required String source, required int changes}) =>
       _log('open_library_updated', {'source': source, 'changes': changes});
@@ -311,7 +327,11 @@ class AnalyticsService {
   ///   "1000+"), so the dashboard can split users by it without an exact count;
   /// - `main_format`: `physical`, `ebook` or `audiobook` when more than half
   ///   the books are that format, else `mixed` (`none` when empty);
-  /// - `demo_library`: `true` while it's the generated demo library.
+  /// - `demo_library`: `true` while it's the generated demo library;
+  /// - `ol_linked` and `details_filled`: the Library health page's two
+  ///   scores — the share of books linked to Open Library and of details
+  ///   filled in — in steps of 10 ("0-9", … "90-99", "100"; `none` when
+  ///   empty), so the dashboard can see how well libraries are set up.
   void setLibrary(List<Map<String, dynamic>> books) {
     if (!_sending) return;
     final count = books.length;
@@ -342,6 +362,19 @@ class AnalyticsService {
     });
 
     _setProperty('demo_library', '$_demoLibrary');
+
+    final completeness = LibraryCompleteness.from(books);
+    String tens(double share) => count == 0 ? 'none' : _tens(share);
+    _setProperty('ol_linked', tens(completeness.linkedShare));
+    _setProperty('details_filled', tens(completeness.filledShare));
+  }
+
+  /// A share in steps of 10: "0-9", … "90-99", "100".
+  static String _tens(double share) {
+    final p = (share * 100).floor();
+    if (p >= 100) return '100';
+    final low = p ~/ 10 * 10;
+    return '$low-${low + 9}';
   }
 
   /// Remembered whether or not sharing is on, so the property is right once

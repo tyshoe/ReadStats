@@ -82,6 +82,16 @@ import 'package:read_stats/data/services/top_books_store.dart';
 ///   add, and books known only by a made-up ISBN come back "not found".
 ///   Those last are also unlinked, so the Library's Open Library filter
 ///   (Linked / Not linked) has books on both sides.
+/// * Library health (Library ⋮ menu) gets every link state from the same
+///   data: books linked to an edition, two to the work only, unlinked ones
+///   with an ISBN to find them by and bare ones with none. Covers, ISBNs,
+///   descriptions, languages, publishers, page counts, lengths and
+///   first-published years are each missing from a few books, and some
+///   finished books have no rating, so its counts run from bare to
+///   complete and every "No …" chip has books under it. Its Link button
+///   has something to find for each: the work-only books list their work's
+///   editions, and the unlinked ones (made-up ISBNs or none) fall back to
+///   their public-domain titles and authors, which Open Library has.
 /// * Series: Sherlock Holmes #1 and #3 (a gap at #2 on purpose), plus #2
 ///   sitting unlinked with the series in its title, for "Find series in
 ///   titles"; and The d'Artagnan Romances with #1 in progress and #2 waiting,

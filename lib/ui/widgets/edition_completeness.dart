@@ -42,42 +42,66 @@ class EditionCompletenessBadge extends StatelessWidget {
 
   /// "6/7 · no format", "5/7 · no cover, format", "4/7 · no cover, format
   /// +1" — the first two missing, by name.
-  static String labelFor(List<({String label, bool has, String? value})> checks) {
-    final missing = [
-      for (final c in checks)
-        if (!c.has) c.label.toLowerCase(),
-    ];
+  static String labelFor(int of, List<String> missing) {
     if (missing.isEmpty) return 'All details';
-    final named = missing.take(2).join(', ');
+    final names = missing.map((m) => m.toLowerCase());
+    final named = names.take(2).join(', ');
     final more = missing.length > 2 ? ' +${missing.length - 2}' : '';
-    return '${checks.length - missing.length}/${checks.length} · no $named$more';
+    return '${of - missing.length}/$of · no $named$more';
   }
+
+  @override
+  Widget build(BuildContext context) {
+    final checks = edition.detailChecks;
+    return CompletenessPill(
+      of: checks.length,
+      missing: [
+        for (final c in checks)
+          if (!c.has) c.label,
+      ],
+      onTap: () => showEditionCompletenessSheet(
+        context: context,
+        edition: edition,
+        onUse: onUse,
+      ),
+    );
+  }
+}
+
+/// The ring-and-count pill itself: a ring that fills with how many of [of]
+/// details are there, coloured by [EditionCompletenessBadge.colorFor], and
+/// "6/7 · no format" or "All details" beside it. Used for editions and for
+/// the reader's own books.
+class CompletenessPill extends StatelessWidget {
+  final int of;
+  final List<String> missing;
+  final VoidCallback? onTap;
+
+  const CompletenessPill({
+    super.key,
+    required this.of,
+    required this.missing,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final checks = edition.detailChecks;
-    final has = checks.where((c) => c.has).length;
-    final color = colorFor(cs, has, checks.length);
+    final has = of - missing.length;
+    final color = EditionCompletenessBadge.colorFor(cs, has, of);
     final radius = BorderRadius.circular(12);
     return Semantics(
-      button: true,
-      label: has == checks.length
-          ? 'All ${checks.length} details'
-          : '$has of ${checks.length} details',
-      hint: 'Shows which ones',
+      button: onTap != null,
+      label: has == of ? 'All $of details' : '$has of $of details',
+      hint: onTap == null ? null : 'Shows which ones',
       excludeSemantics: true,
       child: Material(
         color: color.withValues(alpha: 0.14),
         borderRadius: radius,
         child: InkWell(
           borderRadius: radius,
-          onTap: () => showEditionCompletenessSheet(
-            context: context,
-            edition: edition,
-            onUse: onUse,
-          ),
+          onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(6, 3, 9, 3),
             child: Row(
@@ -86,7 +110,7 @@ class EditionCompletenessBadge extends StatelessWidget {
                 SizedBox.square(
                   dimension: 13,
                   child: CircularProgressIndicator(
-                    value: has / checks.length,
+                    value: of == 0 ? 1 : has / of,
                     strokeWidth: 2.5,
                     color: color,
                     backgroundColor: color.withValues(alpha: 0.25),
@@ -95,7 +119,7 @@ class EditionCompletenessBadge extends StatelessWidget {
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
-                    labelFor(checks),
+                    EditionCompletenessBadge.labelFor(of, missing),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelSmall?.copyWith(
