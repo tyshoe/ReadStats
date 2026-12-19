@@ -20,6 +20,21 @@ extension TagQueries on DatabaseHelper {
     });
   }
 
+  /// Links [bookId] to each of [tagIds] in one batch; links it already has
+  /// are left as they are.
+  Future<void> addTagsToBook(int bookId, Iterable<int> tagIds) async {
+    final db = await database;
+    final batch = db.batch();
+    for (final tagId in tagIds) {
+      batch.insert(
+        'book_tags',
+        {'book_id': bookId, 'tag_id': tagId},
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    }
+    await batch.commit(noResult: true);
+  }
+
   Future<int> removeTagFromBook(int bookId, int tagId) async {
     final db = await database;
     return await db.delete(

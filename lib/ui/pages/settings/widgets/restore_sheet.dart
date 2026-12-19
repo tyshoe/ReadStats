@@ -397,13 +397,13 @@ class _RestoreSheetState extends State<_RestoreSheet> {
         ),
         const SizedBox(height: 16),
         if (empty)
-          _Note(
+          SheetNote(
             icon: Icons.info,
             color: colors.onSurfaceVariant,
             text: 'Your library is empty, so nothing will be replaced.',
           )
         else if (library != null)
-          _Note(
+          SheetNote(
             icon: Icons.warning,
             color: colors.error,
             text: loses
@@ -468,7 +468,7 @@ class _RestoreSheetState extends State<_RestoreSheet> {
     final colors = theme.colorScheme;
     final summary = _result?.summary;
     if (summary == null) {
-      return _Note(
+      return SheetNote(
         icon: Icons.check_circle,
         color: colors.primary,
         text: _result?.message ?? '',
@@ -485,17 +485,17 @@ class _RestoreSheetState extends State<_RestoreSheet> {
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
           child: Row(
             children: [
-              _Stat(value: summary.books, label: 'books'),
-              _Stat(value: summary.sessions, label: 'sessions'),
-              _Stat(value: summary.covers, label: 'covers'),
-              _Stat(value: summary.tags, label: 'tags'),
-              _Stat(value: summary.goals, label: 'goals'),
+              SheetStat(value: summary.books, label: 'books'),
+              SheetStat(value: summary.sessions, label: 'sessions'),
+              SheetStat(value: summary.covers, label: 'covers'),
+              SheetStat(value: summary.tags, label: 'tags'),
+              SheetStat(value: summary.goals, label: 'goals'),
             ],
           ),
         ),
         if (summary.skipped > 0) ...[
           const SizedBox(height: 16),
-          _Note(
+          SheetNote(
             icon: Icons.info,
             color: colors.onSurfaceVariant,
             text: '${summary.skipped} '
@@ -510,7 +510,7 @@ class _RestoreSheetState extends State<_RestoreSheet> {
 
   Widget _failedBody(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return _Note(
+    return SheetNote(
       icon: Icons.error,
       color: colors.error,
       text: _result?.message ?? '',
@@ -519,12 +519,12 @@ class _RestoreSheetState extends State<_RestoreSheet> {
 }
 
 /// A line of explanation with its icon: a warning, a note, an error.
-class _Note extends StatelessWidget {
+class SheetNote extends StatelessWidget {
   final IconData icon;
   final Color color;
   final String text;
 
-  const _Note({required this.icon, required this.color, required this.text});
+  const SheetNote({super.key, required this.icon, required this.color, required this.text});
 
   @override
   Widget build(BuildContext context) {
@@ -547,11 +547,11 @@ class _Note extends StatelessWidget {
 }
 
 /// One count of what came back: the number above its word.
-class _Stat extends StatelessWidget {
+class SheetStat extends StatelessWidget {
   final int value;
   final String label;
 
-  const _Stat({required this.value, required this.label});
+  const SheetStat({super.key, required this.value, required this.label});
 
   @override
   Widget build(BuildContext context) {

@@ -86,6 +86,10 @@ class TagRepository {
     }
   }
 
+  /// Links [bookId] to every tag in [tagIds] at once, for imports.
+  Future<void> addTagsToBook(int bookId, Iterable<int> tagIds) =>
+      _databaseHelper.addTagsToBook(bookId, tagIds);
+
   Future<int> removeTagFromBook(int bookId, int tagId) async {
     final db = await _databaseHelper.database;
     return await db.delete(

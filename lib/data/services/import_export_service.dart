@@ -11,6 +11,7 @@ import 'package:flutter/painting.dart' show FileImage, PaintingBinding;
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:read_stats/data/database/database_helper.dart' show TableChangeNotifier;
 import 'package:read_stats/data/demo/demo_covers.dart';
 import 'package:read_stats/data/demo/demo_data.dart';
 import 'package:read_stats/data/models/book.dart';
@@ -40,6 +41,7 @@ import 'package:read_stats/domain/imported_reads.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sqflite/sqflite.dart' show Database, openDatabase;
 
+part 'import_export_apps.dart';
 part 'import_export_archive.dart';
 part 'import_export_bookmory.dart';
 part 'import_export_goodreads.dart';
@@ -1077,70 +1079,25 @@ class ImportExportService {
     );
   }
 
-  Future<ImportExportResult> importGoodreadsCSV(
-      {ImportProgressCallback? onProgress}) async {
-    try {
-      final result = await _pickFile(onProgress);
-      if (result == null) {
-        return const ImportExportResult(success: false, message: 'Cancelled.');
-      }
-
-      onProgress?.call(const ImportProgress('Importing books…'));
-      final csvString = await File(result.files.single.path!).readAsString();
-      final rows = _parseGoodreadsCSV(csvString);
-      if (rows.length <= 1) throw Exception('CSV has no data rows.');
-
-      final count = await _parseAndInsertGoodreadsBooks(rows);
-      AnalyticsService.instance.dataImported('goodreads');
-      return ImportExportResult(
-        success: true,
-        message: 'Imported $count books successfully.',
-      );
-    } catch (e) {
-      if (kDebugMode) print('Import error (goodreads): $e');
-      return ImportExportResult(success: false, message: 'Import failed: $e');
-    } finally {
-      clearPickedFiles();
-    }
-  }
-
   // ─── BOOKMORY IMPORT ───────────────────────────────────────────────────────
 
-  /// Import books from a Bookmory export. Bookmory keeps its data in a
-  /// sembast database, whose records are `{store, key, value}` with a JSON
-  /// value. Three files carry it:
+  /// The books of a Bookmory export (see [ImportFromApps.readImport]).
+  /// Bookmory keeps its data in a sembast database, whose records are
+  /// `{store, key, value}` with a JSON value. Three files carry it:
   /// - the `.db` export, or `new_bookmory.db` inside a backup zip: SQLite,
   ///   one record per row of its `entry` table;
   /// - `bookmory.db` inside older `.bookmory` zips (until late 2026, beside
   ///   `new_bookmory.db`): text, one JSON record per line.
-  /// See `_parseAndInsertBookmory` for what is read from them. Cover images
-  /// are best-effort: Bookmory stores only a URL, so each is re-downloaded.
-  Future<ImportExportResult> importBookmory(
-      {ImportProgressCallback? onProgress}) async {
-    try {
-      final result = await _pickFile(onProgress);
-      if (result == null) {
-        return const ImportExportResult(success: false, message: 'Cancelled.');
-      }
-
-      onProgress?.call(const ImportProgress('Reading export…'));
-      final bytes = await File(result.files.single.path!).readAsBytes();
-      final records = await _bookmoryRecords(bytes);
-      if (records == null) {
-        throw Exception(
-            "Not a Bookmory export. In Bookmory, export your books in the "
-            "Database (.db) format, or pick one of its backup files.");
-      }
-
-      final imported = await _parseAndInsertBookmory(records, onProgress);
-      if (imported.success) AnalyticsService.instance.dataImported('bookmory');
-      return imported;
-    } catch (e) {
-      if (kDebugMode) print('Import error (bookmory): $e');
-      return ImportExportResult(success: false, message: 'Import failed: $e');
-    } finally {
-      clearPickedFiles();
+  /// See `_bookmoryCandidates` for what is read from them.
+  Future<List<ImportCandidate>> _bookmoryCandidatesFromFile(
+      Uint8List bytes) async {
+    final records = await _bookmoryRecords(bytes);
+    if (records == null) {
+      throw const ImportFileException(
+          'Not a Bookmory export. In Bookmory, export your books in the '
+          'Database (.db) format, or pick one of its backup files.');
     }
+    return _bookmoryCandidates(records);
   }
 
   /// The live records of a Bookmory file — a SQLite `.db`, a zip holding

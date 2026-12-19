@@ -8,8 +8,8 @@ typedef BookmoryRecord = ({
   Map<String, dynamic> value,
 });
 
-/// Reading a Bookmory export's records into ReadStats books: their reads,
-/// reading sessions, series, tags and (best-effort) covers.
+/// Reading a Bookmory export's records into import candidates: books with
+/// their reads, reading sessions, series, tags and cover links.
 ///
 /// Bookmory publishes no format, so this follows what its exports hold
 /// (December 2026). Stores appear only once a reader has used them:
@@ -21,10 +21,7 @@ typedef BookmoryRecord = ({
 ///   not read (authors and the rest are repeated on each book; ReadStats
 ///   has nowhere for notes).
 extension _BookmoryImport on ImportExportService {
-  Future<ImportExportResult> _parseAndInsertBookmory(
-    List<BookmoryRecord> records,
-    ImportProgressCallback? onProgress,
-  ) async {
+  List<ImportCandidate> _bookmoryCandidates(List<BookmoryRecord> records) {
     final books = <Map<String, dynamic>>[];
     final collectionNames = <String, String>{}; // key → name
     final seriesNames = <String, String>{}; // key → name
@@ -39,76 +36,27 @@ extension _BookmoryImport on ImportExportService {
       }
     }
 
-    if (books.isEmpty) {
-      throw Exception('No books found in this Bookmory export.');
-    }
-
-    final readRepository = ReadRepository();
-    final sessionRepository = SessionRepository();
-    final seriesRepository = SeriesRepository();
-    var inserted = 0;
-    var covers = 0;
-    var sessions = 0;
-    var skipped = 0;
-    for (final (i, b) in books.indexed) {
-      // Each book waits on its cover's download, so this is the whole wait.
-      onProgress?.call(
-        ImportProgress(
-          'Importing books · $i of ${books.length}',
-          i / books.length,
-        ),
-      );
+    final candidates = <ImportCandidate>[];
+    for (final b in books) {
       try {
-        final book = _bookFromBookmory(b, collectionNames, seriesNames);
-        // Importing the same export twice, or an older backup after a newer
-        // one, shouldn't double the library.
-        if (await bookRepository.doesBookExist(book.title, book.author)) {
-          skipped++;
-          continue;
-        }
-        await seriesRepository.resolveNames([book]);
-        final id = await bookRepository.addBook(book);
-        book.id = id;
         // Each of Bookmory's reads becomes one here, with its own dates,
-        // stars and review, in place of the one the row gave. Sessions go in
-        // first so the reads take them, each to the read it falls in.
-        if (_bookmoryReads(b, id) case final reads?) {
-          final made = _bookmorySessions(b, id);
-          if (made.isNotEmpty) {
-            await sessionRepository.addSessionsBatch(made);
-            sessions += made.length;
-          }
-          await readRepository.importReads(id, reads);
-        }
-        await _attachBookmoryTags(id, b['tags']);
-
-        // Covers are best-effort: Bookmory only keeps a URL, so re-download
-        // and persist it locally; a failed/blocked URL just leaves no cover.
-        final url = _nullableString(b['image']);
-        if (url != null && url.startsWith('http')) {
-          final file = await CoverService.downloadFromUrl(url);
-          if (file != null) {
-            book.coverPath = await CoverService.saveFromPath(id, file.path);
-            await bookRepository.updateCoverPath(id, book.coverPath);
-            covers++;
-          }
-        }
-        inserted++;
+        // stars and review, in place of the one the row gives; its sessions
+        // go with them.
+        final reads = _bookmoryReads(b, 0);
+        candidates.add(ImportCandidate(
+          book: _bookFromBookmory(b, collectionNames, seriesNames),
+          reads: reads,
+          sessions: reads == null ? const [] : _bookmorySessions(b, 0),
+          tags: _bookmoryTags(b['tags']),
+          // Bookmory keeps only a link to the cover, downloaded once the
+          // book is in.
+          coverUrl: _nullableString(b['image']),
+        ));
       } catch (e) {
         if (kDebugMode) print('Skipping Bookmory book: $e');
       }
     }
-
-    final noun = inserted == 1 ? 'book' : 'books';
-    final already = skipped == 0
-        ? ''
-        : ' Skipped $skipped already in your library.';
-    return ImportExportResult(
-      success: true,
-      message:
-          'Imported $inserted $noun, $covers covers and $sessions '
-          'sessions from Bookmory.$already',
-    );
+    return candidates;
   }
 
   Book _bookFromBookmory(
@@ -416,37 +364,16 @@ extension _BookmoryImport on ImportExportService {
     }
   }
 
-  /// Look up an existing tag by exact (case-insensitive) name or create it,
-  /// then link it to [bookId]. Bookmory stores tags as a `#a #b` string.
-  Future<void> _attachBookmoryTags(int bookId, dynamic tagsField) async {
-    if (tagsField == null) return;
-    final names = tagsField
+  /// The tags in Bookmory's `#a #b` string.
+  List<String> _bookmoryTags(Object? tagsField) {
+    if (tagsField == null) return const [];
+    return tagsField
         .toString()
         .split(RegExp(r'\s+'))
         .map((t) => t.replaceFirst('#', '').trim())
         .where((t) => t.isNotEmpty)
-        .toSet();
-
-    for (final name in names) {
-      int? tagId = await _findTagIdByName(name);
-      tagId ??= await () async {
-        try {
-          return await tagRepository.createTag(Tag(name: name));
-        } on TagAlreadyExistsException {
-          return await _findTagIdByName(name);
-        }
-      }();
-      if (tagId != null) await tagRepository.addTagToBook(bookId, tagId);
-    }
-  }
-
-  Future<int?> _findTagIdByName(String name) async {
-    // searchTags is a LIKE match, so narrow to an exact case-insensitive hit.
-    final matches = await tagRepository.searchTags(name);
-    for (final t in matches) {
-      if (t.name.toLowerCase() == name.toLowerCase()) return t.id;
-    }
-    return null;
+        .toSet()
+        .toList();
   }
 
   /// A Bookmory time (epoch milliseconds) on this device's clock, or null

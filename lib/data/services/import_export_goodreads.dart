@@ -18,8 +18,10 @@ extension _GoodreadsImport on ImportExportService {
     }).toList()).toList();
   }
 
-  Future<int> _parseAndInsertGoodreadsBooks(List<List<dynamic>> rows) async {
-    if (rows.isEmpty) return 0;
+  /// The books of a Goodreads library export, as import candidates (see
+  /// [ImportFromApps.readImport]).
+  List<ImportCandidate> _goodreadsCandidates(List<List<dynamic>> rows) {
+    if (rows.isEmpty) return const [];
 
     final header = rows.first.map((e) {
       return e.toString()
@@ -31,6 +33,11 @@ extension _GoodreadsImport on ImportExportService {
     final colIndex = <String, int>{
       for (var i = 0; i < header.length; i++) header[i]: i,
     };
+    if (!colIndex.containsKey('Title')) {
+      throw const ImportFileException(
+          'Not a Goodreads export. In Goodreads, use My Books → Import and '
+          'export → Export Library, and pick the .csv it makes.');
+    }
 
     String? getString(List<dynamic> row, String name) {
       if (!colIndex.containsKey(name) || colIndex[name]! >= row.length) return null;
@@ -54,9 +61,7 @@ extension _GoodreadsImport on ImportExportService {
       return null;
     }
 
-    final books = <Book>[];
-    // Each book's Read Count, in step with [books].
-    final readCounts = <int>[];
+    final candidates = <ImportCandidate>[];
     for (final row in rows.skip(1)) {
       try {
         final r = row.map((cell) => cell is String
@@ -84,7 +89,7 @@ extension _GoodreadsImport on ImportExportService {
         final rawTitle = getString(r, 'Title') ?? 'Unknown';
         final series = SeriesTitle.parse(rawTitle);
 
-        books.add(Book(
+        final book = Book(
           id: null,
           title: series?.title ?? rawTitle,
           seriesName: series?.series,
@@ -117,30 +122,17 @@ extension _GoodreadsImport on ImportExportService {
             final year? when year > 0 => year,
             _ => null,
           },
+        );
+        candidates.add(ImportCandidate(
+          book: book,
+          readCount: int.tryParse(getString(r, 'Read Count') ?? '') ?? 0,
         ));
-        readCounts.add(int.tryParse(getString(r, 'Read Count') ?? '') ?? 0);
       } catch (e) {
         if (kDebugMode) print('Skipping Goodreads row: $e');
       }
     }
 
-    await SeriesRepository().resolveNames(books);
-    if (books.isEmpty) return 0;
-    final ids = await bookRepository.addBooksBatch(books);
-
-    // A book read more times than its one pair of dates shows gets the
-    // earlier reads, undated (see ImportedReads.withEarlierReads).
-    final readRepository = ReadRepository();
-    for (final (i, id) in ids.indexed) {
-      if (id <= 0 || readCounts[i] <= 1) continue;
-      final reads = await readRepository.getReads(id);
-      final all = ImportedReads.withEarlierReads(reads,
-          readCount: readCounts[i], shelfId: books[i].shelfId);
-      if (all.length > reads.length) {
-        await readRepository.importReads(id, all);
-      }
-    }
-    return books.length;
+    return candidates;
   }
 
   int _bookTypeIdFromBinding(String binding) {

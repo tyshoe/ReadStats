@@ -329,7 +329,6 @@ class SettingsPage extends StatelessWidget {
                     settings: FullWidthPage.settings,
                     builder: (_) => ImportExportPage(
                       service: importExportService,
-                      onImport: (run) => _handleImport(context, run),
                       onExportGoodreads: _handleGoodreadsExport,
                     ),
                   ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/import_export_service.dart';
+import 'package:read_stats/ui/pages/settings/widgets/import_sheet.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Moving books between ReadStats and other reading apps: the apps a
@@ -13,19 +14,12 @@ import 'package:read_stats/ui/widgets/page_frame.dart';
 class ImportExportPage extends StatefulWidget {
   final ImportExportService service;
 
-  /// Settings' import handler, which shows the import's progress over the
-  /// whole app and reloads every tab when it lands.
-  final void Function(
-    Future<ImportExportResult> Function(ImportProgressCallback report) run,
-  ) onImport;
-
   /// Settings' Goodreads export: the CSV to the share sheet.
   final VoidCallback onExportGoodreads;
 
   const ImportExportPage({
     super.key,
     required this.service,
-    required this.onImport,
     required this.onExportGoodreads,
   });
 
@@ -65,16 +59,20 @@ class _ImportExportPageState extends State<ImportExportPage> {
         logo: 'assets/icon/goodreads.png',
         name: 'Goodreads',
         file: 'Use its library export (.csv)',
-        onTap: () => widget.onImport(
-          (report) => service.importGoodreadsCSV(onProgress: report),
+        onTap: () => showImportSheet(
+          context,
+          io: service,
+          source: ImportSource.goodreads,
         ),
       ),
       _App(
         logo: 'assets/icon/bookmory.png',
         name: 'Bookmory',
         file: 'Use its Database export (.db) or a backup',
-        onTap: () => widget.onImport(
-          (report) => service.importBookmory(onProgress: report),
+        onTap: () => showImportSheet(
+          context,
+          io: service,
+          source: ImportSource.bookmory,
         ),
       ),
     ];

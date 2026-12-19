@@ -219,6 +219,13 @@ extension BookQueries on DatabaseHelper {
     return result;
   }
 
+  /// Every book's title, author and ISBN, and nothing else: what an import
+  /// checks its books against.
+  Future<List<Map<String, dynamic>>> getBookIdentities() async {
+    final db = await database;
+    return db.query('books', columns: ['id', 'title', 'author', 'isbn']);
+  }
+
   Future<List<Map<String, dynamic>>> getBooksByTitleAndAuthor(String title, String author) async {
     final db = await database;
     return await db.query(

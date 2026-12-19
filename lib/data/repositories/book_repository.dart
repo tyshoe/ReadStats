@@ -205,6 +205,11 @@ class BookRepository {
       _databaseHelper.moveBookToShelf(bookId,
           shelfId: shelfId, dates: dates, day: day);
 
+  /// Every book's id, title, author and ISBN, for checking an import
+  /// against the library in one query.
+  Future<List<Map<String, dynamic>>> getBookIdentities() =>
+      _databaseHelper.getBookIdentities();
+
   Future<bool> doesBookExist(String title, String author, {int? excludeId}) async {
     final books = await _databaseHelper.getBooksByTitleAndAuthor(title, author);
     if (excludeId != null) {

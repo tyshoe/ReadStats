@@ -10,6 +10,7 @@ import 'package:read_stats/data/services/auto_backup_service.dart';
 import 'package:read_stats/data/services/import_export_service.dart';
 import 'package:read_stats/data/services/milestone_service.dart';
 import 'package:read_stats/data/services/notification_service.dart';
+import 'package:read_stats/ui/pages/settings/widgets/import_sheet.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/drive_logo.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
@@ -308,6 +309,26 @@ class _ImportContentState extends State<_ImportContent> {
     if (result.success && !importedZero) widget.onImportSuccess();
   }
 
+  /// Imports another app's library through the import sheet, where the
+  /// books are chosen and each one's import shown; the tile then says how
+  /// many came in.
+  Future<void> _openImportSheet(String key, ImportSource source) async {
+    final outcome = await showImportSheet(
+      context,
+      io: widget.importExportService,
+      source: source,
+    );
+    if (!mounted || outcome == null) return;
+    final n = outcome.books;
+    setState(() {
+      _states[key] = n > 0 ? _ImportState.success : _ImportState.error;
+      _messages[key] = n > 0
+          ? 'Imported $n ${n == 1 ? 'book' : 'books'}'
+          : 'No books were added.';
+    });
+    if (n > 0) widget.onImportSuccess();
+  }
+
   /// Where a ReadStats backup can come from — after a reinstall or on a new
   /// phone, most likely the automatic backups in Drive or a folder.
   void _showRestoreSheet() {
@@ -496,11 +517,7 @@ class _ImportContentState extends State<_ImportContent> {
             state: _states['goodreads']!,
             message: _messages['goodreads'],
             progress: _progress['goodreads'],
-            onTap: () => _runImport(
-              'goodreads',
-              (report) => widget.importExportService
-                  .importGoodreadsCSV(onProgress: report),
-            ),
+            onTap: () => _openImportSheet('goodreads', ImportSource.goodreads),
           ),
           const SizedBox(height: 16),
           _ImportTile(
@@ -518,11 +535,7 @@ class _ImportContentState extends State<_ImportContent> {
             state: _states['bookmory']!,
             message: _messages['bookmory'],
             progress: _progress['bookmory'],
-            onTap: () => _runImport(
-              'bookmory',
-              (report) => widget.importExportService
-                  .importBookmory(onProgress: report),
-            ),
+            onTap: () => _openImportSheet('bookmory', ImportSource.bookmory),
           ),
           const SizedBox(height: 16),
           _ImportTile(

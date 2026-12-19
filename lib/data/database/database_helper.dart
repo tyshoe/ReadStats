@@ -29,7 +29,35 @@ part 'tag_queries.dart';
 
 /// A [ChangeNotifier] whose notify is public, for broadcasting table changes.
 class TableChangeNotifier extends ChangeNotifier {
-  void notify() => notifyListeners();
+  void notify() {
+    if (_holds > 0) {
+      _held.add(this);
+    } else {
+      notifyListeners();
+    }
+  }
+
+  static int _holds = 0;
+  static final _held = <TableChangeNotifier>{};
+
+  /// Runs [action] with every table's notices held, then sends each table
+  /// that changed one notice. For a bulk write — an import adding hundreds
+  /// of books one by one — that would otherwise reload the library after
+  /// every row.
+  static Future<T> holdDuring<T>(Future<T> Function() action) async {
+    _holds++;
+    try {
+      return await action();
+    } finally {
+      if (--_holds == 0) {
+        final changed = [..._held];
+        _held.clear();
+        for (final table in changed) {
+          table.notifyListeners();
+        }
+      }
+    }
+  }
 }
 
 class DatabaseHelper {
