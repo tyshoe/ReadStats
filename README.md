@@ -23,13 +23,13 @@
 
 <p align="center">
   <img src="docs/mockup/1-hero.png" width="31%" alt="Library" />
-  <img src="docs/mockup/2-stats.png" width="31%" alt="Statistics" />
-  <img src="docs/mockup/3-tracking.png" width="31%" alt="Sessions" />
+  <img src="docs/mockup/2-timer.png" width="31%" alt="Reading timer" />
+  <img src="docs/mockup/3-goals.png" width="31%" alt="Goals and medals" />
 </p>
 <p align="center">
-  <img src="docs/mockup/4-library.png" width="23%" alt="Library views" />
-  <img src="docs/mockup/5-goals.png" width="23%" alt="Goals" />
-  <img src="docs/mockup/6-backup.png" width="23%" alt="Backup" />
+  <img src="docs/mockup/4-recap.png" width="23%" alt="Yearly Recap" />
+  <img src="docs/mockup/5-stats.png" width="23%" alt="Statistics" />
+  <img src="docs/mockup/6-search.png" width="23%" alt="Open Library search" />
   <img src="docs/mockup/7-personalization.png" width="23%" alt="Personalization" />
 </p>
 
