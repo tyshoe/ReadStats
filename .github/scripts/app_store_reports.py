@@ -53,7 +53,11 @@ COUNTS = {  # The column, and Apple's name for it.
     "Crashes": "crashCount",
     "Feedback": "feedbackCount",
 }
-BUILDS_HEAD = ["Date", "Build id", "Version", "Build", "Uploaded", "Expires", *COUNTS]
+BUILDS_HEAD = [
+    *("Date", "Build id", "Version", "Build", "Uploaded", "Expires"),
+    *COUNTS,
+    "Status",
+]
 FEEDBACK = "TestFlight feedback"
 FEEDBACK_HEAD = ["Id", "Date", "Version", "Build", "Kind", "Comment", "Device", "System"]
 CHECKED = "TestFlight"
@@ -325,8 +329,21 @@ def fetch(apple, sheet):
         print("Apple is still preparing the first files. Nothing to do yet.")
 
 
+def status(build, detail):
+    """Apple's word for where a build stands, chosen the way App Store Connect
+    does: expired first (it can be done by hand, before the date), then outside
+    testers, then the team for a build only they can get."""
+    if build.get("expired"):
+        return "EXPIRED"
+    outside = detail.get("externalBuildState") or ""
+    if outside in ("", "NOT_APPLICABLE"):
+        return detail.get("internalBuildState") or ""
+    return outside
+
+
 def testflight(apple, sheet):
-    """Today's totals for each build, and any feedback that isn't here yet."""
+    """Today's totals and status for each build, and any feedback that isn't
+    here yet."""
     today = time.strftime("%Y-%m-%d", time.gmtime())
     _, old = sheet.read(BUILDS)
     width = len(BUILDS_HEAD)
@@ -340,9 +357,11 @@ def testflight(apple, sheet):
         "/v1/builds",
         **{
             "filter[app]": APP_ID,
-            "include": "preReleaseVersion",
-            "fields[builds]": "version,uploadedDate,expirationDate,preReleaseVersion",
+            "include": "preReleaseVersion,buildBetaDetail",
+            "fields[builds]": "version,uploadedDate,expirationDate,expired,"
+            "preReleaseVersion,buildBetaDetail",
             "fields[preReleaseVersions]": "version",
+            "fields[buildBetaDetails]": "internalBuildState,externalBuildState",
         },
     )
     for build, near in builds:
@@ -358,6 +377,8 @@ def testflight(apple, sheet):
         row = [today, build["id"], name, about["version"]]
         row += [(about.get(k) or "")[:10] for k in ("uploadedDate", "expirationDate")]
         row += [str(total[k]) for k in COUNTS.values()]
+        detail = near.get("buildBetaDetail") or {}
+        row.append(status(about, detail.get("attributes") or {}))
         # A build that didn't change keeps its last row, so the tab stays small.
         if before.get(build["id"], [])[1:] != row[1:]:
             new.append(row)
