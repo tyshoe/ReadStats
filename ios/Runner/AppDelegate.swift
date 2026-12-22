@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 import UserNotifications
 
 @main
-@objc class AppDelegate: FlutterAppDelegate {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private var backupFolder: BackupFolderChannel?
   private var readingTimerActivity: ReadingTimerActivityChannel?
   private var shareTargets: ShareTargetsChannel?
@@ -15,19 +15,21 @@ import UserNotifications
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     // Required by flutter_local_notifications so notifications can be shown
-    // while the app is in the foreground.
+    // while the app is in the foreground. Must be set before launch finishes,
+    // or a tap that started the app is lost.
     UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate
-    GeneratedPluginRegistrant.register(with: self)
-    if let registrar = self.registrar(forPlugin: "BackupFolderChannel") {
-      backupFolder = BackupFolderChannel(messenger: registrar.messenger())
-    }
-    if let registrar = self.registrar(forPlugin: "ReadingTimerActivityChannel") {
-      readingTimerActivity = ReadingTimerActivityChannel(messenger: registrar.messenger())
-    }
-    if let registrar = self.registrar(forPlugin: "ShareTargetsChannel") {
-      shareTargets = ShareTargetsChannel(messenger: registrar.messenger())
-    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  /// Plugins and the app's own channels are set up here, not at launch: with
+  /// scenes (UIApplicationSceneManifest in Info.plist, required by the iOS 27
+  /// SDK) the Flutter engine comes with the window, after launch finishes.
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    let messenger = engineBridge.applicationRegistrar.messenger()
+    backupFolder = BackupFolderChannel(messenger: messenger)
+    readingTimerActivity = ReadingTimerActivityChannel(messenger: messenger)
+    shareTargets = ShareTargetsChannel(messenger: messenger)
   }
 }
 
@@ -174,8 +176,7 @@ class BackupFolderChannel: NSObject, UIDocumentPickerDelegate {
   }
 
   private func topController() -> UIViewController? {
-    // The app uses the app delegate's window (no scene manifest); the scene
-    // lookup covers a later move to scenes.
+    // The window belongs to the scene; the app delegate's is only a fallback.
     var window = UIApplication.shared.connectedScenes
       .compactMap { ($0 as? UIWindowScene)?.keyWindow }
       .first
