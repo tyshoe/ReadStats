@@ -1,0 +1,43 @@
+# Copies App Store Connect Analytics into a private Google Sheet once a day, for
+# the usage dashboard. See .github/scripts/app_store_reports.py.
+#
+# Needs the repository secrets ASC_ISSUER_ID, ASC_KEY_ID, ASC_PRIVATE_KEY and SHEET_ID,
+# plus FIREBASE_SERVICE_ACCOUNT_KEY, which community_stats.yml already uses.
+name: App Store reports
+
+on:
+  schedule:
+    - cron: '43 15 * * *'
+  workflow_dispatch:
+    inputs:
+      request:
+        description: 'First run only: ask Apple to start the reports (needs an Admin key)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency: app-store-reports
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install the clients
+        run: pip install google-auth requests 'pyjwt[crypto]'
+
+      - name: Copy new reports
+        env:
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+          GOOGLE_CREDENTIALS: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KEY }}
+        run: python .github/scripts/app_store_reports.py ${{ inputs.request && '--request' || '' }}
