@@ -1,9 +1,14 @@
-"""Copies App Store Connect Analytics reports into a private Google Sheet.
+"""Copies App Store Connect Analytics and TestFlight numbers into a private
+Google Sheet.
 
 Run daily by .github/workflows/app_store_reports.yml. Each Apple report gets
 its own tab holding Apple's rows as they are, so the dashboard can be
 redesigned without asking Apple again. The Sheet belongs to the project owner
 and is shared only with this job's service account.
+
+TestFlight only gives running totals for each build, so every day's totals are
+kept: that's what lets the dashboard say what changed in a week. Testers' names
+and emails are never copied.
 
 This repository is public, and so are its logs: NEVER print report contents.
 
@@ -39,6 +44,19 @@ SKIP = ("FRAMEWORK_USAGE", "PERFORMANCE")
 # Same on every row, so not worth a column.
 DROP = ("App Name", "App Apple Identifier")
 PROCESSED = "Processed"
+
+BUILDS = "TestFlight builds"
+COUNTS = {  # The column, and Apple's name for it.
+    "Invites": "inviteCount",
+    "Installs": "installCount",
+    "Sessions": "sessionCount",
+    "Crashes": "crashCount",
+    "Feedback": "feedbackCount",
+}
+BUILDS_HEAD = ["Date", "Build id", "Version", "Build", "Uploaded", "Expires", *COUNTS]
+FEEDBACK = "TestFlight feedback"
+FEEDBACK_HEAD = ["Id", "Date", "Version", "Build", "Kind", "Comment", "Device", "System"]
+CHECKED = "TestFlight"
 
 LOG = "Job log"
 LOG_HEAD = ["Id", "Report", "Processed"]
@@ -95,7 +113,8 @@ class Apple:
             hint = {
                 401: " Check ASC_ISSUER_ID, ASC_KEY_ID and ASC_PRIVATE_KEY.",
                 403: " The key's role doesn't allow this: the first run needs"
-                " Admin, daily runs need Sales and Reports.",
+                " Admin, daily reports need Sales and Reports, and TestFlight"
+                " needs Developer.",
             }.get(r.status_code, "")
             raise SystemExit(f"Apple said {r.status_code}: {why}.{hint}")
         return r.json()
@@ -107,6 +126,22 @@ class Apple:
             body = self.call("GET", url, params=params)
             yield from body["data"]
             # The next link already carries the parameters.
+            url, params = body.get("links", {}).get("next"), None
+
+    def linked(self, path, **params):
+        """Like pages(), but each item comes with the items it links to."""
+        url, params = API + path, {"limit": 200, **params}
+        while url:
+            body = self.call("GET", url, params=params)
+            near = {(i["type"], i["id"]): i for i in body.get("included", [])}
+            for item in body["data"]:
+                links = item.get("relationships", {})
+                found = {}
+                for name, link in links.items():
+                    ref = link.get("data")
+                    if isinstance(ref, dict):
+                        found[name] = near.get((ref["type"], ref["id"]), ref)
+                yield item, found
             url, params = body.get("links", {}).get("next"), None
 
     def rows(self, instance_id):
@@ -290,6 +325,77 @@ def fetch(apple, sheet):
         print("Apple is still preparing the first files. Nothing to do yet.")
 
 
+def testflight(apple, sheet):
+    """Today's totals for each build, and any feedback that isn't here yet."""
+    today = time.strftime("%Y-%m-%d", time.gmtime())
+    _, old = sheet.read(BUILDS)
+    width = len(BUILDS_HEAD)
+    old = [(r + [""] * width)[:width] for r in old]
+    before = {}
+    for row in old:
+        if row[0] < today:
+            before[row[1]] = row
+    names, new = {}, []
+    builds = apple.linked(
+        "/v1/builds",
+        **{
+            "filter[app]": APP_ID,
+            "include": "preReleaseVersion",
+            "fields[builds]": "version,uploadedDate,expirationDate,preReleaseVersion",
+            "fields[preReleaseVersions]": "version",
+        },
+    )
+    for build, near in builds:
+        about, version = build["attributes"], near.get("preReleaseVersion")
+        name = (version or {}).get("attributes", {}).get("version", "")
+        names[build["id"]] = (name, about["version"])
+        total = dict.fromkeys(COUNTS.values(), 0)
+        use = apple.call("GET", f"{API}/v1/builds/{build['id']}/metrics/betaBuildUsages")
+        for part in use["data"]:
+            for point in part.get("dataPoints", []):
+                for k in total:
+                    total[k] += point.get("values", {}).get(k) or 0
+        row = [today, build["id"], name, about["version"]]
+        row += [(about.get(k) or "")[:10] for k in ("uploadedDate", "expirationDate")]
+        row += [str(total[k]) for k in COUNTS.values()]
+        # A build that didn't change keeps its last row, so the tab stays small.
+        if before.get(build["id"], [])[1:] != row[1:]:
+            new.append(row)
+    kept = [r for r in old if r[0] != today]
+    if kept or new:
+        sheet.write(BUILDS, BUILDS_HEAD, kept + new)
+
+    _, notes = sheet.read(FEEDBACK)
+    have, count = {r[0] for r in notes}, 0
+    for kind in ("Screenshot", "Crash"):
+        sent = apple.linked(
+            f"/v1/apps/{APP_ID}/betaFeedback{kind}Submissions",
+            **{
+                "include": "build",
+                "fields[builds]": "version",
+                f"fields[betaFeedback{kind}Submissions]": "createdDate,comment,"
+                "deviceModel,osVersion,build",
+            },
+        )
+        for note, near in sent:
+            if note["id"] in have:
+                continue
+            about, build = note["attributes"], near.get("build")
+            version, number = names.get(build["id"], ("", "")) if build else ("", "")
+            row = [note["id"], (about.get("createdDate") or "")[:10], version, number, kind]
+            row += [about.get(k) or "" for k in ("comment", "deviceModel", "osVersion")]
+            notes.append(row)
+            count += 1
+    if count:
+        notes.sort(key=lambda r: r[1])
+        sheet.write(FEEDBACK, FEEDBACK_HEAD, notes)
+
+    _, log = sheet.read(LOG)
+    log = [r for r in log if r[1] != CHECKED]
+    sheet.write(LOG, LOG_HEAD, log + [["", CHECKED, today]])
+    print(f"TestFlight: checked {len(names)} builds, {len(new)} changed, {count} new notes")
+
+
 def main():
     from google.auth.transport.requests import AuthorizedSession
     from google.oauth2 import service_account
@@ -304,7 +410,15 @@ def main():
         scopes=["https://www.googleapis.com/auth/spreadsheets"],
     )
     sheet = Sheet(os.environ["SHEET_ID"].strip(), AuthorizedSession(google))
-    (request_reports if "--request" in sys.argv else fetch)(apple, sheet)
+    failed = []
+    for job in (request_reports if "--request" in sys.argv else fetch, testflight):
+        try:
+            job(apple, sheet)
+        except SystemExit as why:  # One part failing shouldn't stop the other.
+            print(f"{job.__name__}: {why}")
+            failed.append(job.__name__)
+    if failed:
+        raise SystemExit("Didn't finish: " + ", ".join(failed))
 
 
 if __name__ == "__main__":
