@@ -8,7 +8,10 @@ import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/auto_backup_service.dart';
 import 'package:read_stats/data/services/import_export_service.dart';
 import 'package:read_stats/data/services/milestone_service.dart';
+import 'package:read_stats/data/services/news_service.dart';
 import 'package:read_stats/data/services/reading_timer_service.dart';
+import 'package:read_stats/ui/pages/news/whats_new_page.dart';
+import 'package:read_stats/ui/pages/news/widgets/unread_dot.dart';
 import 'package:read_stats/ui/pages/onboarding/onboarding_page.dart';
 import 'package:read_stats/ui/pages/settings/auto_backup_page.dart';
 import 'package:read_stats/ui/pages/settings/font_page.dart';
@@ -22,6 +25,7 @@ import 'package:read_stats/ui/pages/settings/widgets/currency_picker.dart';
 import 'package:read_stats/ui/pages/settings/widgets/date_format_picker.dart';
 import 'package:read_stats/ui/pages/settings/widgets/deleted_count_builder.dart';
 import 'package:read_stats/ui/pages/settings/widgets/nav_preview.dart';
+import 'package:read_stats/ui/pages/settings/widgets/note_tester.dart';
 import 'package:read_stats/ui/pages/settings/widgets/rating_style_picker.dart';
 import 'package:read_stats/ui/pages/settings/widgets/support_card.dart';
 import 'package:read_stats/ui/pages/settings/widgets/theme_mode_picker.dart';
@@ -84,11 +88,19 @@ class SettingsPage extends StatelessWidget {
       body: ListView(
         padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 24),
         children: _arrange(twoColumns, [
-          // Support section — first, so the one place the app asks for
-          // anything is easy to find without being a pop-up.
-          ValueListenableBuilder<Color>(
-            valueListenable: settingsViewModel.accentColorNotifier,
-            builder: (context, accent, _) => SupportCard(accent: accent),
+          // One child, so both run across the top on a tablet.
+          Column(
+            children: [
+              // What's New first: the dot on Profile's gear leads here, so
+              // its other end has to be in sight.
+              _buildWhatsNew(context),
+              // Then support, so the one place the app asks for anything is
+              // easy to find without being a pop-up.
+              ValueListenableBuilder<Color>(
+                valueListenable: settingsViewModel.accentColorNotifier,
+                builder: (context, accent, _) => SupportCard(accent: accent),
+              ),
+            ],
           ),
 
           // Appearance Section — global app chrome: theme, accent, typeface.
@@ -471,6 +483,13 @@ class SettingsPage extends StatelessWidget {
                   subtitle: 'Medals and goals, without earning them',
                   onTap: () => showCelebrationTester(context),
                 ),
+                _buildActionTile(
+                  context,
+                  icon: Icons.campaign,
+                  title: 'Preview Note',
+                  subtitle: 'The sheet any note opens with',
+                  onTap: () => showNoteTester(context),
+                ),
               ],
             ),
 
@@ -481,10 +500,19 @@ class SettingsPage extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  'ReadStats · v${AppConfig.version} (${AppConfig.buildNumber})',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
+                // Where many look for what changed.
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => Navigator.push(context, WhatsNewPage.route()),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Text(
+                      'ReadStats · v${AppConfig.version} '
+                      '(${AppConfig.buildNumber})',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
                   ),
                 ),
                 IconButton(
@@ -724,6 +752,38 @@ class SettingsPage extends StatelessWidget {
       ),
     );
   }
+
+  Widget _buildWhatsNew(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+    child: Card(
+      margin: EdgeInsets.zero,
+      child: _buildValueTile(
+        context,
+        icon: Icons.campaign,
+        title: 'What’s New',
+        value: ListenableBuilder(
+          listenable: NewsService.instance,
+          builder: (context, _) => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (NewsService.instance.hasUnread) ...[
+                const UnreadDot(),
+                const SizedBox(width: 8),
+              ],
+              _valueLabel(context, AppConfig.version),
+              const SizedBox(width: 4),
+              Icon(
+                Icons.chevron_right,
+                size: 20,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+        onTap: () => Navigator.push(context, WhatsNewPage.route()),
+      ),
+    ),
+  );
 
   Widget _buildSettingsSection(
       BuildContext context, {

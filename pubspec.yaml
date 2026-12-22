@@ -1,7 +1,7 @@
 name: read_stats
 description: "A private, minimal book tracker."
 publish_to: "none"
-version: 1.4.2+37
+version: 1.4.0+38
 
 environment:
   sdk: ^3.11.1
@@ -70,6 +70,9 @@ flutter:
     - assets/icon/
     - assets/icon/apps/
     - assets/sounds/
+    # Notes to readers; see lib/data/services/news_service.dart.
+    - news/news.json
+    - news/images/
 
 flutter_launcher_icons:
     android: true

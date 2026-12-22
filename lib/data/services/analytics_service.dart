@@ -256,6 +256,23 @@ class AnalyticsService {
     {'recap': recap, 'choice': opened ? 'open' : 'later'},
   );
 
+  /// A note's sheet was shown as the app opened. [note] is its id in
+  /// `news/news.json`, such as `update-1.4.0`; [opened], whether the reader
+  /// went on to its page.
+  void noteAnnounced(String note, {required bool opened}) => _log(
+    'note_announced',
+    {'note': note, 'choice': opened ? 'open' : 'closed'},
+  );
+
+  /// An item's Open button in a note was pressed. [destination] is its name
+  /// in `noteDestinations`, such as `library_health`.
+  void noteItemOpened(String destination) =>
+      _log('note_item_opened', {'destination': destination});
+
+  /// A button in a note was pressed: a survey opened, say.
+  void noteButtonPressed(String note) =>
+      _log('note_button_pressed', {'note': note});
+
   /// The reader opened the explanation of a book's time left.
   void timeLeftExplained({required bool audio}) =>
       _log('time_left_explained', {'format': audio ? 'audio' : 'print'});

@@ -11,6 +11,10 @@ const List<(IconData, String)> navTabs = [
   (FluentIcons.person_16_filled, 'Profile'),
 ];
 
+/// Set to a tab's index to go to it from a page above the tabs, closing what
+/// is open on the way.
+final navTabRequest = ValueNotifier<int?>(null);
+
 List<BottomBarItem> navBarItems(Color accent) => [
   for (final (icon, label) in navTabs)
     BottomBarItem(

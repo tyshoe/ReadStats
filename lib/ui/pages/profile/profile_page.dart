@@ -8,6 +8,7 @@ import 'package:read_stats/data/models/preset_avatar.dart';
 import 'package:read_stats/data/repositories/goal_repository.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/avatar_service.dart';
+import 'package:read_stats/data/services/news_service.dart';
 import 'package:read_stats/data/utils/money.dart';
 import 'package:read_stats/domain/badges.dart';
 import 'package:read_stats/domain/reading_activity.dart';
@@ -440,7 +441,16 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.settings),
+            // The way to What's New, when it has something unread.
+            icon: ListenableBuilder(
+              listenable: NewsService.instance,
+              builder: (context, _) => Badge(
+                isLabelVisible: NewsService.instance.hasUnread,
+                smallSize: 10,
+                backgroundColor: accent,
+                child: const Icon(Icons.settings),
+              ),
+            ),
             tooltip: 'Settings',
             onPressed: () => widget.onOpenSettings(context),
           ),

@@ -1,0 +1,1232 @@
+{
+  "updated": "2026-12-22T05:35:28Z",
+  "notes": [
+    {
+      "id": "update-1.4.0",
+      "kind": "update",
+      "version": "1.4.0",
+      "summary": "Rereads, a timer on the iPhone Lock Screen, Library health, and goals and recaps on Profile",
+      "date": "2026-12-21",
+      "pictures": [
+        {
+          "src": "1.4.0-rereads-page.webp",
+          "alt": "A finished book’s page, with a Read again button and a reading history of two reads",
+          "w": 720,
+          "h": 1519
+        },
+        {
+          "src": "1.4.0-health-page.webp",
+          "alt": "Library health, showing how many books are linked to Open Library",
+          "w": 720,
+          "h": 1519
+        },
+        {
+          "src": "1.4.0-sessions-now.webp",
+          "alt": "The new Sessions tab, with the streak at the top and totals above the calendar",
+          "w": 720,
+          "h": 1519
+        }
+      ],
+      "blocks": [
+        {
+          "type": "item",
+          "icon": "reread",
+          "title": "Rereads",
+          "text": "Read a book again and keep your first read.",
+          "label": "new",
+          "now": {
+            "src": "1.4.0-rereads-page.webp",
+            "alt": "A finished book’s page, with a Read again button and a reading history of two reads",
+            "w": 720,
+            "h": 1519,
+            "caption": "Your reading history is on the book’s page",
+            "dots": [
+              {
+                "x": 45,
+                "y": 34.1,
+                "text": "Tap Read again on a finished book to start"
+              },
+              {
+                "x": 36,
+                "y": 71.5,
+                "text": "Each read keeps its own dates, sessions and rating"
+              }
+            ]
+          },
+          "points": [
+            "Every finished read counts toward your stats and goals"
+          ]
+        },
+        {
+          "type": "item",
+          "icon": "lock_screen",
+          "title": "Timer on the Lock Screen",
+          "text": "On iPhone, your session shows on the Lock Screen and in the Dynamic Island. Pause or finish it right there.",
+          "label": "new"
+        },
+        {
+          "type": "item",
+          "icon": "library",
+          "title": "Library health",
+          "text": "Find books with missing details, and fill them in.",
+          "label": "new",
+          "now": {
+            "src": "1.4.0-health-card.webp",
+            "alt": "Library health, showing 84% of books linked to Open Library",
+            "w": 720,
+            "h": 579,
+            "caption": "How much of your library is linked"
+          },
+          "points": [
+            "Link books one by one to add covers, pages, descriptions and more from Open Library",
+            "Check each detail before it’s saved, and keep yours or take theirs",
+            "It’s in the Library menu"
+          ],
+          "open": "library_health"
+        },
+        {
+          "type": "item",
+          "icon": "profile",
+          "title": "Goals and recaps moved",
+          "text": "Set goals and find your recaps on Profile, not in Tracking or Statistics.",
+          "label": "changed",
+          "now": {
+            "src": "1.4.0-profile-card.webp",
+            "alt": "Profile, with this year’s and last month’s recaps above your totals and goals",
+            "w": 720,
+            "h": 753,
+            "caption": "Recaps first, then your totals and goals"
+          },
+          "points": [
+            "To add or change a goal, tap Manage",
+            "A goal you’ve passed shows by how much",
+            "Wrapped is now called your yearly recap"
+          ],
+          "open": "profile"
+        },
+        {
+          "type": "item",
+          "icon": "calendar",
+          "title": "Tracking is now Sessions",
+          "text": "A new name, with a clearer look at your month.",
+          "label": "changed",
+          "before": {
+            "src": "1.4.0-sessions-before.webp",
+            "alt": "The old Tracking tab, split into Sessions and Goals",
+            "w": 720,
+            "h": 1519,
+            "caption": "Goals took half the tab, and totals sat below"
+          },
+          "now": {
+            "src": "1.4.0-sessions-now.webp",
+            "alt": "The new Sessions tab, with the streak at the top and totals above the calendar",
+            "w": 720,
+            "h": 1519,
+            "caption": "Totals come first, and sessions are grouped by day",
+            "dots": [
+              {
+                "x": 66,
+                "y": 3.4,
+                "text": "Your weekly streak is always at the top"
+              },
+              {
+                "x": 57,
+                "y": 38.3,
+                "text": "The month’s totals sit above the calendar"
+              },
+              {
+                "x": 30,
+                "y": 82,
+                "text": "Sessions are grouped by day"
+              }
+            ]
+          },
+          "points": [
+            "A small timer stays with you around the app while you read",
+            "Finish sits beside Pause, so ending a session takes one tap"
+          ],
+          "open": "sessions"
+        },
+        {
+          "type": "item",
+          "icon": "library",
+          "title": "View options together",
+          "text": "Layout, sorting and filters are all in one place.",
+          "label": "changed",
+          "open": "library",
+          "before": {
+            "src": "1.4.0-view-before.webp",
+            "alt": "The old Sort & Filter sheet",
+            "w": 720,
+            "h": 1519,
+            "caption": "Rows and grid were in a separate menu"
+          },
+          "now": {
+            "src": "1.4.0-view-now.webp",
+            "alt": "The new View sheet, with layout at the top",
+            "w": 720,
+            "h": 1519,
+            "caption": "Layout comes first, and filters fold away"
+          },
+          "points": [
+            "You can also filter by books linked to Open Library"
+          ]
+        },
+        {
+          "type": "item",
+          "icon": "recap",
+          "title": "Monthly recap",
+          "text": "Your month now opens like the cover of a magazine.",
+          "label": "changed",
+          "before": {
+            "src": "1.4.0-recap-before.webp",
+            "alt": "The old monthly recap, with a chart of daily reading over separate cards",
+            "w": 720,
+            "h": 1519,
+            "caption": "A chart, then a page of separate cards"
+          },
+          "now": {
+            "src": "1.4.0-recap-now.webp",
+            "alt": "The new monthly recap, with book covers fanned over the month’s name",
+            "w": 720,
+            "h": 1519,
+            "caption": "A cover, then your goals, books and time in order",
+            "dots": [
+              {
+                "x": 50,
+                "y": 53.7,
+                "text": "See which goals you reached"
+              },
+              {
+                "x": 92,
+                "y": 81.5,
+                "text": "Get a book of the month"
+              }
+            ]
+          },
+          "points": [
+            "Scroll on for a calendar of the books you read each day",
+            "Tap a day to see its books, time and pages"
+          ],
+          "open": "monthly_recap"
+        },
+        {
+          "type": "item",
+          "icon": "share",
+          "title": "One page for sharing",
+          "text": "Books, recaps and your library, all shared the same way.",
+          "label": "changed",
+          "before": {
+            "src": "1.4.0-share-before.webp",
+            "alt": "The old share sheet, with one card and three colors",
+            "w": 720,
+            "h": 1519,
+            "caption": "A small sheet with a few choices"
+          },
+          "now": {
+            "src": "1.4.0-share-now.webp",
+            "alt": "The new share page, with story, post and sticker shapes",
+            "w": 720,
+            "h": 1519,
+            "caption": "A full page of stories, posts and stickers",
+            "dots": [
+              {
+                "x": 20,
+                "y": 4,
+                "text": "Make a story, a post or a sticker"
+              },
+              {
+                "x": 6,
+                "y": 79,
+                "text": "Pick a style, with colors from the cover"
+              },
+              {
+                "x": 6,
+                "y": 92.5,
+                "text": "Save it, copy it, or send it to another app"
+              }
+            ]
+          }
+        },
+        {
+          "type": "item",
+          "icon": "star",
+          "title": "Top books",
+          "text": "Rank your favorites and show them on Profile.",
+          "label": "new",
+          "now": {
+            "src": "1.4.0-topbooks-card.webp",
+            "alt": "Top books of the year, ranked one to five by their covers",
+            "w": 960,
+            "h": 989,
+            "caption": "Your favorites, in your own order"
+          },
+          "points": [
+            "One list for each year, and one for all time",
+            "Choose how the covers are laid out"
+          ],
+          "open": "top_books"
+        },
+        {
+          "type": "heading",
+          "text": "More in this update"
+        },
+        {
+          "type": "item",
+          "icon": "planner",
+          "title": "Up next",
+          "text": "The next books in your planner, right under what you’re reading.",
+          "label": "new",
+          "now": {
+            "src": "1.4.0-upnext-card.webp",
+            "alt": "Three planned books in a row under the book being read",
+            "w": 960,
+            "h": 726,
+            "caption": "Your next books wait underneath"
+          },
+          "open": "library"
+        },
+        {
+          "type": "item",
+          "icon": "book",
+          "title": "Start from the book",
+          "text": "Begin a session from a book’s own page.",
+          "label": "new"
+        },
+        {
+          "type": "item",
+          "icon": "recap",
+          "title": "Yearly recap",
+          "text": "Wrapped has a new name and a brighter look.",
+          "label": "changed",
+          "before": {
+            "src": "1.4.0-yearly-before.webp",
+            "alt": "The same slide in Wrapped, on a plain background",
+            "w": 720,
+            "h": 1519,
+            "caption": "The same slide, on a plain background"
+          },
+          "now": {
+            "src": "1.4.0-yearly-now.webp",
+            "alt": "The recap’s When you read slide, over hills at sunset",
+            "w": 720,
+            "h": 1519,
+            "caption": "The sky matches the time you read most"
+          },
+          "show": "bottom",
+          "points": [
+            "A new slide for your ratings",
+            "Your top five books, ranked"
+          ]
+        },
+        {
+          "type": "item",
+          "icon": "delete",
+          "title": "Recently Deleted",
+          "text": "Bring back a deleted book within 30 days.",
+          "label": "new",
+          "points": [
+            "It’s in Settings, under Data"
+          ],
+          "open": "recently_deleted"
+        },
+        {
+          "type": "item",
+          "icon": "backup",
+          "title": "Safer backup and restore",
+          "text": "Progress is easier to follow, and a restore that fails leaves your library as it was.",
+          "label": "changed"
+        },
+        {
+          "type": "item",
+          "icon": "tablet",
+          "title": "Tablet layouts",
+          "text": "Every screen makes use of the extra space on an iPad or Android tablet.",
+          "label": "new",
+          "now": {
+            "src": "1.4.0-tablet.webp",
+            "alt": "The Sessions tab on a tablet, with the calendar beside the list of sessions",
+            "w": 1080,
+            "h": 773,
+            "caption": "The calendar sits beside your sessions"
+          }
+        },
+        {
+          "type": "item",
+          "icon": "import",
+          "title": "Choose what to import",
+          "text": "See your Goodreads or Bookmory books first, and pick which ones to add.",
+          "label": "changed"
+        },
+        {
+          "type": "item",
+          "icon": "export",
+          "title": "Export to Goodreads",
+          "text": "Save your library as a file that Goodreads and Open Library can both import.",
+          "label": "new"
+        },
+        {
+          "type": "heading",
+          "text": "Smaller changes"
+        },
+        {
+          "type": "list",
+          "label": "changed",
+          "items": [
+            "Weeks run from Sunday to Saturday everywhere",
+            "Rate a book and mark it a favorite in one place, and write reviews on a full page",
+            "Book search shows which books you already have",
+            "Rate, review and share a book as soon as you finish it",
+            "Library layout and sorting change as you pick them",
+            "The barcode scanner has a new design",
+            "Settings keeps the tab bar in view",
+            "Bookmory’s new .db exports can be imported",
+            "Covers take up less space on your device"
+          ]
+        },
+        {
+          "type": "list",
+          "label": "new",
+          "items": [
+            "See what changed in any update, under What’s New in Settings",
+            "Medals for different authors, rereads, and just for fun",
+            "Keep a series in release order, or arrange it by its story’s timeline",
+            "Tap a book’s time left to see how it’s worked out"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "update-1.3.3",
+      "kind": "update",
+      "version": "1.3.3",
+      "summary": "Better filters, a better yearly recap, and every top rated book",
+      "date": "2026-11-25",
+      "blocks": [
+        {
+          "type": "item",
+          "icon": "library",
+          "title": "Sort and filter, rebuilt",
+          "text": "Narrow your library by rating, pages or listening time, and see how many books match before you apply.",
+          "label": "changed"
+        },
+        {
+          "type": "item",
+          "icon": "recap",
+          "title": "Your own book of the year",
+          "text": "Change the book your yearly recap picked. It also shows authors who were new to you, and the time of day you read most.",
+          "label": "changed"
+        },
+        {
+          "type": "item",
+          "icon": "star",
+          "title": "Every top rated book",
+          "text": "Statistics shows all of your top and lowest rated books, not just one of each.",
+          "label": "changed",
+          "open": "statistics"
+        },
+        {
+          "type": "heading",
+          "text": "Smaller changes"
+        },
+        {
+          "type": "list",
+          "label": "changed",
+          "items": [
+            "Audiobooks no longer count toward average pages per hour"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "update-1.3.2",
+      "kind": "update",
+      "version": "1.3.2",
+      "summary": "Easier editions, covers and narrators",
+      "date": "2026-11-24",
+      "blocks": [
+        {
+          "type": "item",
+          "icon": "reread",
+          "title": "See what an edition changed",
+          "text": "Every detail it replaced is marked, with your old one beside it.",
+          "label": "new",
+          "now": {
+            "src": "1.3.2-undo-fields.webp",
+            "alt": "Pages and ISBN, each with its old value and an Undo button",
+            "w": 960,
+            "h": 720,
+            "caption": "Your old page count is one tap away"
+          },
+          "points": [
+            "Undo one detail and keep the rest"
+          ]
+        },
+        {
+          "type": "item",
+          "icon": "edition",
+          "title": "Find your edition faster",
+          "text": "Editions are sorted by language and format, and your language is remembered.",
+          "label": "changed",
+          "points": [
+            "It starts in English until you pick another",
+            "The edition you have now is at the top"
+          ]
+        },
+        {
+          "type": "item",
+          "icon": "cover",
+          "title": "Change a cover",
+          "text": "A clear button, right on the cover.",
+          "label": "changed",
+          "before": {
+            "src": "1.3.2-cover-card-before.webp",
+            "alt": "The same cover, with only crop and delete buttons",
+            "w": 960,
+            "h": 742,
+            "caption": "There was no button for a new cover"
+          },
+          "now": {
+            "src": "1.3.2-cover-card-now.webp",
+            "alt": "A cover in the book form, with a Change button",
+            "w": 960,
+            "h": 859,
+            "caption": "Tap Change to pick another"
+          },
+          "points": [
+            "Removing a cover can be undone"
+          ]
+        },
+        {
+          "type": "item",
+          "icon": "audiobook",
+          "title": "Narrator suggestions",
+          "text": "Start typing, and pick a narrator you already have.",
+          "label": "new"
+        },
+        {
+          "type": "heading",
+          "text": "Smaller changes"
+        },
+        {
+          "type": "list",
+          "label": "changed",
+          "items": [
+            "Share cards leave out the rating for books you haven’t rated"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "update-1.3.1",
+      "kind": "update",
+      "version": "1.3.1",
+      "summary": "Automatic backups to Google Drive or your device",
+      "date": "2026-11-23",
+      "blocks": [
+        {
+          "type": "item",
+          "icon": "backup",
+          "title": "Automatic backup",
+          "text": "Your library is saved for you, up to once a day.",
+          "label": "new",
+          "now": {
+            "src": "1.3.1-backup.webp",
+            "alt": "The Automatic Backup page, with Google Drive and a folder to choose from",
+            "w": 720,
+            "h": 1519,
+            "caption": "Pick where your backups go"
+          },
+          "points": [
+            "Use your own Google Drive, or a folder on your device",
+            "Restore any of the last seven daily backups"
+          ],
+          "open": "backup"
+        },
+        {
+          "type": "item",
+          "icon": "settings",
+          "title": "Moving to a new phone",
+          "text": "Bring everything back as you set up the app, from Google Drive, a folder or a file.",
+          "label": "new",
+          "now": {
+            "src": "1.3.1-restore-list.webp",
+            "alt": "Ways to bring your books when setting up, with Restore a ReadStats Backup",
+            "w": 960,
+            "h": 884,
+            "caption": "Restore is part of setting up"
+          }
+        }
+      ]
+    },
+    {
+      "id": "update-1.3.0",
+      "kind": "update",
+      "version": "1.3.0",
+      "summary": "Your year in reading, choosing your edition, a page for every book and much more",
+      "date": "2026-11-22",
+      "blocks": [
+        {
+          "type": "item",
+          "icon": "recap",
+          "title": "ReadStats Wrapped",
+          "text": "Your year in reading, told as a story. It’s now called your yearly recap.",
+          "label": "new",
+          "now": {
+            "src": "1.3.0-wrapped.webp",
+            "alt": "A Wrapped slide with the year’s hours, pages, sessions and books",
+            "w": 720,
+            "h": 1519,
+            "caption": "Your year at a glance"
+          },
+          "points": [
+            "Your book of the year, your habits, and your reader personality",
+            "Share your favorite slides as cards"
+          ]
+        },
+        {
+          "type": "item",
+          "icon": "edition",
+          "title": "Choose your edition",
+          "text": "Pick the copy you own as you add a book, and its cover, pages and ISBN are filled in.",
+          "label": "new",
+          "points": [
+            "Filter by cover, format or language",
+            "Or scan the barcode on your copy",
+            "For a book you already have, change it from its edit page"
+          ]
+        },
+        {
+          "type": "item",
+          "icon": "book",
+          "title": "A page for every book",
+          "text": "More room for everything about a book.",
+          "label": "changed",
+          "before": {
+            "src": "1.3.0-book-before.webp",
+            "alt": "A book’s details in a sheet with three tabs",
+            "w": 720,
+            "h": 1519,
+            "caption": "Details were split across three tabs"
+          },
+          "now": {
+            "src": "1.3.0-book-now.webp",
+            "alt": "A book’s full page, with progress and recent sessions",
+            "w": 720,
+            "h": 1519,
+            "caption": "Everything on one page"
+          },
+          "points": [
+            "Progress, review and sessions without switching tabs",
+            "Log a session, or share a finished book, from the top of the page"
+          ]
+        },
+        {
+          "type": "item",
+          "icon": "timer",
+          "title": "Log where you stopped",
+          "text": "Enter the page you stopped on, or the time your audiobook player shows.",
+          "label": "changed",
+          "points": [
+            "Your start is filled in from your last session",
+            "See how much of the book each session covered",
+            "For audiobooks, use time left or time played",
+            "You can still log only a page count or a duration"
+          ]
+        },
+        {
+          "type": "item",
+          "icon": "series",
+          "title": "Book series",
+          "text": "Keep a series together, and always know what’s next.",
+          "label": "new",
+          "now": {
+            "src": "1.3.0-series.webp",
+            "alt": "A series page showing two of five books read",
+            "w": 720,
+            "h": 1519,
+            "caption": "What you’ve read, and what comes next"
+          },
+          "points": [
+            "Books in a series share one row in your library",
+            "Spot the ones you’re missing",
+            "Series and number are filled in when Open Library has them"
+          ]
+        },
+        {
+          "type": "item",
+          "icon": "season",
+          "title": "Seasonal achievements",
+          "text": "A fresh set to earn every season.",
+          "label": "new",
+          "now": {
+            "src": "1.3.0-seasons.webp",
+            "alt": "The Achievements page with medals for each season",
+            "w": 720,
+            "h": 1519,
+            "caption": "Every season has its own medals"
+          },
+          "points": [
+            "Look back at the seasons you’ve finished",
+            "Lifetime achievements have their own tab"
+          ],
+          "open": "achievements"
+        },
+        {
+          "type": "item",
+          "icon": "chart",
+          "title": "When you read",
+          "text": "Your week, hour by hour.",
+          "label": "new",
+          "now": {
+            "src": "1.3.0-when-card.webp",
+            "alt": "Reading time by hour for each day of the week",
+            "w": 960,
+            "h": 631,
+            "caption": "Brighter hours are when you read most"
+          },
+          "open": "statistics"
+        },
+        {
+          "type": "heading",
+          "text": "More in this update"
+        },
+        {
+          "type": "item",
+          "icon": "goal",
+          "title": "Goal celebrations",
+          "text": "A celebration when you reach a reading goal.",
+          "label": "new"
+        },
+        {
+          "type": "item",
+          "icon": "activity",
+          "title": "Recent activity",
+          "text": "Profile shows the books you’ve started and finished, and the goals and medals you’ve reached.",
+          "label": "new",
+          "open": "profile"
+        },
+        {
+          "type": "item",
+          "icon": "money",
+          "title": "Track what you spend",
+          "text": "Record what you paid for each book, if you’d like to.",
+          "label": "new",
+          "now": {
+            "src": "1.3.0-spending.webp",
+            "alt": "The spending page, with totals and a chart",
+            "w": 720,
+            "h": 1519,
+            "caption": "Your spending in one place"
+          },
+          "points": [
+            "Off until you turn it on in Settings"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Smaller changes"
+        },
+        {
+          "type": "list",
+          "label": "changed",
+          "items": [
+            "Anonymous usage statistics and crash reports, which you can turn off in Settings",
+            "Statistics compares this year with the same point last year",
+            "Logging a book’s first session picks Currently Reading and fills in the start date",
+            "The app is quicker with a big library, and imports show their progress",
+            "Your reading goals are included in backups",
+            "Narrators and audiobook lengths are filled in when Open Library has them",
+            "Reading speed is shown as pages per hour",
+            "You can filter your library by books without a cover",
+            "Settings shows what all readers have logged together",
+            "Demo data lets you try the app before adding your own books"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "update-1.2.1",
+      "kind": "update",
+      "version": "1.2.1",
+      "summary": "Five profile pictures to choose from",
+      "date": "2026-10-20",
+      "blocks": [
+        {
+          "type": "list",
+          "label": "new",
+          "items": [
+            "Pick an owl, a cat, a fox, a crow or a turtle as your profile picture"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "update-1.2.0",
+      "kind": "update",
+      "version": "1.2.0",
+      "summary": "Reminders, monthly recaps, a full-screen timer and new charts",
+      "date": "2026-08-28",
+      "blocks": [
+        {
+          "type": "item",
+          "icon": "notification",
+          "title": "Reminders",
+          "text": "A nudge to read, or to keep your streak going.",
+          "label": "new",
+          "points": [
+            "Check on a goal, or go back to a forgotten book",
+            "Adjust them any time in Settings"
+          ],
+          "open": "reminders"
+        },
+        {
+          "type": "item",
+          "icon": "calendar",
+          "title": "Monthly recap",
+          "text": "A look back at each month, with cards to share.",
+          "label": "new",
+          "now": {
+            "src": "1.2.0-recap.webp",
+            "alt": "The monthly recap for November, with a chart of daily reading",
+            "w": 720,
+            "h": 1519,
+            "caption": "Your month, day by day"
+          },
+          "points": [
+            "See how it compares with the month before"
+          ],
+          "open": "monthly_recap"
+        },
+        {
+          "type": "item",
+          "icon": "timer",
+          "title": "A full-screen timer",
+          "text": "Just you, your book and the time.",
+          "label": "new",
+          "now": {
+            "src": "1.2.0-timer.webp",
+            "alt": "The timer filling the screen, with a book cover behind it",
+            "w": 720,
+            "h": 1519,
+            "caption": "The timer fills the screen"
+          },
+          "points": [
+            "Opens as soon as you start reading",
+            "Shrink it to get back to the app"
+          ]
+        },
+        {
+          "type": "item",
+          "icon": "chart",
+          "title": "Reading heatmap",
+          "text": "A whole year of reading at a glance.",
+          "label": "new",
+          "now": {
+            "src": "1.2.0-heatmap-card.webp",
+            "alt": "A year of days, brighter where more was read",
+            "w": 960,
+            "h": 870,
+            "caption": "Every square is a day"
+          },
+          "points": [
+            "Brighter days are the ones you read more",
+            "Shows your longest streak"
+          ],
+          "open": "statistics"
+        },
+        {
+          "type": "item",
+          "icon": "medal",
+          "title": "Celebrate achievements",
+          "text": "Unlock one, and you’ll know right away.",
+          "label": "new",
+          "now": {
+            "src": "1.2.0-celebration.webp",
+            "alt": "A full-screen celebration for a bronze achievement",
+            "w": 720,
+            "h": 1519,
+            "caption": "A moment for every achievement"
+          },
+          "points": [
+            "Shows what to aim for next"
+          ]
+        },
+        {
+          "type": "item",
+          "icon": "activity",
+          "title": "Your reading habits",
+          "text": "Your best day of the week, and time of day.",
+          "label": "new",
+          "now": {
+            "src": "1.2.0-habits-cards.webp",
+            "alt": "Reading time by day of the week and by time of day",
+            "w": 960,
+            "h": 1113,
+            "caption": "Find your best day and time"
+          },
+          "open": "statistics"
+        },
+        {
+          "type": "heading",
+          "text": "More in this update"
+        },
+        {
+          "type": "item",
+          "icon": "timer",
+          "title": "Edit the time",
+          "text": "Forgot to stop the timer? Correct a session’s length before you save it.",
+          "label": "new"
+        },
+        {
+          "type": "item",
+          "icon": "audiobook",
+          "title": "Audiobooks",
+          "text": "Record the narrator, and use square covers.",
+          "label": "new"
+        },
+        {
+          "type": "item",
+          "icon": "timer",
+          "title": "Sleep timer",
+          "text": "Pauses the timer when time is up, so falling asleep doesn’t count as reading. Or choose a chime, to read for a set time.",
+          "label": "new"
+        },
+        {
+          "type": "item",
+          "icon": "planner",
+          "title": "Shuffle the planner",
+          "text": "Add a random book to your planner, or shuffle its order.",
+          "label": "new",
+          "open": "planner"
+        },
+        {
+          "type": "item",
+          "icon": "profile",
+          "title": "Profile photo editor",
+          "text": "Crop and adjust your profile picture.",
+          "label": "new"
+        },
+        {
+          "type": "heading",
+          "text": "Smaller changes"
+        },
+        {
+          "type": "list",
+          "label": "changed",
+          "items": [
+            "Timer sessions are saved on the day they started",
+            "You can change a book’s reading dates while logging a session",
+            "The random book picker is animated"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "update-1.1.0",
+      "kind": "update",
+      "version": "1.1.0",
+      "summary": "Scan a stack of books, edit covers, and import from Bookmory",
+      "date": "2026-07-22",
+      "blocks": [
+        {
+          "type": "item",
+          "icon": "scan",
+          "title": "Scan a whole stack",
+          "text": "Scan one barcode after another, check the list, and add them all together.",
+          "label": "new"
+        },
+        {
+          "type": "item",
+          "icon": "cover",
+          "title": "Camera and cover editor",
+          "text": "Take a photo of a cover, then crop, rotate and straighten it.",
+          "label": "new"
+        },
+        {
+          "type": "item",
+          "icon": "star",
+          "title": "Top authors",
+          "text": "Statistics ranks the authors you read the most, for all time or any one year.",
+          "label": "new",
+          "open": "statistics"
+        },
+        {
+          "type": "item",
+          "icon": "chart",
+          "title": "Watch it add up",
+          "text": "Switch your charts to a line that grows through the year.",
+          "label": "changed",
+          "before": {
+            "src": "1.1.0-lines-card-before.webp",
+            "alt": "Books finished as a bar for each month",
+            "w": 960,
+            "h": 686,
+            "caption": "Bars showed one month at a time"
+          },
+          "now": {
+            "src": "1.1.0-lines-card-now.webp",
+            "alt": "Books finished as a line climbing through the year",
+            "w": 960,
+            "h": 686,
+            "caption": "A steep climb is a great month"
+          },
+          "points": [
+            "For books, sessions, time and pages",
+            "Change back whenever you like"
+          ],
+          "open": "statistics"
+        },
+        {
+          "type": "heading",
+          "text": "More in this update"
+        },
+        {
+          "type": "item",
+          "icon": "import",
+          "title": "Coming from Bookmory",
+          "text": "Bring your library with you, using the backup file Bookmory makes.",
+          "label": "new"
+        },
+        {
+          "type": "item",
+          "icon": "export",
+          "title": "Export before deleting",
+          "text": "You’re offered a backup before you delete everything.",
+          "label": "new"
+        }
+      ]
+    },
+    {
+      "id": "update-1.0.4",
+      "kind": "update",
+      "version": "1.0.4",
+      "summary": "A way to support ReadStats",
+      "date": "2026-07-17",
+      "blocks": [
+        {
+          "type": "item",
+          "icon": "support",
+          "title": "Support ReadStats",
+          "text": "Settings now has a Buy Me a Coffee link, for anyone who’d like to help.",
+          "label": "new"
+        }
+      ]
+    },
+    {
+      "id": "update-1.0.3",
+      "kind": "update",
+      "version": "1.0.3",
+      "summary": "A small fix for saving",
+      "date": "2026-07-07",
+      "blocks": [
+        {
+          "type": "list",
+          "label": "fixed",
+          "items": [
+            "Tapping Save twice no longer closes the page behind it"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "update-1.0.2",
+      "kind": "update",
+      "version": "1.0.2",
+      "summary": "Simpler backups, with your covers included",
+      "date": "2026-07-07",
+      "blocks": [
+        {
+          "type": "item",
+          "icon": "backup",
+          "title": "One file for everything",
+          "text": "Your whole library, covers included, is saved to one file you can restore on another phone.",
+          "label": "changed"
+        },
+        {
+          "type": "heading",
+          "text": "Smaller changes"
+        },
+        {
+          "type": "list",
+          "label": "fixed",
+          "items": [
+            "Fixed a problem with saving covers"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "update-1.0.1",
+      "kind": "update",
+      "version": "1.0.1",
+      "summary": "Fixes for exporting and deleting data, and for share cards",
+      "date": "2026-07-05",
+      "blocks": [
+        {
+          "type": "list",
+          "label": "fixed",
+          "items": [
+            "Exporting or deleting your data now covers all of it",
+            "Deleting all your data also clears a running timer",
+            "Long titles no longer stretch share cards"
+          ]
+        },
+        {
+          "type": "list",
+          "label": "changed",
+          "items": [
+            "You can rate the app from Settings"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "update-1.0.0",
+      "kind": "update",
+      "version": "1.0.0",
+      "summary": "Out of beta, with book search, a profile, achievements and covers in your library",
+      "date": "2026-07-02",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "ReadStats is officially out of beta. Thank you to everyone who helped test it."
+        },
+        {
+          "type": "item",
+          "icon": "search",
+          "title": "Add books by searching",
+          "text": "Find a book on Open Library, and its details are filled in.",
+          "label": "new",
+          "now": {
+            "src": "1.0.0-search.webp",
+            "alt": "Search results for Jane Austen",
+            "w": 720,
+            "h": 1519,
+            "caption": "Tap a book to add it"
+          },
+          "points": [
+            "Search by title, author, subject or ISBN",
+            "Or scan the barcode"
+          ]
+        },
+        {
+          "type": "item",
+          "icon": "profile",
+          "title": "Your profile",
+          "text": "A page of your own, for everything you’ve read.",
+          "label": "new",
+          "now": {
+            "src": "1.0.0-profile.webp",
+            "alt": "Profile with reading totals, goals and achievements",
+            "w": 720,
+            "h": 1519,
+            "caption": "Totals, goals and achievements"
+          },
+          "points": [
+            "Your totals and best streak",
+            "Achievements to earn as you read",
+            "Your goals at a glance"
+          ],
+          "open": "profile"
+        },
+        {
+          "type": "item",
+          "icon": "library",
+          "title": "A library you can recognize",
+          "text": "Your covers and tags, on every row.",
+          "label": "changed",
+          "before": {
+            "src": "1.0.0-library-before.webp",
+            "alt": "The beta’s Library, with titles and no covers",
+            "w": 720,
+            "h": 1519,
+            "caption": "Rows were only text"
+          },
+          "now": {
+            "src": "1.0.0-library-now.webp",
+            "alt": "The Library with covers, ratings and tags",
+            "w": 720,
+            "h": 1519,
+            "caption": "Covers and tags on every row"
+          }
+        },
+        {
+          "type": "item",
+          "icon": "book",
+          "title": "A better look at your book",
+          "text": "Sessions have their own tab, and your rating and tags are at the top.",
+          "label": "changed"
+        },
+        {
+          "type": "item",
+          "icon": "share",
+          "title": "Better share cards",
+          "text": "Four designs instead of two, colored by your book’s cover.",
+          "label": "changed",
+          "before": {
+            "src": "1.0.0-share-card-before.webp",
+            "alt": "A plain dark share card, the first of two",
+            "w": 960,
+            "h": 1212,
+            "caption": "Two plain designs"
+          },
+          "now": {
+            "src": "1.0.0-share-card-now.webp",
+            "alt": "A share card colored by the book’s cover, the first of four",
+            "w": 960,
+            "h": 1104,
+            "caption": "Four designs to swipe through"
+          }
+        },
+        {
+          "type": "heading",
+          "text": "More in this update"
+        },
+        {
+          "type": "item",
+          "icon": "cover",
+          "title": "Cover search",
+          "text": "Find and pick a book’s cover from Open Library.",
+          "label": "new"
+        },
+        {
+          "type": "item",
+          "icon": "settings",
+          "title": "Settings, tidied up",
+          "text": "Easier to scan, with a preview of the navigation bar as you set it up.",
+          "label": "changed"
+        },
+        {
+          "type": "item",
+          "icon": "calendar",
+          "title": "Month picker",
+          "text": "Jump straight to any month of your reading history.",
+          "label": "new"
+        },
+        {
+          "type": "item",
+          "icon": "export",
+          "title": "Share your library",
+          "text": "Send your whole library as a text list.",
+          "label": "new"
+        },
+        {
+          "type": "heading",
+          "text": "Smaller changes"
+        },
+        {
+          "type": "list",
+          "label": "changed",
+          "items": [
+            "The planner shows covers, and drops books you’ve finished",
+            "The timer keeps up when you log a session elsewhere",
+            "Statistics load faster, and remember the year you picked",
+            "You can filter your library by books you’ve reviewed",
+            "See when each book was added"
+          ]
+        }
+      ]
+    }
+  ]
+}

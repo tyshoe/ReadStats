@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/database/database_helper.dart';
+import 'package:read_stats/data/models/app_note.dart';
 import 'package:read_stats/data/repositories/book_repository.dart';
 import 'package:read_stats/data/repositories/goal_repository.dart';
 import 'package:read_stats/data/repositories/session_repository.dart';
@@ -15,6 +16,7 @@ import 'package:read_stats/data/services/import_export_service.dart';
 import 'package:read_stats/data/services/library_snapshot_service.dart';
 import 'package:read_stats/data/services/live_activity_service.dart';
 import 'package:read_stats/data/services/milestone_service.dart';
+import 'package:read_stats/data/services/news_service.dart';
 import 'package:read_stats/data/services/notification_service.dart';
 import 'package:read_stats/data/services/published_year_service.dart';
 import 'package:read_stats/data/services/reading_timer_service.dart';
@@ -24,6 +26,10 @@ import 'package:read_stats/domain/seasons.dart';
 import 'package:read_stats/domain/year_wrapped.dart';
 import 'package:read_stats/ui/navigation_menu.dart';
 import 'package:read_stats/ui/pages/book/open_book.dart';
+import 'package:read_stats/ui/pages/news/note_destinations.dart';
+import 'package:read_stats/ui/pages/news/note_page.dart';
+import 'package:read_stats/ui/pages/news/whats_new_page.dart';
+import 'package:read_stats/ui/pages/news/widgets/note_sheet.dart';
 import 'package:read_stats/ui/pages/onboarding/onboarding_page.dart';
 import 'package:read_stats/ui/pages/profile/milestone_celebration_page.dart';
 import 'package:read_stats/ui/pages/profile/profile_page.dart';
@@ -149,6 +155,9 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
     unawaited(CoverService.compactStored());
     // Books deleted more than 30 days ago go for good.
     unawaited(widget.bookRepository.purgeDeletedBooks());
+    // Notes posted since. One that lands before this visit's look for something
+    // to announce is shown in it; any later and it waits for the next.
+    unawaited(NewsService.instance.refresh());
     // Safety net: reload whenever anything writes to the books/sessions tables,
     // so a screen that saves without calling refreshBooks/refreshSessions still
     // can't leave the app showing stale data. The explicit refresh callbacks
@@ -427,10 +436,16 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
     _recapCheckDue = true;
     // A beat later, so a notification tap that brought the app back, which
     // arrives just after it, has been handled first.
-    Future.delayed(const Duration(milliseconds: 600), _announceRecap);
+    Future.delayed(const Duration(milliseconds: 600), () async {
+      // What this visit announces is settled before looking for more.
+      await _announceRecap();
+      await NewsService.instance.refresh();
+    });
   }
 
-  /// Offer a recap the reader hasn't opened, once, as the app opens.
+  /// Offer a recap the reader hasn't opened, once, as the app opens; with
+  /// none, a note they haven't been shown. One sheet a visit, and what an
+  /// update changed goes first: it is why the app looks different today.
   ///
   /// Called again as each thing it waits on comes in: both lists, the
   /// milestone check, the notification request, a celebration closing.
@@ -451,12 +466,20 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
         !_stackObserver.isSettled) {
       return;
     }
+    final note = NewsService.instance.toAnnounce;
+    if (note != null && note.kind == NoteKind.update) {
+      await _announceNote(navigator, note);
+      return;
+    }
     final ready = RecapReady.next(
       books: _books,
       sessions: _sessions,
       now: DateTime.now(),
     );
-    if (ready == null) return;
+    if (ready == null) {
+      if (note != null) await _announceNote(navigator, note);
+      return;
+    }
     final open = await showRecapReadySheet(navigator.context, ready);
     if (!open || !mounted || !navigator.mounted) return;
 
@@ -477,6 +500,20 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
                 ),
               ),
             ),
+    );
+  }
+
+  /// Shows a note's sheet, then its page if they ask for it.
+  Future<void> _announceNote(NavigatorState navigator, AppNote note) async {
+    unawaited(NewsService.instance.markAnnounced(note));
+    final open = await showNoteSheet(navigator.context, note);
+    AnalyticsService.instance.noteAnnounced(note.id, opened: open);
+    if (!open || !navigator.mounted) return;
+    // The latest update is on What's New, with the ones before it.
+    navigator.push(
+      note.id == NewsService.instance.latestUpdate?.id
+          ? WhatsNewPage.route()
+          : NotePage.route(note),
     );
   }
 
@@ -642,14 +679,15 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
     // Years for series books that have none — imports, older books, ones
     // typed in — so release order has something to go on. Quietly, once a
     // run per book; the books reload when any arrive.
-    PublishedYearService.instance
-        .fillMissing(_books.where((b) => b['series_id'] != null));
+    PublishedYearService.instance.fillMissing(
+      _books.where((b) => b['series_id'] != null),
+    );
     // Goals have no change stream of their own, but restores and demo loads
     // reload the books too; the goal sheet and Goals tab report the rest.
     widget.goalRepository.getGoals().then(
-          (goals) => AnalyticsService.instance.setHasGoal(goals.isNotEmpty),
-          onError: (_) {},
-        );
+      (goals) => AnalyticsService.instance.setHasGoal(goals.isNotEmpty),
+      onError: (_) {},
+    );
     _checkMilestones();
     _syncNotificationData();
     _handleNotificationTap();
@@ -707,7 +745,17 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
                     onOpen: _openLiveTimer,
                     child: ImportBannerHost(
                       child: TopNoticeHost(
-                        child: child ?? const SizedBox.shrink(),
+                        child: NoteHost(
+                          books: _books,
+                          sessions: _sessions,
+                          settingsViewModel: _settingsViewModel,
+                          importExportService: widget.importExportService,
+                          onRestored: () {
+                            _refreshBooks();
+                            _refreshSessions();
+                          },
+                          child: child ?? const SizedBox.shrink(),
+                        ),
                       ),
                     ),
                   ),

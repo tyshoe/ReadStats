@@ -10,6 +10,7 @@ import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/import_export_service.dart';
 import 'package:read_stats/data/services/library_snapshot_service.dart';
 import 'package:read_stats/data/services/live_activity_service.dart';
+import 'package:read_stats/data/services/news_service.dart';
 import 'package:read_stats/data/services/notification_prefs_store.dart';
 import 'package:read_stats/data/services/notification_service.dart';
 import 'package:read_stats/data/services/rating_service.dart';
@@ -64,6 +65,8 @@ void main() async {
   await RecapStore.instance.load();
   // The reader's ranked top books, for Profile.
   await TopBooksStore.instance.load();
+  // The notes to readers already on the device; new ones are fetched later.
+  await NewsService.instance.load(existingReader: hasSeenOnboarding);
   NotificationService.instance.configure(goalRepository: goalRepository);
   await NotificationService.instance.init();
   // Arms the reminders that need no data. The ones that quote live numbers

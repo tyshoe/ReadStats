@@ -65,6 +65,21 @@ class _NavigationMenuState extends State<NavigationMenu> {
     super.initState();
     _activeTabIndex = widget.settingsViewModel.defaultTabNotifier.value;
     _logTab(_activeTabIndex);
+    navTabRequest.addListener(_onTabRequest);
+  }
+
+  @override
+  void dispose() {
+    navTabRequest.removeListener(_onTabRequest);
+    super.dispose();
+  }
+
+  void _onTabRequest() {
+    final index = navTabRequest.value;
+    if (index == null) return;
+    navTabRequest.value = null;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    _selectTab(index);
   }
 
   // Analytics names, kept as first sent: the Sessions tab stays 'tracking'
