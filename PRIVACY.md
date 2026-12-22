@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Effective Date:** June 28, 2026
-**Last Updated:** December 20, 2026
+**Last Updated:** December 22, 2026
 
 ReadStats ("Application", "we", "us") was created by **Tyler Shoemake** ("Service Provider") as a free app. This Privacy Policy explains what information the Application handles, how it is used, and the choices you have. The Application is provided **AS IS**.
 
@@ -97,7 +97,7 @@ Depending on the features you use, the Application may request the following per
 
 - **Camera** — used to scan a book's barcode/ISBN. Images from the camera are processed on your device to read the code and are not stored or transmitted by us.
 - **Photos / Media** — used to let you choose a cover image from your device. Selected images are copied into the app's local storage and are not transmitted by us.
-- **Files / Storage** — used to import and export your data as CSV files that you choose, and to save exports. These files stay on your device or wherever you choose to save or share them.
+- **Files / Storage** — used to open the backup or library export files (from ReadStats, Goodreads or Bookmory) that you choose, and to save backups and exports. These files stay on your device or wherever you choose to save or share them.
 - **Internet** — used to make the third-party requests described above.
 
 ReadStats does **not** request or use your location.
@@ -120,7 +120,7 @@ We do not use your information for advertising, profiling, or any purpose unrela
 
 ## Data Sharing and Disclosure
 
-The Service Provider does **not** sell, rent, or share your data with any third party. The only data that leaves your device is the limited request information sent to the third-party services listed above, the optional usage statistics and crash reports described above, and any data **you** choose to export or share (for example, sharing an exported CSV file through your device's share sheet).
+The Service Provider does **not** sell, rent, or share your data with any third party. The only data that leaves your device is the limited request information sent to the third-party services listed above, the optional usage statistics and crash reports described above, and any data **you** choose to export or share (for example, sharing a Goodreads export through your device's share sheet).
 
 ---
 
@@ -130,7 +130,7 @@ Your data remains on your device until you delete it. You have full control:
 
 - Manage or delete your stored data within the Application under **Settings → Data → Delete All Data**.
 - A book you delete is kept on your device for 30 days, so you can restore it from **Settings → Data → Recently Deleted**, and is then removed. You can also remove it there at once.
-- Export your data to CSV at any time under **Settings → Data → Export to CSV**.
+- Export everything as a backup file at any time under **Settings → Data → Backup & Restore → Export a backup file**, or your books as a Goodreads CSV file under **Settings → Data → Import & Export**.
 - Uninstalling the Application removes all of its locally stored data from your device.
 
 Because we do not store your reading data on any server, there is nothing for us to delete on your behalf.
