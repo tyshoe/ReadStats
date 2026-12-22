@@ -146,7 +146,7 @@ void main() {
       expect({for (final l in links) l.readId}, hasLength(reads.length),
           reason: book['title'] as String);
     }
-    // Every finished read counts: the 35 books of before, plus the rereads'
+    // Every finished read counts: the 36 other finished books, plus the rereads'
     // seven finishes.
     final rows = [
       for (final b in demo.books)
@@ -165,7 +165,7 @@ void main() {
     final lifetime = [
       for (final b in rows) ...ReadState.completions(b),
     ];
-    expect(lifetime, hasLength(42));
+    expect(lifetime, hasLength(43));
   });
 
   test('order of reads made together is stable', () {
