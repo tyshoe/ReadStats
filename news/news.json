@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-22T05:35:28Z",
+  "updated": "2026-12-22T07:41:05.013470Z",
   "notes": [
     {
       "id": "update-1.4.0",
@@ -356,7 +356,10 @@
           "icon": "import",
           "title": "Choose what to import",
           "text": "See your Goodreads or Bookmory books first, and pick which ones to add.",
-          "label": "changed"
+          "label": "changed",
+          "points": [
+            "Books you already have are marked and left out, unless you check them"
+          ]
         },
         {
           "type": "item",
@@ -364,6 +367,31 @@
           "title": "Export to Goodreads",
           "text": "Save your library as a file that Goodreads and Open Library can both import.",
           "label": "new"
+        },
+        {
+          "type": "heading",
+          "text": "By the numbers"
+        },
+        {
+          "type": "item",
+          "icon": "cover",
+          "title": "Smaller covers",
+          "text": "Up to 90% less space. For example, 64 books went from 50\u00a0MB to 8\u00a0MB.",
+          "label": "changed",
+          "points": [
+            "Ones you cropped shrink the most, now that they’re saved as JPEG instead of PNG",
+            "The covers you already have shrink on their own, and look the same"
+          ]
+        },
+        {
+          "type": "item",
+          "icon": "import",
+          "title": "Faster Bookmory imports",
+          "text": "Up to 58% less time. For example, 55 books went from 42 seconds to 18.",
+          "label": "changed",
+          "points": [
+            "Covers now download five at a time, instead of one by one"
+          ]
         },
         {
           "type": "heading",
@@ -380,8 +408,7 @@
             "Library layout and sorting change as you pick them",
             "The barcode scanner has a new design",
             "Settings keeps the tab bar in view",
-            "Bookmory’s new .db exports can be imported",
-            "Covers take up less space on your device"
+            "Bookmory’s new .db exports can be imported"
           ]
         },
         {
