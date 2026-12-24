@@ -34,7 +34,7 @@ The words in quotes come from the app itself. The phone adds its own around them
 ## 1. Onboarding with the sample library (2 min)
 
 - [ ] **Open the app and swipe through the first page.**
-  Hear: "Welcome to ReadStats" as a heading, one sentence about the app, "Page 1 of 6" or "Page 1 of 7", "Continue".
+  Hear: "Welcome to ReadStats" as a heading, one sentence about the app, "Page 1 of 7" ("of 6" on iPhone, which has no support page), "Continue".
   Notes:
 
 - [ ] **Press Continue until "Import Your Books".**

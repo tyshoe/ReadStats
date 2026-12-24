@@ -1,6 +1,97 @@
 {
-  "updated": "2026-12-22T07:41:05.013470Z",
+  "updated": "2026-12-24T19:04:12.277Z",
   "notes": [
+    {
+      "id": "update-1.5.0",
+      "kind": "update",
+      "version": "1.5.0",
+      "summary": "New avatars, room for large text, and better screen reader support",
+      "date": "2026-12-24",
+      "pictures": [
+        {
+          "src": "1.5.0-avatars-page.webp",
+          "alt": "The avatar picker on Profile, with ten animals to choose from",
+          "w": 720,
+          "h": 1519
+        },
+        {
+          "src": "1.5.0-large-text.webp",
+          "alt": "The Library with large text, each title and author shown in full",
+          "w": 720,
+          "h": 1519
+        }
+      ],
+      "blocks": [
+        {
+          "type": "item",
+          "icon": "profile",
+          "title": "New avatars",
+          "text": "Five more animals to pick from, and the first five redrawn.",
+          "label": "new",
+          "now": {
+            "src": "1.5.0-avatars-card.webp",
+            "alt": "Ten avatars: owl, cat, fox, crow, turtle, rabbit, raccoon, hedgehog, axolotl and dragon",
+            "w": 720,
+            "h": 600,
+            "caption": "All ten, in two rows"
+          },
+          "points": [
+            "Tap your picture on Profile to choose one"
+          ],
+          "open": "profile"
+        },
+        {
+          "type": "item",
+          "icon": "book",
+          "title": "Room for large text",
+          "text": "Pages grow with your phone’s text size, instead of cutting words short.",
+          "label": "changed",
+          "now": {
+            "src": "1.5.0-large-text.webp",
+            "alt": "The Library with large text, each title and author shown in full",
+            "w": 720,
+            "h": 1519,
+            "caption": "The Library with the text turned up"
+          }
+        },
+        {
+          "type": "item",
+          "icon": "accessibility",
+          "title": "Screen readers",
+          "text": "TalkBack and VoiceOver read out covers, buttons and charts.",
+          "label": "changed",
+          "points": [
+            "Charts give a summary first, then each bar as you move through them"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Smaller changes"
+        },
+        {
+          "type": "list",
+          "label": "changed",
+          "items": [
+            "Small text stands out more, in light and dark and with any accent color",
+            "Small buttons have a bigger area to tap",
+            "Reduce Motion on iPhone now stops ReadStats’ own animations too",
+            "The start button says Continue for a book you’re already reading",
+            "Backups keep the books in Up next, in your order"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Fixed"
+        },
+        {
+          "type": "list",
+          "label": "fixed",
+          "items": [
+            "Restoring a backup keeps the zeros at the start of an ISBN"
+          ]
+        }
+      ]
+    },
     {
       "id": "update-1.4.0",
       "kind": "update",
@@ -1030,6 +1121,7 @@
       "version": "1.0.4",
       "summary": "A way to support ReadStats",
       "date": "2026-07-17",
+      "show": {"platform": "android"},
       "blocks": [
         {
           "type": "item",
