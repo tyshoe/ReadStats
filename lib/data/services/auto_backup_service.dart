@@ -295,6 +295,17 @@ class AutoBackupService {
     Future<void>.delayed(const Duration(seconds: 8), _backUpIfDue);
   }
 
+  /// Starts over with [destination], as if just chosen, without a picker or
+  /// the daily check.
+  @visibleForTesting
+  void useForTest(ImportExportService io, BackupDestination destination) {
+    _io = io;
+    _loaded = Future.value();
+    _destination = destination;
+    outcome.value = null;
+    _publish(auto: true);
+  }
+
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
     var kind = BackupDestinationKind.values
@@ -596,15 +607,17 @@ class AutoBackupService {
   /// Removes every daily backup past the newest [keepDaily], and every manual
   /// one past the newest [keepManual].
   Future<void> _prune(BackupDestination destination) async {
-    final backups = await destination.list();
-    final stale = [
-      ...backups.where((b) => !b.manual).skip(keepDaily),
-      ...backups.where((b) => b.manual).skip(keepManual),
-    ];
-    for (final old in stale) {
+    for (final old in staleBackups(await destination.list())) {
       await destination.remove(old);
     }
   }
+
+  /// Which of [backups], newest first, are past the number kept.
+  @visibleForTesting
+  static List<BackupFile> staleBackups(List<BackupFile> backups) => [
+        ...backups.where((b) => !b.manual).skip(keepDaily),
+        ...backups.where((b) => b.manual).skip(keepManual),
+      ];
 
   /// Changes whenever anything a backup holds does: every table's text, and
   /// each cover's name, size and age.
