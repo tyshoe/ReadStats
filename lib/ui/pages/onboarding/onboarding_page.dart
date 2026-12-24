@@ -82,14 +82,18 @@ class _OnboardingPageState extends State<OnboardingPage> {
   late final bool _offerImport = !widget.hasBooks;
 
   // Info slides, the first-run import step, the backup step, then the support
-  // page last — the ask comes only after the tour has shown what the app
-  // actually does. Backup follows import so there is a library to protect.
+  // page last (not on iOS) — the ask comes only after the tour has shown what
+  // the app actually does. Backup follows import so there is a library to
+  // protect.
   int get _importPage => _offerImport ? _infoPages.length : -1;
   int get _backupPage => !_offerBackup
       ? -1
       : _infoPages.length + (_offerImport ? 1 : 0);
   int get _totalPages =>
-      _infoPages.length + (_offerImport ? 1 : 0) + (_offerBackup ? 1 : 0) + 1;
+      _infoPages.length +
+      (_offerImport ? 1 : 0) +
+      (_offerBackup ? 1 : 0) +
+      (AppConfig.asksForTips ? 1 : 0);
 
   bool get _isLastPage => _currentPage == _totalPages - 1;
 
