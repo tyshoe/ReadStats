@@ -47,3 +47,7 @@ app.*.map.json
 
 # Kotlin build cache
 /android/.kotlin/
+
+# Test output
+/coverage/
+/reports/

@@ -1,0 +1,71 @@
+# Analyzes the code and runs every test on each push. The run's page lists the
+# tests, and how much of lib/ they cover.
+name: Tests
+
+on:
+  push:
+    # These two hold only files the app downloads.
+    branches-ignore: [stats, news]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      # Keep in step with the version used locally (flutter --version).
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      # Infos are known deprecations; warnings and errors fail the run.
+      - run: flutter analyze --no-fatal-infos
+
+      - name: Run the tests
+        run: |
+          mkdir -p reports
+          flutter test --coverage --file-reporter json:reports/tests.json
+
+      - name: List the tests
+        if: ${{ !cancelled() && hashFiles('reports/tests.json') != '' }}
+        uses: dorny/test-reporter@v3
+        with:
+          name: Test results
+          path: reports/tests.json
+          reporter: flutter-json
+
+      - name: Sum up the coverage
+        if: ${{ !cancelled() && hashFiles('coverage/lcov.info') != '' }}
+        run: |
+          {
+            echo '### Lines covered'
+            echo 'Counts only files that a test loads.'
+            echo
+            echo '| Folder | Covered |'
+            echo '|---|---|'
+            awk -F'[:,]' '
+              /^SF:/ { split($2, p, /[\/\\]/); area = p[1] "/" p[2] }
+              /^DA:/ { all[area]++; if ($3 > 0) hit[area]++ }
+              END {
+                n = split("lib/data lib/domain lib/ui", areas, " ")
+                for (i = 1; i <= n; i++) {
+                  a = areas[i]
+                  if (all[a]) printf "| %s | %.0f%% (%d of %d) |\n", a, 100 * hit[a] / all[a], hit[a], all[a]
+                  else printf "| %s | none |\n", a
+                }
+              }' coverage/lcov.info
+          } >> "$GITHUB_STEP_SUMMARY"
