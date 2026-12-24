@@ -231,6 +231,8 @@ class _ProfilePageState extends State<ProfilePage> {
     // to the new one); the rows below the divider pop with an action instead.
     final action = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -244,74 +246,82 @@ class _ProfilePageState extends State<ProfilePage> {
             builder: (ctx, current, _) {
               final hasAvatar = current != null;
               final hasPhoto = hasAvatar && !AvatarService.isPreset(current);
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Semantics(
-                        container: true,
-                        header: true,
-                        child: Text(
-                          'Choose an avatar',
-                          style: theme.textTheme.titleMedium,
+              return SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(height: 8),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Semantics(
+                          container: true,
+                          header: true,
+                          child: Text(
+                            'Choose an avatar',
+                            style: theme.textTheme.titleMedium,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: Row(
-                      children: [
-                        for (final preset in presetAvatars)
-                          Expanded(
-                            child: PresetAvatarOption(
-                              preset: preset,
-                              selected:
-                                  current == AvatarService.presetValue(preset.id),
-                              accent: accent,
-                              sheetColor: sheetColor,
-                              onTap: () => _applyPreset(preset),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: Column(
+                        spacing: 16,
+                        children: [
+                          for (var i = 0; i < presetAvatars.length; i += 5)
+                            Row(
+                              children: [
+                                for (final preset in presetAvatars.skip(i).take(5))
+                                  Expanded(
+                                    child: PresetAvatarOption(
+                                      preset: preset,
+                                      selected: current ==
+                                          AvatarService.presetValue(preset.id),
+                                      accent: accent,
+                                      sheetColor: sheetColor,
+                                      onTap: () => _applyPreset(preset),
+                                    ),
+                                  ),
+                              ],
                             ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  Divider(
-                    height: 17,
-                    thickness: 1,
-                    indent: 16,
-                    endIndent: 16,
-                    color: theme.colorScheme.outlineVariant,
-                  ),
-                  if (hasPhoto)
-                    ListTile(
-                      leading: const Icon(Icons.crop_rotate),
-                      title: const Text('Adjust photo'),
-                      onTap: () => Navigator.pop(ctx, 'adjust'),
-                    ),
-                  ListTile(
-                    leading: const Icon(Icons.photo_library),
-                    title: Text(hasPhoto ? 'Change photo' : 'Choose photo'),
-                    onTap: () => Navigator.pop(ctx, 'choose'),
-                  ),
-                  if (hasAvatar)
-                    ListTile(
-                      leading: Icon(
-                        Icons.delete,
-                        color: theme.colorScheme.error,
+                        ],
                       ),
-                      title: Text(
-                        'Remove avatar',
-                        style: TextStyle(color: theme.colorScheme.error),
-                      ),
-                      onTap: () => Navigator.pop(ctx, 'remove'),
                     ),
-                  const SizedBox(height: 8),
-                ],
+                    Divider(
+                      height: 17,
+                      thickness: 1,
+                      indent: 16,
+                      endIndent: 16,
+                      color: theme.colorScheme.outlineVariant,
+                    ),
+                    if (hasPhoto)
+                      ListTile(
+                        leading: const Icon(Icons.crop_rotate),
+                        title: const Text('Adjust photo'),
+                        onTap: () => Navigator.pop(ctx, 'adjust'),
+                      ),
+                    ListTile(
+                      leading: const Icon(Icons.photo_library),
+                      title: Text(hasPhoto ? 'Change photo' : 'Choose photo'),
+                      onTap: () => Navigator.pop(ctx, 'choose'),
+                    ),
+                    if (hasAvatar)
+                      ListTile(
+                        leading: Icon(
+                          Icons.delete,
+                          color: theme.colorScheme.error,
+                        ),
+                        title: Text(
+                          'Remove avatar',
+                          style: TextStyle(color: theme.colorScheme.error),
+                        ),
+                        onTap: () => Navigator.pop(ctx, 'remove'),
+                      ),
+                    const SizedBox(height: 8),
+                  ],
+                ),
               );
             },
           ),

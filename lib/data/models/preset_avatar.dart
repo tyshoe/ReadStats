@@ -18,4 +18,9 @@ const List<PresetAvatar> presetAvatars = [
   PresetAvatar('fox', 'Fox'),
   PresetAvatar('crow', 'Crow'),
   PresetAvatar('turtle', 'Turtle'),
+  PresetAvatar('rabbit', 'Rabbit'),
+  PresetAvatar('raccoon', 'Raccoon'),
+  PresetAvatar('hedgehog', 'Hedgehog'),
+  PresetAvatar('axolotl', 'Axolotl'),
+  PresetAvatar('dragon', 'Dragon'),
 ];
