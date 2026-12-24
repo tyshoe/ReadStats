@@ -23,6 +23,7 @@ import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/edition_completeness.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// Library health: the one place to sync the library with Open Library
 /// and see how well it's set up. A healthy library is linked and filled in:
@@ -92,7 +93,7 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
       if (target == null || !target.mounted) return;
       Scrollable.ensureVisible(
         target,
-        duration: const Duration(milliseconds: 300),
+        duration: motionDuration(context, const Duration(milliseconds: 300)),
         curve: Curves.easeOutCubic,
       );
     });

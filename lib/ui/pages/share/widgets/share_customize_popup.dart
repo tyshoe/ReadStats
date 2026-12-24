@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// What to leave off the image, raised from the button at [anchorKey]: small,
 /// with nothing dimmed behind it, so the image is seen changing above it.
@@ -33,9 +34,16 @@ Future<void> showShareCustomizePopup({
           child: FadeTransition(
             opacity: animation,
             child: ScaleTransition(
-              scale: Tween<double>(begin: 0.9, end: 1).animate(
-                CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
-              ),
+              scale:
+                  Tween<double>(
+                    begin: reduceMotionOf(dialogContext) ? 1 : 0.9,
+                    end: 1,
+                  ).animate(
+                    CurvedAnimation(
+                      parent: animation,
+                      curve: Curves.easeOutCubic,
+                    ),
+                  ),
               alignment: Alignment.bottomRight,
               child: Material(
                 color: cs.surfaceContainerHigh,

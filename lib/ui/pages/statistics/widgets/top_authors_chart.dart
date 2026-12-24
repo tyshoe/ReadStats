@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// Ranked list of the authors with the most finished books. Each entry must
 /// have 'name' (String) and 'book_count' (int); data is expected pre-sorted
@@ -125,7 +126,7 @@ class _AuthorRow extends StatelessWidget {
                 // tween the fl_chart bar charts use.
                 child: TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: fraction),
-                  duration: const Duration(milliseconds: 400),
+                  duration: motionDuration(context, const Duration(milliseconds: 400)),
                   curve: Curves.easeOutCubic,
                   builder: (context, value, _) => LinearProgressIndicator(
                     value: value,

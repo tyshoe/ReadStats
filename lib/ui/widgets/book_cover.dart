@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/cover_shape.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// Lets a book's cover fly from where it was tapped into the book's page,
 /// and back on the way out: the Library's rows, grid and Up next strip wrap
@@ -9,7 +10,8 @@ import 'package:read_stats/data/models/cover_shape.dart';
 ///
 /// The tag is the book's id, so a screen must never show one book's cover
 /// twice through this — Flutter refuses two heroes with one tag on a page.
-/// Without an [bookId] (or a cover) it's just [child].
+/// Without an [bookId] (or a cover) it's just [child], and with reduced
+/// motion too: the cover is simply there when the page opens.
 class BookCoverHero extends StatelessWidget {
   final int? bookId;
   final Widget child;
@@ -19,7 +21,7 @@ class BookCoverHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final id = bookId;
-    if (id == null) return child;
+    if (id == null || reduceMotionOf(context)) return child;
     return Hero(tag: 'book-cover-$id', child: child);
   }
 }

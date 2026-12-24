@@ -7,6 +7,7 @@ import 'package:read_stats/domain/seasons.dart';
 import 'package:read_stats/ui/pages/profile/seasons_page.dart';
 import 'package:read_stats/ui/pages/profile/widgets/goal_medals.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// Opens a medal's ladder, measured the way that medal is: a seasonal one
 /// against its own [season], captioned with it, and a lifetime one against
@@ -105,6 +106,7 @@ class AchievementsPage extends StatelessWidget {
     final oneOffsEarned = oneOffs.where((g) => g.measure(stats) > 0).length;
 
     return DefaultTabController(
+      animationDuration: reduceMotionOf(context) ? Duration.zero : null,
       length: 2,
       child: Scaffold(
         appBar: GutteredAppBar(

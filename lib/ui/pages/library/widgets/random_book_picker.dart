@@ -4,11 +4,15 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// Case-opening style picker: a horizontal strip of covers scrolls past a fixed
 /// center ticker, decelerating onto a random book. Pops the chosen book back to
 /// the caller when the user confirms (or null if dismissed — closing or
 /// shuffling again is how the user skips a pick).
+///
+/// With reduced motion, or only one book to pick from, the reel doesn't run:
+/// the strip is already resting on the pick.
 class RandomBookPicker extends StatefulWidget {
   final List<Map<String, dynamic>> books;
 
@@ -53,6 +57,7 @@ class _RandomBookPickerState extends State<RandomBookPicker>
   // A small offset (px) so the ticker doesn't land dead-center every time.
   double _jitter = 0;
   bool _settled = false;
+  bool _started = false;
 
   // Total px the strip travels; used to fire a haptic tick per card that
   // crosses the caret. The count naturally slows with the deceleration.
@@ -75,13 +80,14 @@ class _RandomBookPickerState extends State<RandomBookPicker>
     _spin.addListener(_onReelTick);
 
     _buildSequence();
-    if (widget.books.length == 1) {
-      _settled = true;
-      WidgetsBinding.instance
-          .addPostFrameCallback((_) => HapticFeedback.mediumImpact());
-    } else {
-      _spin.forward();
-    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    _roll();
   }
 
   @override
@@ -94,14 +100,20 @@ class _RandomBookPickerState extends State<RandomBookPicker>
     setState(() {
       _settled = false;
       _buildSequence();
+      _roll();
     });
-    if (widget.books.length == 1) {
-      _settle();
+  }
+
+  void _roll() {
+    if (widget.books.length > 1 && !reduceMotionOf(context)) {
+      _spin.forward(from: 0);
       return;
     }
-    _spin
-      ..reset()
-      ..forward();
+    // Settled first, so jumping to the end doesn't tick past every card.
+    _settled = true;
+    _spin.value = 1;
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => HapticFeedback.mediumImpact());
   }
 
   /// Fills the strip with non-repeating random covers, plants the winner deep
@@ -325,7 +337,7 @@ class _RandomBookPickerState extends State<RandomBookPicker>
         height: _cardH,
         child: AnimatedScale(
           scale: isWinner ? 1.0 : (_settled ? 0.9 : 1.0),
-          duration: const Duration(milliseconds: 220),
+          duration: motionDuration(context, const Duration(milliseconds: 220)),
           child: AnimatedOpacity(
             opacity: _settled && !isWinner ? 0.45 : 1.0,
             duration: const Duration(milliseconds: 220),

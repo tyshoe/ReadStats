@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// A fold-out start and end time that works out the session's duration.
 /// The times themselves aren't saved.
@@ -57,7 +58,10 @@ class TimeRangeCalculator extends StatelessWidget {
                 const SizedBox(width: 4),
                 AnimatedRotation(
                   turns: expanded ? 0.5 : 0,
-                  duration: const Duration(milliseconds: 200),
+                  duration: motionDuration(
+                    context,
+                    const Duration(milliseconds: 200),
+                  ),
                   child: Icon(
                     Icons.expand_more,
                     size: 16,
@@ -68,7 +72,10 @@ class TimeRangeCalculator extends StatelessWidget {
             ),
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 200),
+            duration: motionDuration(
+              context,
+              const Duration(milliseconds: 200),
+            ),
             curve: Curves.easeInOut,
             child: expanded
                 ? Column(

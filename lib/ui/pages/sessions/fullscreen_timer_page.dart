@@ -15,6 +15,7 @@ import 'package:read_stats/ui/pages/sessions/widgets/live_timer_routes.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/resume_sheen.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// Immersive version of the inline reading timer. Pops with the finished book
 /// (or null) once the session has been saved or discarded, so the caller can
@@ -41,6 +42,9 @@ class FullscreenTimerPage extends StatefulWidget {
   State<FullscreenTimerPage> createState() => _FullscreenTimerPageState();
 }
 
+/// What the light behind the clock is doing.
+enum _Glow { off, steady, breathing }
+
 class _FullscreenTimerPageState extends State<FullscreenTimerPage>
     with SingleTickerProviderStateMixin {
   /// How long the page stays lit before settling into its dark reading state.
@@ -50,6 +54,7 @@ class _FullscreenTimerPageState extends State<FullscreenTimerPage>
   static const _chimeVolume = 0.25;
 
   late final AnimationController _pulse;
+  _Glow _glow = _Glow.off;
   final AudioPlayer _chime = AudioPlayer();
   Timer? _sleepTimer;
   bool _asleep = false;
@@ -65,9 +70,13 @@ class _FullscreenTimerPageState extends State<FullscreenTimerPage>
       duration: const Duration(milliseconds: 3200),
     );
     widget.timerService.addListener(_onTimerChanged);
-    final isRunning = widget.timerService.state == TimerState.running;
-    _syncPulse(isRunning);
-    _syncSleep(isRunning);
+    _syncSleep(widget.timerService.state == TimerState.running);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncPulse(widget.timerService.state == TimerState.running);
   }
 
   @override
@@ -191,13 +200,21 @@ class _FullscreenTimerPageState extends State<FullscreenTimerPage>
   }
 
   // While reading, the ambient wash breathes between a floor and full
-  // strength; pausing eases it away instead of snapping off.
+  // strength; pausing eases it away instead of snapping off. With reduced
+  // motion it comes up once and stays.
   void _syncPulse(bool isRunning) {
-    if (isRunning && !_pulse.isAnimating) {
+    final glow = !isRunning
+        ? _Glow.off
+        : reduceMotionOf(context)
+        ? _Glow.steady
+        : _Glow.breathing;
+    if (glow == _glow) return;
+    _glow = glow;
+    if (glow == _Glow.breathing) {
       _pulse.repeat(min: 0.7, max: 1, reverse: true);
-    } else if (!isRunning && (_pulse.isAnimating || _pulse.value > 0)) {
+    } else {
       _pulse.animateTo(
-        0,
+        glow == _Glow.steady ? 1 : 0,
         duration: const Duration(milliseconds: 700),
         curve: Curves.easeOut,
       );

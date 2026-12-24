@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 class PieChartWidget extends StatelessWidget {
   /// Each entry must have 'name' (String) and 'book_count' (int).
@@ -126,6 +127,10 @@ class PieChartWidget extends StatelessWidget {
                   width: 120,
                   height: 120,
                   child: PieChart(
+                    duration: motionDuration(
+                      context,
+                      const Duration(milliseconds: 150),
+                    ),
                     PieChartData(
                       sectionsSpace: 2,
                       centerSpaceRadius: 0,

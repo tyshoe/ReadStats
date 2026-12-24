@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// What the book is about: its description, a few lines at first and the
 /// whole of it on tap.
@@ -43,7 +44,10 @@ class _BookAboutSectionState extends State<BookAboutSection> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   AnimatedSize(
-                    duration: const Duration(milliseconds: 200),
+                    duration: motionDuration(
+                      context,
+                      const Duration(milliseconds: 200),
+                    ),
                     alignment: Alignment.topCenter,
                     child: Text(
                       widget.description,

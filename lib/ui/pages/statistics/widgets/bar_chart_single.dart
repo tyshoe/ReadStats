@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 class BarChartWidget extends StatefulWidget {
   final Map<String, int> data;
@@ -189,7 +190,7 @@ class _BarChartWidgetState extends State<BarChartWidget> {
                             padding: const EdgeInsets.symmetric(vertical: 6),
                             child: BarChart(
                               key: ValueKey('chart_${widget.selectedYear}_${keys.length}'),
-                              duration: const Duration(milliseconds: 400),
+                              duration: motionDuration(context, const Duration(milliseconds: 400)),
                               curve: Curves.easeOutCubic,
                               BarChartData(
                                 alignment: BarChartAlignment.spaceAround,
@@ -390,7 +391,7 @@ class _BarChartWidgetState extends State<BarChartWidget> {
       padding: const EdgeInsets.fromLTRB(4, 12, 12, 6),
       child: LineChart(
         key: ValueKey('line_${widget.selectedYear}_${spots.length}'),
-        duration: const Duration(milliseconds: 400),
+        duration: motionDuration(context, const Duration(milliseconds: 400)),
         curve: Curves.easeOutCubic,
         LineChartData(
           minX: 0,

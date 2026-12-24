@@ -38,6 +38,7 @@ import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/delete_books_with_undo.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 import 'package:read_stats/ui/widgets/row_pair.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -178,7 +179,7 @@ class _LibraryPageState extends State<LibraryPage> {
     final ctx = _selectedShelfChipKey.currentContext;
     if (ctx != null) {
       Scrollable.ensureVisible(ctx,
-          alignment: 0.5, duration: const Duration(milliseconds: 300));
+          alignment: 0.5, duration: motionDuration(context, const Duration(milliseconds: 300)));
     }
   }
 

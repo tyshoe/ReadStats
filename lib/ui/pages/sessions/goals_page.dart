@@ -8,6 +8,7 @@ import 'package:read_stats/ui/pages/sessions/widgets/goal_history_sheet.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/goals_summary.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// Every goal, grouped by period, with its progress and history: where goals
 /// are set, changed and deleted. Profile's goals summary opens here.
@@ -389,7 +390,7 @@ class _GoalCardState extends State<_GoalCard> {
                           const Spacer(),
                           AnimatedRotation(
                             turns: _expanded ? 0.5 : 0.0,
-                            duration: const Duration(milliseconds: 200),
+                            duration: motionDuration(context, const Duration(milliseconds: 200)),
                             child: Icon(
                               Icons.expand_more,
                               size: 20,
@@ -399,7 +400,7 @@ class _GoalCardState extends State<_GoalCard> {
                         ],
                       ),
                       AnimatedSize(
-                        duration: const Duration(milliseconds: 250),
+                        duration: motionDuration(context, const Duration(milliseconds: 250)),
                         curve: Curves.easeInOut,
                         alignment: Alignment.topCenter,
                         child: !_expanded

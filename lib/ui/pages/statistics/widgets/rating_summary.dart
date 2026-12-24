@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 class RatingSummaryWidget extends StatelessWidget {
   final Map<double, int> ratingData;
@@ -116,7 +117,10 @@ class RatingSummaryWidget extends StatelessWidget {
                                   ),
                                   TweenAnimationBuilder<double>(
                                     tween: Tween(begin: 0, end: percent),
-                                    duration: const Duration(milliseconds: 400),
+                                    duration: motionDuration(
+                                      context,
+                                      const Duration(milliseconds: 400),
+                                    ),
                                     curve: Curves.easeOutCubic,
                                     builder: (context, value, _) => FractionallySizedBox(
                                       widthFactor: value,

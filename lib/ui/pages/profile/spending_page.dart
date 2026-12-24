@@ -8,6 +8,7 @@ import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// What the reader's books have cost: the total, how it built up, and where
 /// it went — by year, by format, and into books read or still waiting.
@@ -279,6 +280,10 @@ class _SpendingPageState extends State<SpendingPage> {
           SizedBox(
             height: 160,
             child: LineChart(
+              duration: motionDuration(
+                context,
+                const Duration(milliseconds: 150),
+              ),
               LineChartData(
                 minX: 0,
                 maxX: x(points.last),

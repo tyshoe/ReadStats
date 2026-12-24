@@ -15,6 +15,7 @@ import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/drive_logo.dart';
 import 'package:read_stats/ui/widgets/import_progress_dialog.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 import 'package:read_stats/ui/widgets/top_notice.dart';
 
 /// Backup & Restore: where automatic backups go (Google Drive or a folder),
@@ -581,7 +582,7 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: AnimatedSize(
-        duration: const Duration(milliseconds: 200),
+        duration: motionDuration(context, const Duration(milliseconds: 200)),
         curve: Curves.easeOut,
         alignment: Alignment.topCenter,
         child: Column(
@@ -770,12 +771,12 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
           ),
           trailing: AnimatedRotation(
             turns: open ? 0.5 : 0,
-            duration: const Duration(milliseconds: 200),
+            duration: motionDuration(context, const Duration(milliseconds: 200)),
             child: Icon(Icons.expand_more, color: colors.onSurfaceVariant),
           ),
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 200),
+          duration: motionDuration(context, const Duration(milliseconds: 200)),
           curve: Curves.easeOut,
           alignment: Alignment.topCenter,
           child: !open
@@ -913,7 +914,7 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
             clipBehavior: Clip.antiAlias,
             // Grows and shrinks smoothly as the list or steps open and close.
             child: AnimatedSize(
-              duration: const Duration(milliseconds: 200),
+              duration: motionDuration(context, const Duration(milliseconds: 200)),
               curve: Curves.easeOut,
               alignment: Alignment.topCenter,
               child: Column(children: children),

@@ -17,6 +17,7 @@ import 'package:read_stats/ui/pages/share/widgets/share_controls.dart';
 import 'package:read_stats/ui/pages/share/widgets/share_customize_popup.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// Opens the share page on [request]. Everything the app shares as an image
 /// goes through here.
@@ -199,7 +200,7 @@ class _SharePageState extends State<SharePage> {
 
   void _goTo(int i) => _pager?.animateToPage(
     i,
-    duration: const Duration(milliseconds: 280),
+    duration: motionDuration(context, const Duration(milliseconds: 280)),
     curve: Curves.easeOutCubic,
   );
 

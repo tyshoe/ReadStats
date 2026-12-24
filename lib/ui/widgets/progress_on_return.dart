@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// Shows [value] — a progress fraction, or any number that only moves
 /// forward with reading — easing from what was last on screen to its new
@@ -36,7 +37,7 @@ class _ProgressOnReturnState extends State<ProgressOnReturn> {
     // Rebuilds when the page comes back on top, as well as on new values.
     final onTop = ModalRoute.isCurrentOf(context) ?? true;
     if (onTop) _target = widget.value;
-    final instant = MediaQuery.disableAnimationsOf(context);
+    final instant = reduceMotionOf(context);
     return TweenAnimationBuilder<double>(
       tween: Tween(end: _target),
       duration: instant ? Duration.zero : widget.duration,

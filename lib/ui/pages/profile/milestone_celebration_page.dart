@@ -12,6 +12,7 @@ import 'package:read_stats/domain/badges.dart';
 import 'package:read_stats/domain/reading_stats.dart';
 import 'package:read_stats/domain/seasons.dart';
 import 'package:read_stats/ui/widgets/goals_summary.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 import 'package:read_stats/ui/widgets/season_mark.dart';
 
 /// Holds celebrations back while a flow of several screens runs. Finishing a
@@ -572,7 +573,7 @@ class _MilestoneCelebrationPageState extends State<MilestoneCelebrationPage>
     ),
   );
 
-  bool get _reduceMotion => MediaQuery.of(context).disableAnimations;
+  bool get _reduceMotion => reduceMotionOf(context);
 
   /// Starts the large medal's timeline from the top, cut to [spec]. [_beats]
   /// is set before the controller moves: starting it notifies
@@ -645,7 +646,10 @@ class _MilestoneCelebrationPageState extends State<MilestoneCelebrationPage>
     if (_scroll.hasClients && _scroll.offset > 0) {
       _scroll.animateTo(
         0,
-        duration: Duration(milliseconds: _Beats.swap.bang - 40),
+        duration: motionDuration(
+          context,
+          Duration(milliseconds: _Beats.swap.bang - 40),
+        ),
         curve: Curves.easeOutCubic,
       );
     }

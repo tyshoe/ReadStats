@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// The month chooser that drops out of a month label: a year stepper over a
 /// grid of the twelve months, with anything outside the readable range greyed.
@@ -49,7 +50,10 @@ Future<DateTime?> showMonthPickerPopup({
             child: FadeTransition(
               opacity: anim,
               child: ScaleTransition(
-                scale: Tween<double>(begin: 0.9, end: 1.0).animate(curved),
+                scale: Tween<double>(
+                  begin: reduceMotionOf(dialogCtx) ? 1 : 0.9,
+                  end: 1,
+                ).animate(curved),
                 alignment: Alignment.center,
                 child: Material(
                   color: cs.surfaceContainerHigh,

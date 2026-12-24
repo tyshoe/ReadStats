@@ -8,6 +8,7 @@ import 'package:read_stats/domain/read_history.dart';
 import 'package:read_stats/ui/pages/sessions/session_form_page.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/read_text.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// List of every reading session logged for a single book. Tapping a session
 /// opens it for editing. A book-filtered version of the Sessions page list.
@@ -87,7 +88,10 @@ class _BookSessionsContentState extends State<BookSessionsContent> {
           sessionRepository: SessionRepository(),
           bookRepository: BookRepository(),
         ),
-        transitionsBuilder: (_, animation, _, child) {
+        transitionsBuilder: (context, animation, _, child) {
+          if (reduceMotionOf(context)) {
+            return FadeTransition(opacity: animation, child: child);
+          }
           final offsetAnimation = animation.drive(
             Tween(begin: const Offset(1.0, 0.0), end: Offset.zero)
                 .chain(CurveTween(curve: Curves.easeInOut)),

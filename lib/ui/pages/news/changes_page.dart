@@ -6,6 +6,7 @@ import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/ui/pages/news/widgets/note_item_summary.dart';
 import 'package:read_stats/ui/pages/news/widgets/note_picture.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// A note's pictures at full size, a swipe or an arrow apart, to pinch closer.
 /// The bar says which note; what each picture is about sits under it, in the
@@ -70,7 +71,7 @@ class _ChangesPageState extends State<ChangesPage> {
 
   void _go(int index) => _pages.animateToPage(
     index,
-    duration: const Duration(milliseconds: 300),
+    duration: motionDuration(context, const Duration(milliseconds: 300)),
     curve: Curves.easeOutCubic,
   );
 

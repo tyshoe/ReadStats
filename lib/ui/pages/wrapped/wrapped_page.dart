@@ -13,6 +13,7 @@ import 'package:read_stats/ui/pages/wrapped/slides/wrapped_slide_view.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_share.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_style.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// ReadStats Wrapped: a year of reading told one full-screen slide at a time.
 ///
@@ -51,7 +52,7 @@ class WrappedPage extends StatefulWidget {
       reverseTransitionDuration: const Duration(milliseconds: 260),
       pageBuilder: (_, _, _) =>
           WrappedPage(books: books, sessions: sessions, year: year),
-      transitionsBuilder: (_, animation, _, child) {
+      transitionsBuilder: (context, animation, _, child) {
         final curved = CurvedAnimation(
           parent: animation,
           curve: Curves.easeOutCubic,
@@ -59,7 +60,10 @@ class WrappedPage extends StatefulWidget {
         return FadeTransition(
           opacity: curved,
           child: ScaleTransition(
-            scale: Tween<double>(begin: 0.94, end: 1).animate(curved),
+            scale: Tween<double>(
+              begin: reduceMotionOf(context) ? 1 : 0.94,
+              end: 1,
+            ).animate(curved),
             child: child,
           ),
         );
@@ -171,7 +175,7 @@ class _WrappedPageState extends State<WrappedPage>
     super.didChangeDependencies();
     // Honour the system's reduce-motion switch: slides arrive already in
     // place and the backdrop holds still.
-    _reduceMotion = MediaQuery.of(context).disableAnimations;
+    _reduceMotion = reduceMotionOf(context);
     if (_reduceMotion) {
       _ambient.stop();
     } else if (!_ambient.isAnimating) {
@@ -255,7 +259,7 @@ class _WrappedPageState extends State<WrappedPage>
     if (!_played.contains(index)) _play(index);
     await _pager.animateToPage(
       index,
-      duration: Duration(milliseconds: _reduceMotion ? 1 : 380),
+      duration: motionDuration(context, const Duration(milliseconds: 380)),
       curve: Curves.easeOutCubic,
     );
     if (_heading == index) _heading = null;

@@ -5,6 +5,7 @@ import 'package:read_stats/data/services/import_export_service.dart';
 import 'package:read_stats/data/services/milestone_service.dart';
 import 'package:read_stats/ui/pages/settings/widgets/backup_numbers.dart';
 import 'package:read_stats/ui/pages/settings/widgets/progress_steps.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// Restores a backup in one sheet, from asking to the end: what the backup
 /// holds beside the library it would replace, number by number — from
@@ -291,7 +292,7 @@ class _RestoreSheetState extends State<_RestoreSheet> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               child: AnimatedSize(
-                duration: const Duration(milliseconds: 200),
+                duration: motionDuration(context, const Duration(milliseconds: 200)),
                 curve: Curves.easeOut,
                 alignment: Alignment.topCenter,
                 child: switch (_phase) {
@@ -374,7 +375,7 @@ class _RestoreSheetState extends State<_RestoreSheet> {
         // Fetching and reading it, above the numbers it fills in; Restore
         // waits for it.
         AnimatedSize(
-          duration: const Duration(milliseconds: 200),
+          duration: motionDuration(context, const Duration(milliseconds: 200)),
           alignment: Alignment.topCenter,
           child: loading
               ? Padding(

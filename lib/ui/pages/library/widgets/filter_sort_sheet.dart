@@ -4,6 +4,7 @@ import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/domain/library_filter.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 class SortFilterOptions {
   final String sortOption;
@@ -462,7 +463,9 @@ class SortFilterPopup {
               ),
             ),
             transitionBuilder: (context, animation, _, child) =>
-                SlideTransition(
+                reduceMotionOf(context)
+                ? FadeTransition(opacity: animation, child: child)
+                : SlideTransition(
                   position: Tween(begin: const Offset(1, 0), end: Offset.zero)
                       .animate(
                         CurvedAnimation(
@@ -695,7 +698,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
                 const SizedBox(width: 4),
                 AnimatedRotation(
                   turns: open ? 0.5 : 0,
-                  duration: const Duration(milliseconds: 200),
+                  duration: motionDuration(context, const Duration(milliseconds: 200)),
                   child: Icon(
                     Icons.expand_more,
                     color: _colors.onSurfaceVariant,
@@ -706,7 +709,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
           ),
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 200),
+          duration: motionDuration(context, const Duration(milliseconds: 200)),
           curve: Curves.easeOutCubic,
           alignment: Alignment.topCenter,
           child: open

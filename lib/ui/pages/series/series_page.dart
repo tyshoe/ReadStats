@@ -20,6 +20,7 @@ import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_picker_sheet.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// Opens a series' page. Returns the book the reader tapped (cover path
 /// resolved, ready for the detail sheet), or null if they went back.
@@ -333,7 +334,7 @@ class _SeriesPageState extends State<SeriesPage> {
       final ctx = _addKey.currentContext;
       if (ctx != null) {
         Scrollable.ensureVisible(ctx,
-            duration: const Duration(milliseconds: 250), alignment: 0.3);
+            duration: motionDuration(context, const Duration(milliseconds: 250)), alignment: 0.3);
       }
     });
   }

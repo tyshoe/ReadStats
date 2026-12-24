@@ -6,6 +6,7 @@ import 'package:read_stats/data/services/notification_service.dart';
 import 'package:read_stats/ui/themes/app_theme.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// Lists every reminder the app can send, each with its own switch and
 /// schedule. Reminders are entirely local — nothing here reaches a server.
@@ -230,7 +231,7 @@ class _ReminderTileState extends State<_ReminderTile> {
                     const SizedBox(width: 4),
                     AnimatedRotation(
                       turns: _expanded ? 0.5 : 0,
-                      duration: const Duration(milliseconds: 150),
+                      duration: motionDuration(context, const Duration(milliseconds: 150)),
                       child: Icon(Icons.expand_more,
                           size: 20, color: colors.onSurfaceVariant),
                     ),
@@ -239,7 +240,7 @@ class _ReminderTileState extends State<_ReminderTile> {
                 onTap: () => setState(() => _expanded = !_expanded),
               ),
               AnimatedSize(
-                duration: const Duration(milliseconds: 150),
+                duration: motionDuration(context, const Duration(milliseconds: 150)),
                 curve: Curves.easeOut,
                 alignment: Alignment.topCenter,
                 child: _expanded

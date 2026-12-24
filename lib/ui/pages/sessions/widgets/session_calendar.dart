@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:read_stats/domain/reading_stats.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// One month of reading as a habit calendar, weeks starting on Sunday. The
 /// weekday letters over it are [SessionsCalendarWeekdays], kept apart so they
@@ -438,14 +439,15 @@ class _SessionsCalendarPagerState extends State<SessionsCalendarPager> {
   }
 
   /// Brings the page round to [SessionsCalendarPager.month]: a slide to a
-  /// month nearby, a jump further, or when the pages themselves shifted.
+  /// month nearby, a jump further, with reduced motion, or when the pages
+  /// themselves shifted.
   void _follow(bool jump) {
     if (!mounted || !_controller.hasClients) return;
     final page = _controller.page;
     if (page == null) return;
     final target = _indexOf(widget.month).clamp(0, _count - 1);
     if (target == page.round()) return;
-    if (jump || (target - page).abs() > 2) {
+    if (jump || (target - page).abs() > 2 || reduceMotionOf(context)) {
       _controller.jumpToPage(target);
     } else {
       _controller.animateToPage(

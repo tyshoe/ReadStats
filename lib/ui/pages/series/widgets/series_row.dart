@@ -3,6 +3,7 @@ import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/domain/series_progress.dart';
 import 'package:read_stats/ui/pages/series/widgets/series_strip.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// A series in the Library list: its covers stacked, its strip, and how far
 /// along the reader is. Expands to the books that passed the Library's
@@ -127,7 +128,7 @@ class SeriesRow extends StatelessWidget {
                       tooltip: expanded ? 'Hide books' : 'Show books',
                       icon: AnimatedRotation(
                         turns: expanded ? 0.5 : 0,
-                        duration: const Duration(milliseconds: 200),
+                        duration: motionDuration(context, const Duration(milliseconds: 200)),
                         child: const Icon(Icons.expand_more),
                       ),
                     ),
@@ -136,7 +137,7 @@ class SeriesRow extends StatelessWidget {
             ),
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 200),
+            duration: motionDuration(context, const Duration(milliseconds: 200)),
             curve: Curves.easeOut,
             alignment: Alignment.topCenter,
             child: !expanded

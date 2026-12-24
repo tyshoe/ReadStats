@@ -1,6 +1,7 @@
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// The reader's review, four lines until tapped open; with none yet, a
 /// "Write a review" row.
@@ -74,7 +75,10 @@ class _BookReviewSectionState extends State<BookReviewSection> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   AnimatedSize(
-                    duration: const Duration(milliseconds: 200),
+                    duration: motionDuration(
+                      context,
+                      const Duration(milliseconds: 200),
+                    ),
                     alignment: Alignment.topCenter,
                     child: Text(
                       review,

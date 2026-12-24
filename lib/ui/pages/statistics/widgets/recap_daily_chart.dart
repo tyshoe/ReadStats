@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// What the recap's daily chart is measured in. Readers don't all log the
 /// same thing: a timer user's month can be empty in pages, and a page
@@ -261,7 +262,7 @@ class _RecapDailyChartState extends State<RecapDailyChart> {
     Widget bar(int day) {
       final value = byDay[day] ?? 0;
       return AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
+        duration: motionDuration(context, const Duration(milliseconds: 250)),
         curve: Curves.easeOut,
         margin: const EdgeInsets.symmetric(horizontal: 1),
         height: day > lastDay

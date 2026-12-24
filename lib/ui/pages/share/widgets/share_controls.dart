@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/ui/pages/share/share_look.dart';
 import 'package:read_stats/ui/pages/share/share_models.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// Story, Post or Sticker, in the page's bar. Like the rest of the page's
 /// controls it is gray: the image is what has color here.
@@ -112,7 +113,7 @@ class _ShareCardTabsState extends State<ShareCardTabs> {
   void didUpdateWidget(ShareCardTabs old) {
     super.didUpdateWidget(old);
     if (old.selected != widget.selected) {
-      _reveal(const Duration(milliseconds: 200));
+      _reveal(motionDuration(context, const Duration(milliseconds: 200)));
     }
   }
 

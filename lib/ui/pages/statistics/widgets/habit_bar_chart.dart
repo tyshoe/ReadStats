@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// One bucket of the strip: what it's called and the total behind it.
 class HabitBar {
@@ -84,7 +85,7 @@ class HabitBarChart extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   for (final bar in bars)
-                    Expanded(child: _buildBar(theme, bar, maxValue)),
+                    Expanded(child: _buildBar(context, theme, bar, maxValue)),
                 ],
               ),
           ],
@@ -93,7 +94,7 @@ class HabitBarChart extends StatelessWidget {
     );
   }
 
-  Widget _buildBar(ThemeData theme, HabitBar bar, int maxValue) {
+  Widget _buildBar(BuildContext context, ThemeData theme, HabitBar bar, int maxValue) {
     final isPeak = bar.value == maxValue;
     final muted = theme.colorScheme.onSurface.withAlpha(120);
     // An empty bucket keeps a sliver of track so the row still reads as seven
@@ -134,7 +135,7 @@ class HabitBarChart extends StatelessWidget {
             child: Align(
               alignment: Alignment.bottomCenter,
               child: AnimatedContainer(
-                duration: _animationDuration,
+                duration: motionDuration(context, _animationDuration),
                 curve: _animationCurve,
                 height: height,
                 width: double.infinity,
