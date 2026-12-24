@@ -104,6 +104,7 @@ Future<LinkStep> showLinkStepSheet({
                 if (cover != null && cover.isNotEmpty) ...[
                   BookCover(
                     path: cover,
+                    semanticLabel: null,
                     shape: row['cover_shape'] as int?,
                     width: 48,
                     borderRadius: 4,

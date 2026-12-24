@@ -224,6 +224,7 @@ class SeriesRow extends StatelessWidget {
                 child: cover != null && cover.isNotEmpty
                     ? BookCover(
                         path: cover,
+                        semanticLabel: null,
                         shape: book['cover_shape'] as int?,
                         width: 30,
                         borderRadius: 3,

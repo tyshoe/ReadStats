@@ -275,6 +275,7 @@ class ActivityTile extends StatelessWidget {
     if (cover != null && cover.isNotEmpty) {
       return BookCover(
         path: cover,
+        semanticLabel: null,
         shape: entry.book!['cover_shape'] as int?,
         width: 30,
         borderRadius: 4,

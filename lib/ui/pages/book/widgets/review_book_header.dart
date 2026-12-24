@@ -118,6 +118,7 @@ class ReviewBookHeader extends StatelessWidget {
                   child: onArt
                       ? BookCover(
                           path: cover,
+                          semanticLabel: null,
                           shape: book['cover_shape'] as int?,
                           width: _coverWidth,
                           borderRadius: 8,

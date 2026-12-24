@@ -657,6 +657,7 @@ class _BookLine extends StatelessWidget {
               child: cover != null && cover.isNotEmpty
                   ? BookCover(
                       path: cover,
+                      semanticLabel: null,
                       shape: book.book['cover_shape'] as int?,
                       width: _coverWidth,
                       borderRadius: 4,

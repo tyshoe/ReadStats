@@ -117,6 +117,7 @@ class PlannerBookCard extends StatelessWidget {
   Widget _buildCover(String path) {
     return BookCover(
       path: path,
+      semanticLabel: null,
       shape: book.coverShape,
       width: _coverWidth,
       borderRadius: 4,

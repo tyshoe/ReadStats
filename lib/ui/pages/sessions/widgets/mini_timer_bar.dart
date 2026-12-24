@@ -52,6 +52,7 @@ class MiniTimerBar extends StatelessWidget {
                   if (coverPath != null && coverPath.isNotEmpty) ...[
                     BookCover(
                       path: coverPath,
+                      semanticLabel: null,
                       shape: book?['cover_shape'] as int?,
                       width: 24,
                       borderRadius: 3,

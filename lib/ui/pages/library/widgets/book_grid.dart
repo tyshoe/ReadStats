@@ -25,6 +25,14 @@ class BookGridItem extends StatelessWidget {
     final theme = Theme.of(context);
     final hasCover = book['cover_path'] != null;
     final blurSelected = selectionMode && isSelected && hasCover;
+    // A cover says nothing to a screen reader and the marks on it are icons,
+    // so the tile is read as one item, in words.
+    final label = [
+      book['title'],
+      book['author'],
+      if (book['is_favorite'] == 1) 'favorite',
+      if (isPinned) 'pinned',
+    ].join(', ');
 
     return Card(
       margin: EdgeInsets.zero,
@@ -39,7 +47,12 @@ class BookGridItem extends StatelessWidget {
       ),
       child: InkWell(
         onTap: onTap,
-        child: Column(
+        child: Semantics(
+          label: label,
+          button: true,
+          selected: selectionMode ? isSelected : null,
+          excludeSemantics: true,
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
@@ -53,6 +66,7 @@ class BookGridItem extends StatelessWidget {
                       bookId: book['id'] as int?,
                       child: BookCoverFill(
                         path: book['cover_path'] as String,
+                        semanticLabel: null,
                         shape: book['cover_shape'] as int?,
                         fallback: _textPlaceholder(theme, book),
                       ),
@@ -109,6 +123,7 @@ class BookGridItem extends StatelessWidget {
               ),
             ),
           ],
+          ),
         ),
       ),
     );

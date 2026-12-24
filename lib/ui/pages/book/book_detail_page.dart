@@ -765,6 +765,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
                       child: onArt
                           ? BookCover(
                               path: cover,
+                              semanticLabel: null,
                               shape: _book['cover_shape'] as int?,
                               width: coverWidth,
                               borderRadius: 8,

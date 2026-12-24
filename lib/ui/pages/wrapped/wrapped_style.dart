@@ -421,6 +421,7 @@ class WrappedCover extends StatelessWidget {
         ),
         child: BookCover(
           path: book.coverPath!,
+          semanticLabel: null,
           shape: book.coverShape,
           width: width,
           borderRadius: radius,

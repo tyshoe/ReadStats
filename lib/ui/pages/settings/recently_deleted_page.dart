@@ -186,6 +186,7 @@ class _RecentlyDeletedPageState extends State<RecentlyDeletedPage> {
                       color: theme.colorScheme.onSurfaceVariant)
                   : BookCover(
                       path: cover,
+                      semanticLabel: null,
                       shape: book.coverShape,
                       width: _coverWidth,
                     ),

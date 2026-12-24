@@ -143,6 +143,7 @@ class SeriesStrip extends StatelessWidget {
           slot.state == SeriesSlotState.unfinished;
       Widget art = BookCoverFill(
         path: cover,
+        semanticLabel: null,
         shape: slot.book!['cover_shape'] as int?,
         fallback: plain,
       );
@@ -586,6 +587,7 @@ class SeriesCoverStack extends StatelessWidget {
           ? placeholder
           : BookCoverFill(
               path: path,
+              semanticLabel: null,
               shape: book['cover_shape'] as int?,
               fallback: placeholder,
             ),

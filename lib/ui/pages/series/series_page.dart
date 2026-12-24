@@ -798,6 +798,7 @@ class _SeriesPageState extends State<SeriesPage> {
             if (cover != null && cover.isNotEmpty)
               BookCover(
                 path: cover,
+                semanticLabel: null,
                 shape: book['cover_shape'] as int?,
                 width: 40,
                 borderRadius: 4,

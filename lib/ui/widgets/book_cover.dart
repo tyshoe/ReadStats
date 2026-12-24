@@ -24,6 +24,18 @@ class BookCoverHero extends StatelessWidget {
   }
 }
 
+/// How a screen reader hears a cover: as one picture called [label], or not
+/// at all when there is none — whatever it is drawn from, blur, art or
+/// stand-in.
+Widget _describedCover(String? label, Widget cover) => label == null
+    ? ExcludeSemantics(child: cover)
+    : Semantics(
+        image: true,
+        label: label,
+        excludeSemantics: true,
+        child: cover,
+      );
+
 /// A book's cover, drawn in the shape the user framed it in.
 ///
 /// Covers are cropped to their shape on save, so drawing a square cover into a
@@ -31,6 +43,11 @@ class BookCoverHero extends StatelessWidget {
 /// cover appears goes through here so the two shapes can't drift apart.
 class BookCover extends StatelessWidget {
   final String path;
+
+  /// What a screen reader calls the cover: the book's title where nothing
+  /// else names the book, null where the title is already in text (or in a
+  /// label) beside it. Required, so every new cover makes the choice.
+  final String? semanticLabel;
 
   /// See CoverShape.portrait / coverShapeSquare.
   final int? shape;
@@ -43,6 +60,7 @@ class BookCover extends StatelessWidget {
   const BookCover({
     super.key,
     required this.path,
+    required this.semanticLabel,
     required this.shape,
     required this.width,
     this.borderRadius = 6,
@@ -50,14 +68,17 @@ class BookCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(borderRadius),
-      child: Image.file(
-        File(path),
-        width: width,
-        height: width / CoverShape.aspectRatio(shape),
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+    return _describedCover(
+      semanticLabel,
+      ClipRRect(
+        borderRadius: BorderRadius.circular(borderRadius),
+        child: Image.file(
+          File(path),
+          width: width,
+          height: width / CoverShape.aspectRatio(shape),
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+        ),
       ),
     );
   }
@@ -71,6 +92,10 @@ class BookCover extends StatelessWidget {
 /// fills it, so this costs nothing in the common case.
 class BookCoverFill extends StatelessWidget {
   final String path;
+
+  /// As [BookCover.semanticLabel]. It stands for [fallback] too, whose own
+  /// text is never read.
+  final String? semanticLabel;
   final int? shape;
 
   /// Drawn behind the blur, for the gap a square cover leaves in a tall box.
@@ -79,12 +104,16 @@ class BookCoverFill extends StatelessWidget {
   const BookCoverFill({
     super.key,
     required this.path,
+    required this.semanticLabel,
     required this.shape,
     this.fallback,
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      _describedCover(semanticLabel, _art());
+
+  Widget _art() {
     final file = File(path);
     final image = Image.file(
       file,

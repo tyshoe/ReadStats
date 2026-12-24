@@ -142,6 +142,7 @@ class _RecapDaySheet extends StatelessWidget {
           child: book.coverPath != null && book.coverPath!.isNotEmpty
               ? BookCover(
                   path: book.coverPath!,
+                  semanticLabel: null,
                   shape: book.coverShape,
                   width: 44,
                 )

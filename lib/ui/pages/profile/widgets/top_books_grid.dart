@@ -300,6 +300,7 @@ class TopBooksGrid extends StatelessWidget {
           child: path != null && path.isNotEmpty
               ? BookCoverFill(
                   path: path,
+                  semanticLabel: book['title'] as String?,
                   shape: book['cover_shape'] as int?,
                   fallback: fallback,
                 )

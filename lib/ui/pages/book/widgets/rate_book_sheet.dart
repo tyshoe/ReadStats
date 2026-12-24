@@ -221,6 +221,7 @@ class _RateBookSheetState extends State<_RateBookSheet> {
                   if (cover != null && cover.isNotEmpty) ...[
                     BookCover(
                       path: cover,
+                      semanticLabel: null,
                       shape: book['cover_shape'] as int?,
                       width: 56,
                       borderRadius: 6,

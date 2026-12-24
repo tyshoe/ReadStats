@@ -232,6 +232,7 @@ class ByRatingSlide extends StatelessWidget {
             borderRadius: BorderRadius.circular(radius),
             child: BookCoverFill(
               path: book.coverPath!,
+              semanticLabel: book.title,
               shape: book.coverShape,
             ),
           )

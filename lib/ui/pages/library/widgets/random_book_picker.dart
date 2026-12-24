@@ -357,6 +357,7 @@ class _CoverCard extends StatelessWidget {
       child: coverPath != null
           ? BookCoverFill(
               path: coverPath,
+              semanticLabel: null,
               shape: book['cover_shape'] as int?,
               fallback: _placeholder(theme),
             )

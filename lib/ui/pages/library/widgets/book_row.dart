@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
+import 'package:read_stats/ui/pages/book/widgets/rating_favorite_row.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
 
@@ -43,7 +44,10 @@ class BookRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
-        child: Padding(
+        child: Semantics(
+          button: true,
+          selected: isSelected,
+          child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -56,6 +60,7 @@ class BookRow extends StatelessWidget {
                   bookId: book['id'] as int?,
                   child: BookCover(
                     path: coverPath,
+                    semanticLabel: null,
                     shape: book['cover_shape'] as int?,
                     width: _coverWidth,
                   ),
@@ -84,13 +89,16 @@ class BookRow extends StatelessWidget {
                             padding: const EdgeInsets.only(left: 8),
                             child: Icon(Icons.push_pin,
                                 size: 16,
+                                semanticLabel: 'pinned',
                                 color: theme.colorScheme.onSurfaceVariant),
                           ),
                         if (book['is_favorite'] == 1)
                           const Padding(
                             padding: EdgeInsets.only(left: 8),
-                            child:
-                                Icon(Icons.favorite, size: 16, color: Colors.red),
+                            child: Icon(Icons.favorite,
+                                size: 16,
+                                semanticLabel: 'favorite',
+                                color: Colors.red),
                           ),
                       ],
                     ),
@@ -134,6 +142,7 @@ class BookRow extends StatelessWidget {
               ),
             ],
           ),
+          ),
         ),
       ),
     );
@@ -145,18 +154,23 @@ class BookRow extends StatelessWidget {
       children: [
         Text(
           rating.toStringAsFixed(1),
+          semanticsLabel: RatingFavoriteRow.describe(rating),
           style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w800),
         ),
         SizedBox(width: showStars ? 6 : 4),
         // Star preference → 5 stars; numeric → single star
         if (showStars)
-          RatingBarIndicator(
-            rating: rating,
-            itemCount: 5,
-            itemSize: 18,
-            physics: const NeverScrollableScrollPhysics(),
-            itemBuilder: (context, _) =>
-                const Icon(Icons.star_rounded, color: _starColor),
+          // The number beside them says it; the stars scroll inside, which
+          // would split the row in two for a screen reader.
+          ExcludeSemantics(
+            child: RatingBarIndicator(
+              rating: rating,
+              itemCount: 5,
+              itemSize: 18,
+              physics: const NeverScrollableScrollPhysics(),
+              itemBuilder: (context, _) =>
+                  const Icon(Icons.star_rounded, color: _starColor),
+            ),
           )
         else
           const Icon(Icons.star_rounded, size: 14, color: _starColor),
@@ -182,7 +196,9 @@ class BookRow extends StatelessWidget {
             runSpacing: 6,
             children: [
               for (final tag in shown) _tagChip(theme, tag),
-              if (extra > 0) _tagChip(theme, '+$extra'),
+              if (extra > 0)
+                _tagChip(theme, '+$extra',
+                    spoken: '$extra more ${extra == 1 ? 'tag' : 'tags'}'),
             ],
           ),
         ),
@@ -190,7 +206,7 @@ class BookRow extends StatelessWidget {
     );
   }
 
-  Widget _tagChip(ThemeData theme, String label) {
+  Widget _tagChip(ThemeData theme, String label, {String? spoken}) {
     return Container(
       decoration: BoxDecoration(
         color: theme.colorScheme.secondaryContainer,
@@ -199,6 +215,7 @@ class BookRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       child: Text(
         label,
+        semanticsLabel: spoken,
         style: theme.textTheme.bodySmall
             ?.copyWith(color: theme.colorScheme.onSecondaryContainer),
       ),

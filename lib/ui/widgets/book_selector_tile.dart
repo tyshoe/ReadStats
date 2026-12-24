@@ -51,6 +51,7 @@ class BookSelectorTile extends StatelessWidget {
               if (coverPath != null && coverPath.isNotEmpty) ...[
                 BookCover(
                   path: coverPath,
+                  semanticLabel: null,
                   shape: book!['cover_shape'] as int?,
                   width: _coverWidth,
                   borderRadius: 4,

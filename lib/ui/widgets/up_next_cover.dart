@@ -79,6 +79,7 @@ class UpNextCover extends StatelessWidget {
                         borderRadius: BorderRadius.circular(6),
                         child: BookCoverFill(
                           path: cover,
+                          semanticLabel: null,
                           shape: book['cover_shape'] as int?,
                           fallback: placeholder,
                         ),

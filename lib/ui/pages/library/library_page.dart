@@ -1112,7 +1112,10 @@ class _LibraryPageState extends State<LibraryPage> {
                               }
                               final book = item as Map<String, dynamic>;
                               final isSelected = _selectedBookIds.contains(book['id']);
-                              return GestureDetector(
+                              // Merged, so the long press belongs to the row
+                              // a screen reader reads, not to a box round it.
+                              return MergeSemantics(
+                                child: GestureDetector(
                                 onLongPress: () => _startSelection(book['id']),
                                 child: BookRow(
                                   book: book,
@@ -1130,6 +1133,7 @@ class _LibraryPageState extends State<LibraryPage> {
                                       _openBookPage(context, book);
                                     }
                                   },
+                                ),
                                 ),
                               );
                           }
@@ -1172,7 +1176,8 @@ class _LibraryPageState extends State<LibraryPage> {
                                 );
                               }
                               final book = item as Map<String, dynamic>;
-                              return GestureDetector(
+                              return MergeSemantics(
+                                child: GestureDetector(
                                 onLongPress: () => _startSelection(book['id']),
                                 child: BookGridItem(
                                   book: book,
@@ -1187,6 +1192,7 @@ class _LibraryPageState extends State<LibraryPage> {
                                   isSelected: _selectedBookIds.contains(book['id']),
                                   selectionMode: _selectionMode,
                                   selectionColor: theme.colorScheme.primary,
+                                ),
                                 ),
                               );
                             },

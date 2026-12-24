@@ -445,6 +445,7 @@ class _PostSessionPageState extends State<PostSessionPage> {
                           if ((widget.book['cover_path'] as String?) != null) ...[
                             BookCover(
                               path: widget.book['cover_path'] as String,
+                              semanticLabel: null,
                               shape: widget.book['cover_shape'] as int?,
                               width: 72,
                             ),

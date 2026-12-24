@@ -218,6 +218,7 @@ class SeriesUpNextCard extends StatelessWidget {
               else if (cover != null && cover.isNotEmpty)
                 BookCover(
                   path: cover,
+                  semanticLabel: null,
                   shape: book!['cover_shape'] as int?,
                   width: 44,
                   borderRadius: 4,

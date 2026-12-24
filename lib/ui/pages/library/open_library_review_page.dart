@@ -232,6 +232,7 @@ class _BookReview extends StatelessWidget {
                     if (cover != null && cover.isNotEmpty) ...[
                       BookCover(
                         path: cover,
+                        semanticLabel: null,
                         shape: row['cover_shape'] as int?,
                         width: 32,
                         borderRadius: 4,

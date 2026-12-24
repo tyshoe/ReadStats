@@ -453,6 +453,7 @@ class _SpendingPageState extends State<SpendingPage> {
             child: b.coverPath != null
                 ? BookCover(
                     path: b.coverPath!,
+                    semanticLabel: null,
                     shape: b.coverShape,
                     width: 34,
                     borderRadius: 4,

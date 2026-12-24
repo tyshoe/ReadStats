@@ -378,6 +378,7 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
                           leading: coverPath != null
                               ? BookCover(
                                   path: coverPath,
+                                  semanticLabel: null,
                                   shape: book['cover_shape'] as int?,
                                   width: 36,
                                   borderRadius: 3,

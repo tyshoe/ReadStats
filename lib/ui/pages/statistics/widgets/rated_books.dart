@@ -160,7 +160,13 @@ class _Cover extends StatelessWidget {
         color: theme.colorScheme.surfaceContainerHighest,
       ),
       child: path != null && path.isNotEmpty
-          ? BookCover(path: path, shape: shape, width: width, borderRadius: 4)
+          ? BookCover(
+              path: path,
+              semanticLabel: null,
+              shape: shape,
+              width: width,
+              borderRadius: 4,
+            )
           : SizedBox(
               width: width,
               height: height,

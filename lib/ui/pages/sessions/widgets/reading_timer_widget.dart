@@ -269,6 +269,7 @@ class _ReadingTimerWidgetState extends State<ReadingTimerWidget>
     if (coverPath != null && coverPath.isNotEmpty) {
       return BookCover(
         path: coverPath,
+        semanticLabel: null,
         shape: book!['cover_shape'] as int?,
         width: 60,
       );
