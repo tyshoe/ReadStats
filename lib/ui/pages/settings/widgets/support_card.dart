@@ -10,7 +10,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 /// The first Settings section: what readers have done with ReadStats so far,
 /// then the two ways to support it — a tip and a store review — each saying
-/// what it does for the app.
+/// what it does for the app. On iOS there is only the review
+/// ([AppConfig.asksForTips]).
 ///
 /// Laid out like every other Settings section (header above a card). Inside,
 /// the totals sit straight on the accent-tinted card as its headline, and the
@@ -84,19 +85,20 @@ class _SupportCardState extends State<SupportCard> {
                     equalHeights: true,
                     spacing: 10,
                     children: [
-                      _SupportAction(
-                        icon: Icons.coffee,
-                        title: 'Leave a tip',
-                        message: 'Keeps ReadStats free, with no ads',
-                        accent: accent,
-                        onTap: () {
-                          AnalyticsService.instance.supportTapped('tip');
-                          launchUrl(
-                            Uri.parse(AppConfig.supportUrl),
-                            mode: LaunchMode.externalApplication,
-                          );
-                        },
-                      ),
+                      if (AppConfig.asksForTips)
+                        _SupportAction(
+                          icon: Icons.coffee,
+                          title: 'Leave a tip',
+                          message: 'Keeps ReadStats free, with no ads',
+                          accent: accent,
+                          onTap: () {
+                            AnalyticsService.instance.supportTapped('tip');
+                            launchUrl(
+                              Uri.parse(AppConfig.supportUrl),
+                              mode: LaunchMode.externalApplication,
+                            );
+                          },
+                        ),
                       _SupportAction(
                         icon: Icons.star,
                         title: 'Rate ReadStats',
