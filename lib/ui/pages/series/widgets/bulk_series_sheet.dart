@@ -209,10 +209,10 @@ class _BulkSeriesSheetState extends State<_BulkSeriesSheet> {
           if (suggestions.isNotEmpty &&
               !suggestions.any((s) => s.toLowerCase() == _name.toLowerCase()))
             SizedBox(
-              height: 44,
+              height: kMinInteractiveDimension,
               child: ListView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 children: [
                   for (final s in suggestions)
                     Padding(

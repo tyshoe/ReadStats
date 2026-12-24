@@ -14,6 +14,7 @@ import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/themes/app_theme.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:read_stats/ui/widgets/tap_area.dart';
 
 class BookSearchSheet extends StatefulWidget {
   final SettingsViewModel settingsViewModel;
@@ -385,10 +386,8 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
   }
 
   Widget _buildScopeChips(ThemeData theme) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 4),
-      child: SizedBox(
-        height: 32,
+    return SizedBox(
+        height: kMinInteractiveDimension,
         child: ListView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -419,8 +418,7 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
             );
           }).toList(),
         ),
-      ),
-    );
+      );
   }
 
   Widget _buildBody(ThemeData theme) {
@@ -492,7 +490,7 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 8, 4),
+          padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
           child: Row(
             children: [
               Text(
@@ -502,7 +500,8 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
                 ),
               ),
               const Spacer(),
-              PopupMenuButton<BookSortOption>(
+              TapArea(
+                child: PopupMenuButton<BookSortOption>(
                 onSelected: (s) => _search(_searchController.text, sort: s),
                 itemBuilder: (_) => BookSortOption.values
                     .map((opt) => PopupMenuItem(
@@ -536,6 +535,7 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
                     ],
                   ),
                 ),
+              ),
               ),
             ],
           ),

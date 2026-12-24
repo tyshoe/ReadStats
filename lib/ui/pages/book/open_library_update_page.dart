@@ -9,6 +9,7 @@ import 'package:read_stats/ui/themes/app_theme.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/edition_completeness.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:read_stats/ui/widgets/tap_area.dart';
 
 /// What the reader chose: the changes to make, and the lookup they came
 /// from (its edition and work are linked when they're applied).
@@ -339,10 +340,8 @@ class _ComparedWith extends StatelessWidget {
                     ),
                     for (final fact in facts)
                       Text(fact, style: theme.textTheme.bodyMedium),
-                    if (edition != null) ...[
-                      const SizedBox(height: 8),
+                    if (edition != null)
                       EditionCompletenessBadge(edition: edition),
-                    ],
                     if (update.otherFormat case final other?)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
@@ -522,22 +521,21 @@ class _ChangeRowState extends State<_ChangeRow> {
 
     final moreToggle = !long
         ? null
-        : Semantics(
-          container: true,
+        : TapArea(
+          alignment: Alignment.centerLeft,
+          child: Semantics(
           button: true,
           expanded: _expanded,
           child: GestureDetector(
               // Its own tap: reading more doesn't change the choice.
               onTap: () => setState(() => _expanded = !_expanded),
               behavior: HitTestBehavior.opaque,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  _expanded ? 'Show less' : 'Show all',
-                  style: theme.textTheme.labelLarge?.copyWith(color: cs.accentText),
-                ),
+              child: Text(
+                _expanded ? 'Show less' : 'Show all',
+                style: theme.textTheme.labelLarge?.copyWith(color: cs.accentText),
               ),
             ),
+          ),
         );
 
     final label = Text(

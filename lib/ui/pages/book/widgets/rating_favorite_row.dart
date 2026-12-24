@@ -83,7 +83,7 @@ class RatingFavoriteRow extends StatelessWidget {
     final colors = theme.colorScheme;
     final rated = rating != null;
     return SizedBox(
-      height: 36,
+      height: kMinInteractiveDimension,
       child: Row(
         children: [
           // The stars say both, as a slider's name and value.
@@ -106,7 +106,7 @@ class RatingFavoriteRow extends StatelessWidget {
             TextButton(
               onPressed: () => onRatingChanged(null),
               style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
+                minimumSize: const Size(56, 32),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
               ),
               child: const Text('Clear', semanticsLabel: 'Clear rating'),

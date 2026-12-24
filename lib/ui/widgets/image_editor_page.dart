@@ -554,7 +554,9 @@ class _ImageEditorPageState extends State<ImageEditorPage> {
                   child: GestureDetector(
                     onTap: () => _setShape(option.shape),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      constraints: const BoxConstraints(
+                        minHeight: kMinInteractiveDimension,
+                      ),
                       decoration: BoxDecoration(
                         color: _shape == option.shape
                             ? cs.accentFill

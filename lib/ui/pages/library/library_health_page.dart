@@ -429,34 +429,21 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
             notLinked > 0 ||
             noEdition > 0 ||
             library.mostMissing.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 4, bottom: 4),
-            child: SizedBox(
-              height: 32,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                children: [
-                  if (addableBooks > 0)
-                    _chip(
-                      theme,
-                      'Open Library has more',
-                      addableBooks,
-                      _addable,
-                    ),
-                  if (notLinked > 0)
-                    _chip(theme, 'Not linked', notLinked, _notLinked),
-                  if (noEdition > 0)
-                    _chip(theme, 'No edition', noEdition, _noEdition),
-                  for (final m in library.mostMissing)
-                    _chip(
-                      theme,
-                      'No ${m.label.toLowerCase()}',
-                      m.books,
-                      m.label,
-                    ),
-                ],
-              ),
+          SizedBox(
+            height: kMinInteractiveDimension,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: [
+                if (addableBooks > 0)
+                  _chip(theme, 'Open Library has more', addableBooks, _addable),
+                if (notLinked > 0)
+                  _chip(theme, 'Not linked', notLinked, _notLinked),
+                if (noEdition > 0)
+                  _chip(theme, 'No edition', noEdition, _noEdition),
+                for (final m in library.mostMissing)
+                  _chip(theme, 'No ${m.label.toLowerCase()}', m.books, m.label),
+              ],
             ),
           ),
         Expanded(
@@ -543,7 +530,7 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
           child: InkWell(
             onTap: () => setState(() => _open[section] = !open),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 16, 6),
+              padding: const EdgeInsets.fromLTRB(20, 18, 16, 10),
               child: Row(
                 children: [
                   Icon(style.icon, size: 18, color: style.color),
@@ -737,7 +724,7 @@ class _BookLine extends StatelessWidget {
                     backgroundColor: Theme.of(
                       context,
                     ).colorScheme.secondaryContainer,
-                    visualDensity: VisualDensity.compact,
+                    minimumSize: const Size(56, 32),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                   ),
                   icon: Icon(

@@ -9,6 +9,7 @@ import 'package:read_stats/ui/pages/wrapped/wrapped_page.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_style.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:read_stats/ui/widgets/tap_area.dart';
 
 /// The way into the recaps on Profile: the newest yearly one beside last
 /// month's. Earlier years are under Past years; earlier months are in the
@@ -121,27 +122,36 @@ class _RecapsCardState extends State<RecapsCard> {
 
     return Padding(
       // First under the header, which has its own room below.
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Semantics(
-                container: true,
-                header: true,
-                child: Text(
-                  'Recaps',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
+          ConstrainedBox(
+            // As tall with one year as with the link to the others.
+            constraints: const BoxConstraints(
+              minHeight: kMinInteractiveDimension,
+            ),
+            child: Row(
+              children: [
+                Semantics(
+                  container: true,
+                  header: true,
+                  child: Text(
+                    'Recaps',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
-              ),
-              const Spacer(),
-              if (_years.length > 1) _pastYears(theme),
-            ],
+                const Spacer(),
+                if (_years.length > 1)
+                  TapArea(
+                    alignment: Alignment.centerRight,
+                    child: _pastYears(theme),
+                  ),
+              ],
+            ),
           ),
-          const SizedBox(height: 12),
           if (year == null)
             _monthCard(theme, compact: false)
           else

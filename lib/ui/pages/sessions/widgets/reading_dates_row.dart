@@ -282,11 +282,13 @@ class PickerField extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(12),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            padding: EdgeInsets.only(left: 12, right: onClear == null ? 12 : 0),
             child: Row(
               children: [
                 Expanded(
-                  child: Column(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -305,27 +307,22 @@ class PickerField extends StatelessWidget {
                       ),
                     ],
                   ),
+                  ),
                 ),
-                const SizedBox(width: 8),
                 if (onClear != null)
-                  // Sized to the icon it replaces, so a date appearing or being
-                  // cleared doesn't change the field's height.
-                  SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: IconButton(
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
+                  // Shorter than the two lines beside it, so a date appearing
+                  // or being cleared doesn't change the field's height.
+                  IconButton(
                       iconSize: 18,
-                      visualDensity: VisualDensity.compact,
                       icon: const Icon(Icons.clear),
                       tooltip: 'Clear ${label.toLowerCase()} date',
                       color: theme.colorScheme.onSurfaceVariant,
                       onPressed: onClear,
-                    ),
                   )
-                else
+                else ...[
+                  const SizedBox(width: 8),
                   Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant),
+                ],
               ],
             ),
           ),

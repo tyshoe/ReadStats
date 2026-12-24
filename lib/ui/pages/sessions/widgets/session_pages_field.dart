@@ -202,7 +202,7 @@ class SessionPagesField extends StatelessWidget {
             TextButton(
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                visualDensity: VisualDensity.compact,
+                minimumSize: const Size(56, 32),
               ),
               onPressed: () {
                 pages.byRange = !pages.byRange;

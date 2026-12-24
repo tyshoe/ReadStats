@@ -657,9 +657,8 @@ class _SeriesPageState extends State<SeriesPage> {
                             SliverList.list(
                               children: [
                                 ...overview,
-                                const SizedBox(height: 28),
+                                const SizedBox(height: 20),
                                 _booksHeading(theme),
-                                const SizedBox(height: 4),
                               ],
                             ),
                           ),

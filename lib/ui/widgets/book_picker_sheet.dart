@@ -321,7 +321,7 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
                     style: FilledButton.styleFrom(
 backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
-                      visualDensity: VisualDensity.compact,
+                      minimumSize: const Size(56, 32),
                     ),
                   ),
               ],

@@ -425,8 +425,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
               widget.settingsViewModel.setStatsChartStyle(style);
             },
             child: Container(
+              width: kMinInteractiveDimension,
+              margin: const EdgeInsets.symmetric(vertical: 8),
               alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
               decoration: BoxDecoration(
                 color: selected
                     ? theme.colorScheme.primaryContainer
@@ -446,17 +447,29 @@ class _StatisticsPageState extends State<StatisticsPage> {
       );
     }
 
-    return Container(
-      height: 32,
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+    return SizedBox(
+      height: kMinInteractiveDimension,
+      child: Stack(
         children: [
-          segment(Icons.bar_chart, 'bars', 'Per-period bars'),
-          segment(Icons.show_chart, 'cumulative', 'Cumulative total'),
+          // Drawn 32 tall like the chips beside it; the halves take taps
+          // above and below it too.
+          Positioned.fill(
+            top: 8,
+            bottom: 8,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              segment(Icons.bar_chart, 'bars', 'Per-period bars'),
+              segment(Icons.show_chart, 'cumulative', 'Cumulative total'),
+            ],
+          ),
         ],
       ),
     );
@@ -601,7 +614,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        toolbarHeight: 40,
+        toolbarHeight: kMinInteractiveDimension,
         ),
       ),
       body: NotificationListener<ScrollNotification>(
@@ -612,13 +625,14 @@ class _StatisticsPageState extends State<StatisticsPage> {
           if (_years != null)
             Builder(builder: (context) {
               final allYears = [0, ..._years!];
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
+              return SizedBox(
+                // The chips are 32 tall; the rest is room to tap them.
+                height: kMinInteractiveDimension,
                 child: Row(
                   children: [
                     Expanded(
                       child: SizedBox(
-                        height: 32,
+                        height: kMinInteractiveDimension,
                         child: ListView.builder(
                           scrollDirection: Axis.horizontal,
                           padding: EdgeInsets.only(

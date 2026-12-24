@@ -68,7 +68,7 @@ class AchievementsCard extends StatelessWidget {
     final next = upcoming.take(recent.isEmpty ? _recentMedalCount : 1);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -79,6 +79,10 @@ class AchievementsCard extends StatelessWidget {
             child: GestureDetector(
               onTap: onOpen,
               behavior: HitTestBehavior.opaque,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: kMinInteractiveDimension,
+                ),
               child: Row(
                 children: [
                   Text(
@@ -97,9 +101,9 @@ class AchievementsCard extends StatelessWidget {
                   ),
                 ],
               ),
+              ),
             ),
           ),
-          const SizedBox(height: 12),
           Card(
             margin: EdgeInsets.zero,
             clipBehavior: Clip.antiAlias,

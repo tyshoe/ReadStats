@@ -89,7 +89,6 @@ class BookDetailsSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (var r = 0; r < cells.length; r += 2) ...[
-                if (r > 0) const SizedBox(height: 12),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -117,28 +116,32 @@ class BookDetailsSection extends StatelessWidget {
   ) {
     final (name, text, :copy) = cell;
     final isIsbn = name == 'ISBN';
-    final content = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(name, style: label),
-        const SizedBox(height: 1),
-        Row(
-          children: [
-            Flexible(
-              child: Text(
-                text,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: value,
+    final content = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(name, style: label),
+          const SizedBox(height: 1),
+          Row(
+            children: [
+              Flexible(
+                child: Text(
+                  text,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: value,
+                ),
               ),
-            ),
-            if (isIsbn) ...[
-              const SizedBox(width: 6),
-              Icon(Icons.content_copy, size: 14, color: cs.onSurfaceVariant),
+              if (isIsbn) ...[
+                const SizedBox(width: 6),
+                Icon(Icons.content_copy, size: 14, color: cs.onSurfaceVariant),
+              ],
             ],
-          ],
-        ),
-      ],
+          ),
+        ],
+      ),
     );
     // Each detail read by itself, or the ISBN's tap would claim them all.
     if (!copy) return Semantics(container: true, child: content);

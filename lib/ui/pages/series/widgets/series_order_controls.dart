@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/series_order.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
+import 'package:read_stats/ui/widgets/tap_area.dart';
 
 /// A sort of the Series page's list for a look, which "Up next" and the
 /// strip don't follow and isn't kept.
@@ -36,8 +37,7 @@ class SeriesSortButton extends StatelessWidget {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
 
-    return Semantics(
-      container: true,
+    return TapArea(
       child: PopupMenuButton<Object>(
         tooltip: 'Sort books',
         position: PopupMenuPosition.under,

@@ -22,7 +22,8 @@ class ShelfChips extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return SizedBox(
-      height: 32,
+      // The chips are 32 tall; the rest is room to tap them.
+      height: kMinInteractiveDimension,
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [for (final shelf in shelves) _chip(theme, shelf)],

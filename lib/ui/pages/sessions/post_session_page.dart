@@ -18,6 +18,7 @@ import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/field_decoration.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:read_stats/ui/widgets/tap_area.dart';
 
 class PostSessionPage extends StatefulWidget {
   final Map<String, dynamic> book;
@@ -472,7 +473,6 @@ class _PostSessionPageState extends State<PostSessionPage> {
                                       color: theme.colorScheme.mutedText,
                                     ),
                                   ),
-                                const SizedBox(height: 6),
                                 Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -486,9 +486,9 @@ class _PostSessionPageState extends State<PostSessionPage> {
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
-                                    const SizedBox(width: 4),
-                                    Semantics(
-                                      container: true,
+                                    TapArea(
+                                      alignment: const Alignment(-0.6, 0),
+                                      child: Semantics(
                                       button: true,
                                       label: _isEditingDuration ? 'Done' : 'Edit duration',
                                       child: InkWell(
@@ -509,6 +509,7 @@ class _PostSessionPageState extends State<PostSessionPage> {
                                                     .colorScheme.onSurfaceVariant,
                                           ),
                                         ),
+                                      ),
                                       ),
                                     ),
                                   ],
@@ -531,7 +532,12 @@ class _PostSessionPageState extends State<PostSessionPage> {
                       const Divider(height: 32),
 
                       if (_isEditingDuration) ...[
-                        Row(
+                        ConstrainedBox(
+                          // Room for Reset, so it moves nothing by appearing.
+                          constraints: const BoxConstraints(
+                            minHeight: kMinInteractiveDimension,
+                          ),
+                          child: Row(
                           children: [
                             Expanded(
                               child: Text('Duration',
@@ -546,8 +552,6 @@ class _PostSessionPageState extends State<PostSessionPage> {
                                   padding:
                                       const EdgeInsets.symmetric(horizontal: 8),
                                   minimumSize: Size.zero,
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
                                 ),
                                 child: Text(
                                   'Reset to ${_formatElapsed(elapsed)}',
@@ -556,7 +560,7 @@ class _PostSessionPageState extends State<PostSessionPage> {
                               ),
                           ],
                         ),
-                        const SizedBox(height: 8),
+                        ),
                         Row(
                           children: [
                             Expanded(

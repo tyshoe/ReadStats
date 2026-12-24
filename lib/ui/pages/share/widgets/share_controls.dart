@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/ui/pages/share/share_look.dart';
 import 'package:read_stats/ui/pages/share/share_models.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
+import 'package:read_stats/ui/widgets/tap_area.dart';
 
 /// Story, Post or Sticker, in the page's bar. Like the rest of the page's
 /// controls it is gray: the image is what has color here.
@@ -27,54 +28,71 @@ class ShareFormatPicker extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return FittedBox(
       fit: BoxFit.scaleDown,
-      child: Container(
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(
-          color: cs.onSurface.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final f in ShareFormat.values)
-              if (offered.contains(f))
-                Semantics(
-                  button: true,
-                  enabled: available.contains(f),
-                  selected: f == selected,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: available.contains(f) ? () => onSelected(f) : null,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: f == selected
-                            ? cs.onSurface
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(17),
-                      ),
-                      child: Text(
-                        f.label,
-                        style: TextStyle(
-                          fontSize: 14,
-                          height: 1.2,
-                          fontWeight: FontWeight.w700,
-                          color: f == selected
-                              ? cs.surface
-                              : cs.onSurface.withValues(
-                                  alpha: available.contains(f) ? 0.82 : 0.4,
-                                ),
+      child: Stack(
+        children: [
+          // Drawn shorter than the names' tap areas, which reach past it.
+          Positioned.fill(
+            top: 5,
+            bottom: 5,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: cs.onSurface.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(20),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final f in ShareFormat.values)
+                  if (offered.contains(f))
+                    TapArea(
+                      child: Semantics(
+                        button: true,
+                        enabled: available.contains(f),
+                        selected: f == selected,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: available.contains(f)
+                              ? () => onSelected(f)
+                              : null,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: f == selected
+                                  ? cs.onSurface
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(17),
+                            ),
+                            child: Text(
+                              f.label,
+                              style: TextStyle(
+                                fontSize: 14,
+                                height: 1.2,
+                                fontWeight: FontWeight.w700,
+                                color: f == selected
+                                    ? cs.surface
+                                    : cs.onSurface.withValues(
+                                        alpha: available.contains(f)
+                                            ? 0.82
+                                            : 0.4,
+                                      ),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-          ],
-        ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -131,7 +149,7 @@ class _ShareCardTabsState extends State<ShareCardTabs> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return _CenteredScroll(
-      height: 40,
+      height: kMinInteractiveDimension,
       children: [
         for (final (i, label) in widget.labels.indexed)
           Semantics(
@@ -298,36 +316,38 @@ class ShareDetailChips extends StatelessWidget {
       required bool on,
       required VoidCallback onTap,
       bool? selected,
-    }) => Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        color: on ? cs.secondaryContainer : Colors.transparent,
-        shape: StadiumBorder(
-          side: BorderSide(color: on ? cs.secondary : cs.outline),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 36),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (icon != null) ...[
-                  Icon(icon, size: 15, color: cs.onSecondaryContainer),
-                  const SizedBox(width: 5),
-                ],
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: on ? cs.onSecondaryContainer : cs.onSurfaceVariant,
+    }) => TapArea(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: Material(
+          color: on ? cs.secondaryContainer : Colors.transparent,
+          shape: StadiumBorder(
+            side: BorderSide(color: on ? cs.secondary : cs.outline),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 36),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon != null) ...[
+                    Icon(icon, size: 15, color: cs.onSecondaryContainer),
+                    const SizedBox(width: 5),
+                  ],
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: on ? cs.onSecondaryContainer : cs.onSurfaceVariant,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -337,7 +357,6 @@ class ShareDetailChips extends StatelessWidget {
     return Wrap(
       alignment: WrapAlignment.center,
       spacing: 8,
-      runSpacing: 8,
       children: [
         if (action != null)
           chip(

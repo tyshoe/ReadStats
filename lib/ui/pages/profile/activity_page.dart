@@ -133,10 +133,8 @@ class _ActivityPageState extends State<ActivityPage> {
 
   /// Same chip look as the year filter on Statistics.
   Widget _buildFilters(ThemeData theme, List<_ActivityFilter> filters) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: SizedBox(
-        height: 32,
+    return SizedBox(
+        height: kMinInteractiveDimension,
         child: ListView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -161,8 +159,7 @@ class _ActivityPageState extends State<ActivityPage> {
               ),
           ],
         ),
-      ),
-    );
+      );
   }
 }
 

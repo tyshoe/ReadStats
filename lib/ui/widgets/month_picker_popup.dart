@@ -150,7 +150,7 @@ Future<DateTime?> showMonthPickerPopup({
                               ],
                             ),
                             const SizedBox(height: 4),
-                            GridView.count(
+                            GridView(
                               shrinkWrap: true,
                               physics: const NeverScrollableScrollPhysics(),
                               // Without this, GridView falls back to
@@ -158,10 +158,13 @@ Future<DateTime?> showMonthPickerPopup({
                               // pads itself with the status bar and home
                               // indicator heights inside the dialog.
                               padding: EdgeInsets.zero,
-                              crossAxisCount: 3,
-                              mainAxisSpacing: 8,
-                              crossAxisSpacing: 8,
-                              childAspectRatio: 2.0,
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 3,
+                                mainAxisSpacing: 4,
+                                crossAxisSpacing: 8,
+                                mainAxisExtent: kMinInteractiveDimension,
+                              ),
                               children: [
                                 for (int mo = 1; mo <= 12; mo++) monthCell(mo),
                               ],

@@ -18,6 +18,7 @@ import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
+import 'package:read_stats/ui/widgets/tap_area.dart';
 
 /// Immersive version of the inline reading timer. Pops with the finished book
 /// (or null) once the session has been saved or discarded, so the caller can
@@ -689,7 +690,7 @@ class _CountdownChip extends StatelessWidget {
         ? cs.onPrimary
         : (left == null ? cs.mutedText : cs.onSurface.withAlpha(210));
 
-    return Material(
+    final chip = Material(
       color: timeUp
           ? theme.colorScheme.accentFill
           : cs.onSurface.withAlpha(left == null ? 12 : 18),
@@ -702,7 +703,9 @@ class _CountdownChip extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: EdgeInsets.fromLTRB(14, 8, left == null ? 16 : 6, 8),
+            padding: left == null
+                ? const EdgeInsets.fromLTRB(14, 8, 16, 8)
+                : const EdgeInsets.fromLTRB(14, 2, 0, 2),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -729,9 +732,6 @@ class _CountdownChip extends StatelessWidget {
                     tooltip: 'Stop countdown',
                     icon: const Icon(Icons.close, size: 18),
                     color: foreground,
-                    visualDensity: VisualDensity.compact,
-                    constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                    padding: EdgeInsets.zero,
                     onPressed: onStop,
                   ),
               ],
@@ -740,6 +740,8 @@ class _CountdownChip extends StatelessWidget {
         ),
       ),
     );
+    // With its own button inside, the chip is already tall enough.
+    return left == null ? TapArea(child: chip) : chip;
   }
 }
 

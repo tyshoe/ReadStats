@@ -261,7 +261,7 @@ class GoalsSummary extends StatelessWidget {
     final muted = theme.colorScheme.onSurfaceVariant;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -273,6 +273,10 @@ class GoalsSummary extends StatelessWidget {
             child: GestureDetector(
               onTap: onOpen,
               behavior: HitTestBehavior.opaque,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: kMinInteractiveDimension,
+                ),
               child: Row(
                 children: [
                   Text(
@@ -291,9 +295,9 @@ class GoalsSummary extends StatelessWidget {
                   ),
                 ],
               ),
+              ),
             ),
           ),
-          const SizedBox(height: 12),
           if (goals.isEmpty)
             Card(
               margin: EdgeInsets.zero,

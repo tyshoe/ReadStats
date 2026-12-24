@@ -176,7 +176,7 @@ class _GoalFormSheetState extends State<_GoalFormSheet> {
           child: InkWell(
             onTap: taken ? null : onTap,
             child: SizedBox(
-              height: 44,
+              height: kMinInteractiveDimension,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [

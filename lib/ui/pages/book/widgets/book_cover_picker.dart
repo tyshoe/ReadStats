@@ -182,7 +182,7 @@ class BookCoverPicker extends StatelessWidget {
                     style: FilledButton.styleFrom(
                       backgroundColor: Colors.black.withValues(alpha: 0.45),
                       foregroundColor: Colors.white,
-                      visualDensity: VisualDensity.compact,
+                      minimumSize: const Size(56, 32),
                     ),
                   ),
                 ],

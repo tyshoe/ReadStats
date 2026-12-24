@@ -88,7 +88,7 @@ class EditionRow extends StatelessWidget {
           label: const Text('Update from Open Library'),
           style: TextButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: 4),
-            visualDensity: VisualDensity.compact,
+            minimumSize: const Size(56, 32),
           ),
         ),
       ],

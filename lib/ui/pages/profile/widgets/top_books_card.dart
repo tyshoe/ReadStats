@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/data/services/top_books_store.dart';
 import 'package:read_stats/ui/pages/profile/widgets/top_books_grid.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
+import 'package:read_stats/ui/widgets/tap_area.dart';
 
 /// The reader's top books on Profile: this year's or all time's, laid out
 /// as they chose. Tapping the covers or Rank opens the list to rank; the
@@ -55,7 +56,7 @@ class _TopBooksCardState extends State<TopBooksCard> {
           final layout = _store.layoutFor(_key);
           final ranked = _ranked(lists[_key] ?? const []);
           return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -76,17 +77,15 @@ class _TopBooksCardState extends State<TopBooksCard> {
                       icon: const Icon(Icons.tune, size: 20),
                       tooltip: 'Layout',
                       color: muted,
-                      visualDensity: VisualDensity.compact,
                       onPressed: () => widget.onLayout(_key),
                     ),
-                    Semantics(
-                      container: true,
-                      button: true,
-                      child: GestureDetector(
-                        onTap: () => widget.onOpen(_key),
-                        behavior: HitTestBehavior.opaque,
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 4),
+                    TapArea(
+                      alignment: Alignment.centerRight,
+                      child: Semantics(
+                        button: true,
+                        child: GestureDetector(
+                          onTap: () => widget.onOpen(_key),
+                          behavior: HitTestBehavior.opaque,
                           child: Text(
                             'Rank',
                             style: theme.textTheme.bodyMedium?.copyWith(
@@ -99,7 +98,6 @@ class _TopBooksCardState extends State<TopBooksCard> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
                 Row(
                   children: [
                     _chip(theme, _year, _year),
@@ -112,7 +110,6 @@ class _TopBooksCardState extends State<TopBooksCard> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
                 Card(
                   margin: EdgeInsets.zero,
                   clipBehavior: Clip.antiAlias,
@@ -177,8 +174,6 @@ class _TopBooksCardState extends State<TopBooksCard> {
       pressElevation: 0,
       side: BorderSide.none,
       shape: const StadiumBorder(),
-      visualDensity: VisualDensity.compact,
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
   }
 }

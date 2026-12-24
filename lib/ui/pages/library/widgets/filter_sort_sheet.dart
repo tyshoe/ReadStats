@@ -618,22 +618,29 @@ class _SortFilterViewState extends State<_SortFilterView> {
   /// controls and the next heading, against 8 to 10 inside a section.
   ///
   /// [trailing] is an action on the heading's right, in place of [value].
+  /// [chips] end the section; they bring some of that space themselves.
   Widget _section(
     String title,
     List<Widget> body, {
     String? value,
     Widget? trailing,
+    bool chips = false,
   }) {
     final theme = Theme.of(context);
     return Padding(
       // A heading with nothing under it (the folded filters') sits just
       // over the rows that follow.
-      padding: EdgeInsets.fromLTRB(16, 24, 16, body.isEmpty ? 0 : 12),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        trailing == null ? 24 : 10,
+        16,
+        body.isEmpty ? 0 : (chips ? 4 : 12),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            height: 20,
+            height: trailing == null ? 20 : kMinInteractiveDimension,
             child: Row(
               children: [
                 Expanded(
@@ -660,7 +667,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
               ],
             ),
           ),
-          if (body.isNotEmpty) const SizedBox(height: 10),
+          if (body.isNotEmpty) SizedBox(height: chips ? 2 : 10),
           ...body,
         ],
       ),
@@ -742,8 +749,8 @@ class _SortFilterViewState extends State<_SortFilterView> {
     _ => '${picks.length} $noun',
   };
 
-  Widget _chips(List<Widget> children) =>
-      Wrap(spacing: 8, runSpacing: 8, children: children);
+  /// The rows need no gap: each chip has room around it to tap.
+  Widget _chips(List<Widget> children) => Wrap(spacing: 8, children: children);
 
   /// The app's chip, as the Library's shelves and the Statistics years draw
   /// it: filled grey, the accent's container colour when on, no outline, no
@@ -783,7 +790,6 @@ class _SortFilterViewState extends State<_SortFilterView> {
       pressElevation: 0,
       side: BorderSide.none,
       shape: const StadiumBorder(),
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
   }
 
@@ -804,7 +810,6 @@ class _SortFilterViewState extends State<_SortFilterView> {
       shape: const StadiumBorder(),
       elevation: 0,
       pressElevation: 0,
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
   }
 
@@ -881,7 +886,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
             // A popup menu around its own label says no role.
             button: true,
             child: SizedBox(
-              height: 44,
+              height: kMinInteractiveDimension,
               child: Padding(
                 padding: const EdgeInsets.only(left: 14, right: 8),
                 child: Row(
@@ -911,7 +916,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
         child: InkWell(
           onTap: () => _set(_o.copyWith(isAscending: !_o.isAscending)),
           child: SizedBox(
-            height: 44,
+            height: kMinInteractiveDimension,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Row(
@@ -1047,7 +1052,6 @@ class _SortFilterViewState extends State<_SortFilterView> {
           ),
         ),
       ),
-      const SizedBox(height: 6),
       _chips([
         _chip(
           m.missingLabel,
@@ -1321,7 +1325,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
             }),
           ),
       ]),
-      if (_o.tags.isNotEmpty) ...[const SizedBox(height: 14), _tagMatch()],
+      if (_o.tags.isNotEmpty) ...[const SizedBox(height: 6), _tagMatch()],
     ];
   }
 
@@ -1357,7 +1361,6 @@ class _SortFilterViewState extends State<_SortFilterView> {
           side: BorderSide.none,
           shape: const StadiumBorder(),
           textStyle: theme.textTheme.bodySmall,
-          visualDensity: VisualDensity.compact,
         ),
       ),
     );
@@ -1407,7 +1410,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
         _groupSeriesRow(),
       ]),
       _section('Sort by', [_sortRow()]),
-      _section('Show only', _showOnlyBody()),
+      _section('Show only', _showOnlyBody(), chips: true),
       _section('Format', [
         _chips([
           for (final type in _bookTypes)
@@ -1418,7 +1421,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
                   _set(_o.copyWith(bookTypes: _toggled(_o.bookTypes, type))),
             ),
         ]),
-      ]),
+      ], chips: true),
       if (showYears)
         _section('Finished in', [
           _chips([
@@ -1431,7 +1434,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
                 ),
               ),
           ]),
-        ]),
+        ], chips: true),
       // The heading alone, over the folded rows, with the one switch that
       // folds or unfolds them all.
       _section(
@@ -1446,8 +1449,6 @@ class _SortFilterViewState extends State<_SortFilterView> {
             ),
             padding: const EdgeInsets.symmetric(horizontal: 8),
             minimumSize: const Size(0, 20),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            visualDensity: VisualDensity.compact,
           ),
           child: Text(_expandAll ? 'Collapse all' : 'Expand all'),
         ),

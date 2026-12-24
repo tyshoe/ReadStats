@@ -945,7 +945,7 @@ class _LibraryPageState extends State<LibraryPage> {
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 0,
-        toolbarHeight: 40,
+        toolbarHeight: kMinInteractiveDimension,
         actions: _selectionMode
             ? null
             : [
@@ -986,7 +986,6 @@ class _LibraryPageState extends State<LibraryPage> {
                   child: Column(
                     children: [
                       // Shelf filter chips
-                      const SizedBox(height: 4),
                       // Lined up with the rows, which scroll from the
                       // margins either side of them.
                       Padding(
@@ -1006,7 +1005,6 @@ class _LibraryPageState extends State<LibraryPage> {
                         },
                       ),
                       ),
-                      const SizedBox(height: 4),
                       // The filters in force sit beside the count they
                       // explain, so a shorter list is never a mystery.
                       Padding(

@@ -30,23 +30,27 @@ class _BookReviewSectionState extends State<BookReviewSection> {
     final review = widget.review.trim();
 
     if (review.isEmpty) {
-      return DetailCard(
-        onTap: widget.onEdit,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          children: [
-            Icon(FluentIcons.compose_16_filled, size: 20, color: cs.primary),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Write a review',
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
+      return Padding(
+        // The room a heading would bring.
+        padding: const EdgeInsets.only(top: 12),
+        child: DetailCard(
+          onTap: widget.onEdit,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Icon(FluentIcons.compose_16_filled, size: 20, color: cs.primary),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Write a review',
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-            ),
-            Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
-          ],
+              Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
+            ],
+          ),
         ),
       );
     }

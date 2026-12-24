@@ -120,7 +120,6 @@ class ResultPanel extends StatelessWidget {
           ),
           IconButton(
             icon: const Icon(Icons.close, size: 18),
-            visualDensity: VisualDensity.compact,
             tooltip: 'Dismiss',
             color: colors.onSurfaceVariant,
             onPressed: onClose,

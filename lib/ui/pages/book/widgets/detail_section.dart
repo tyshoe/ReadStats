@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
+import 'package:read_stats/ui/widgets/tap_area.dart';
 
 /// A section title on the book page, with an optional link at the end
 /// ("Edit", "All 12").
@@ -16,8 +17,10 @@ class DetailHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 6),
+    return Container(
+      // Room to tap the link, and the same height without one.
+      constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+      padding: const EdgeInsets.only(left: 4),
       child: Row(
         children: [
           Semantics(
@@ -31,32 +34,34 @@ class DetailHeading extends StatelessWidget {
           ),
           const Spacer(),
           if (trailing != null)
-            Semantics(
-              container: true,
-              button: onTrailing != null,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: onTrailing,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 2,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        trailing!,
-                        style: theme.textTheme.labelLarge?.copyWith(
+            TapArea(
+              alignment: Alignment.centerRight,
+              child: Semantics(
+                button: onTrailing != null,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: onTrailing,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          trailing!,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: theme.colorScheme.accentText,
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right,
+                          size: 18,
                           color: theme.colorScheme.accentText,
                         ),
-                      ),
-                      Icon(
-                        Icons.chevron_right,
-                        size: 18,
-                        color: theme.colorScheme.accentText,
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

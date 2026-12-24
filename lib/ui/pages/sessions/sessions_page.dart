@@ -393,7 +393,7 @@ class _SessionsPageState extends State<SessionsPage> {
             // The month, opening the month picker, and the steps either way:
             // the card's own heading, since everything in it is that month.
             Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+              padding: const EdgeInsets.fromLTRB(8, 4, 4, 0),
               child: Row(
                 children: [
                   Semantics(
@@ -404,8 +404,11 @@ class _SessionsPageState extends State<SessionsPage> {
                       key: _monthLabelKey,
                       onTap: _pickMonth,
                       borderRadius: BorderRadius.circular(8),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 8, 2, 8),
+                      child: Container(
+                        constraints: const BoxConstraints(
+                          minHeight: kMinInteractiveDimension,
+                        ),
+                        padding: const EdgeInsets.only(left: 8, right: 2),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -425,7 +428,6 @@ class _SessionsPageState extends State<SessionsPage> {
                   IconButton(
                     tooltip: 'Previous month',
                     icon: const Icon(Icons.chevron_left),
-                    visualDensity: VisualDensity.compact,
                     color: chevronColor,
                     disabledColor: disabledChevron,
                     onPressed: _canGoBack ? () => _stepMonth(-1) : null,
@@ -433,7 +435,6 @@ class _SessionsPageState extends State<SessionsPage> {
                   IconButton(
                     tooltip: 'Next month',
                     icon: const Icon(Icons.chevron_right),
-                    visualDensity: VisualDensity.compact,
                     color: chevronColor,
                     disabledColor: disabledChevron,
                     onPressed: _canGoForward ? () => _stepMonth(1) : null,
@@ -442,7 +443,7 @@ class _SessionsPageState extends State<SessionsPage> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               child: Row(
                 children: [
                   _buildStat(
@@ -683,7 +684,7 @@ class _SessionsPageState extends State<SessionsPage> {
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 0,
-        toolbarHeight: 40,
+        toolbarHeight: kMinInteractiveDimension,
         actions: [_buildStreakChip(theme)],
       ),
       ),

@@ -3,6 +3,7 @@ import 'package:read_stats/data/models/book_type.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
 import 'package:read_stats/ui/pages/series/widgets/series_strip.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
+import 'package:read_stats/ui/widgets/tap_area.dart';
 
 /// How many of the details the app fills in an edition has, as a small
 /// badge in the row's text rather than a column beside it: a ring that
@@ -92,7 +93,7 @@ class CompletenessPill extends StatelessWidget {
     final has = of - missing.length;
     final color = EditionCompletenessBadge.colorFor(cs, has, of);
     final radius = BorderRadius.circular(12);
-    return Semantics(
+    final pill = Semantics(
       button: onTap != null,
       label: has == of ? 'All $of details' : '$has of $of details',
       hint: onTap == null ? null : 'Shows which ones',
@@ -135,6 +136,7 @@ class CompletenessPill extends StatelessWidget {
         ),
       ),
     );
+    return onTap == null ? pill : TapArea(child: pill);
   }
 }
 

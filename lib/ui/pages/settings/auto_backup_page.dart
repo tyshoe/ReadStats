@@ -620,7 +620,27 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
                     ),
                   const SizedBox(width: 16),
                   Expanded(
+                    // The account shows in full on a tap, so a screen shown
+                    // to someone doesn't give it away.
+                    child: Semantics(
+                      container: true,
+                      button: drive,
+                      hint: !drive
+                          ? null
+                          : _showEmail
+                          ? 'Hides the address'
+                          : 'Shows the full address',
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: drive
+                            ? () => setState(() => _showEmail = !_showEmail)
+                            : null,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minHeight: kMinInteractiveDimension,
+                          ),
                     child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
@@ -630,31 +650,18 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        // The account shows in full on a tap, so a screen
-                        // shown to someone doesn't give it away.
-                        Semantics(
-                          container: true,
-                          button: drive,
-                          hint: !drive
-                              ? null
-                              : _showEmail
-                              ? 'Hides the address'
-                              : 'Shows the full address',
-                          child: GestureDetector(
-                            onTap: drive
-                                ? () => setState(() => _showEmail = !_showEmail)
-                                : null,
-                            child: Text(
-                              where,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
+                        Text(
+                          where,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colors.onSurfaceVariant,
                           ),
                         ),
                       ],
+                    ),
+                        ),
+                      ),
                     ),
                   ),
                   TextButton(

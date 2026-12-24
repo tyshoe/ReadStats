@@ -357,7 +357,7 @@ class _BookSessionsContentState extends State<BookSessionsContent> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 8, 0),
+          padding: const EdgeInsets.fromLTRB(16, 0, 4, 0),
           child: Row(
             children: [
               Text(
@@ -373,7 +373,6 @@ class _BookSessionsContentState extends State<BookSessionsContent> {
                 icon: const Icon(Icons.open_in_full),
                 iconSize: 18,
                 color: theme.colorScheme.onSurfaceVariant,
-                visualDensity: VisualDensity.compact,
                 tooltip: 'Expand',
               ),
             ],

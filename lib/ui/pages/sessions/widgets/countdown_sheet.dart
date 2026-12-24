@@ -306,7 +306,7 @@ class _NudgeButton extends StatelessWidget {
       icon: Icon(icon, size: 20),
       tooltip: tooltip,
       onPressed: onPressed,
-      visualDensity: VisualDensity.compact,
+      style: IconButton.styleFrom(minimumSize: const Size.square(36)),
     );
   }
 }

@@ -40,7 +40,7 @@ class TimeRangeCalculator extends StatelessWidget {
           color: theme.colorScheme.outlineVariant.withAlpha(120),
         ),
       ),
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -51,28 +51,33 @@ class TimeRangeCalculator extends StatelessWidget {
             child: InkWell(
               onTap: onToggle,
               borderRadius: BorderRadius.circular(8),
-              child: Row(
-                children: [
-                  Text(
-                    'calculate duration — not saved',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: kMinInteractiveDimension,
+                ),
+                child: Row(
+                  children: [
+                    Text(
+                      'calculate duration — not saved',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 4),
-                  AnimatedRotation(
-                    turns: expanded ? 0.5 : 0,
-                    duration: motionDuration(
-                      context,
-                      const Duration(milliseconds: 200),
+                    const SizedBox(width: 4),
+                    AnimatedRotation(
+                      turns: expanded ? 0.5 : 0,
+                      duration: motionDuration(
+                        context,
+                        const Duration(milliseconds: 200),
+                      ),
+                      child: Icon(
+                        Icons.expand_more,
+                        size: 16,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                    child: Icon(
-                      Icons.expand_more,
-                      size: 16,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -86,7 +91,6 @@ class TimeRangeCalculator extends StatelessWidget {
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SizedBox(height: 8),
                       _timeRow(theme, 'Start Time', startHours, startMinutes),
                       const SizedBox(height: 8),
                       _timeRow(theme, 'End Time', endHours, endMinutes),
@@ -99,6 +103,7 @@ class TimeRangeCalculator extends StatelessWidget {
                           ),
                         ),
                       ],
+                      const SizedBox(height: 10),
                     ],
                   )
                 : const SizedBox.shrink(),

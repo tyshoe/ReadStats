@@ -140,7 +140,6 @@ class _RecapDailyChartState extends State<RecapDailyChart> {
       children: [
         if (available.length > 1) _buildMetricTabs(theme, available, metric),
         _buildReadout(theme, metric, byDay, bestDay, peak, average),
-        const SizedBox(height: 8),
         _buildChart(theme, metric, byDay, bestDay, peak, average),
       ],
     );
@@ -162,7 +161,7 @@ class _RecapDailyChartState extends State<RecapDailyChart> {
               onTap: () => widget.onMetricChanged(metric),
               borderRadius: BorderRadius.circular(6),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(0, 8, 20, 8),
+                padding: const EdgeInsets.fromLTRB(0, 11, 20, 11),
                 child: Container(
                   padding: const EdgeInsets.only(bottom: 4),
                   decoration: BoxDecoration(
@@ -233,7 +232,9 @@ class _RecapDailyChartState extends State<RecapDailyChart> {
         onTap: canOpen ? () => open(day) : null,
         borderRadius: BorderRadius.circular(6),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 36),
+          constraints: const BoxConstraints(
+            minHeight: kMinInteractiveDimension,
+          ),
           child: Row(
             children: [
               Flexible(

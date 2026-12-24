@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:read_stats/ui/pages/sessions/widgets/session_progress_bar.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
+import 'package:read_stats/ui/widgets/tap_area.dart';
 
 /// Where an audiobook session started and stopped, as the session form and
 /// the post-timer page edit it.
@@ -329,8 +331,10 @@ class SessionPositionField extends StatelessWidget {
   Widget _buildModeMenu(ThemeData theme) {
     const labels = ['Time left', 'Time played', 'Duration'];
     final current = !position.byRange ? 2 : position.countsDown ? 0 : 1;
-    final color = theme.colorScheme.primary;
-    return PopupMenuButton<int>(
+    final color = theme.colorScheme.accentText;
+    return TapArea(
+      alignment: Alignment.centerRight,
+      child: PopupMenuButton<int>(
       initialValue: current,
       tooltip: 'How to log this session',
       onSelected: (picked) {
@@ -362,6 +366,7 @@ class SessionPositionField extends StatelessWidget {
           ),
         ),
       ),
+      ),
     );
   }
 
@@ -371,7 +376,7 @@ class SessionPositionField extends StatelessWidget {
     final start = position.startTime;
     final button = TextButton.styleFrom(
       padding: const EdgeInsets.symmetric(horizontal: 8),
-      visualDensity: VisualDensity.compact,
+      minimumSize: const Size(56, 32),
     );
     if (start == null || position.editingStart || position.isBackwards) {
       return Padding(

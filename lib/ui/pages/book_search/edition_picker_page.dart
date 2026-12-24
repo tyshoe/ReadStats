@@ -466,10 +466,8 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
     const languageLabel = BookEdition.languageNameOf;
     final language = _activeLanguage;
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 4),
-      child: SizedBox(
-        height: 32,
+    return SizedBox(
+        height: kMinInteractiveDimension,
         child: ListView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -515,8 +513,7 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
               ),
           ],
         ),
-      ),
-    );
+      );
   }
 
   Widget _buildBody(ThemeData theme) {
@@ -809,10 +806,8 @@ class _EditionTile extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text('ISBN $isbn', style: small),
                     ],
-                    const SizedBox(height: 8),
                     Wrap(
                       spacing: 6,
-                      runSpacing: 6,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         // How much of the book this edition would fill in;

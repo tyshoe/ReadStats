@@ -12,6 +12,7 @@ import 'package:read_stats/ui/widgets/book_type.dart';
 import 'package:read_stats/ui/widgets/chart_semantics.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
+import 'package:read_stats/ui/widgets/tap_area.dart';
 
 /// What the reader's books have cost: the total, how it built up, and where
 /// it went — by year, by format, and into books read or still waiting.
@@ -104,7 +105,7 @@ class _SpendingPageState extends State<SpendingPage> {
                       }(),
                   ]),
                 ],
-                const SizedBox(height: 20),
+                const SizedBox(height: 8),
                 _buildMostExpensive(theme, accent, s),
                 if (s.unpriced > 0) ...[
                   const SizedBox(height: 16),
@@ -430,13 +431,18 @@ class _SpendingPageState extends State<SpendingPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: kMinInteractiveDimension,
+          ),
+          child: Row(
           children: [
             _heading(theme, _showAll ? 'All books' : 'Most expensive'),
             const Spacer(),
             if (s.books.length > _preview)
-              Semantics(
-                container: true,
+              TapArea(
+                alignment: Alignment.centerRight,
+                child: Semantics(
                 button: true,
                 expanded: _showAll,
                 child: GestureDetector(
@@ -450,10 +456,11 @@ class _SpendingPageState extends State<SpendingPage> {
                     ),
                   ),
                 ),
+                ),
               ),
           ],
         ),
-        const SizedBox(height: 12),
+        ),
         _card(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           child: Column(

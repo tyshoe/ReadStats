@@ -495,7 +495,6 @@ class _BookScannerPageState extends State<BookScannerPage> {
         side: WidgetStatePropertyAll(
           BorderSide(color: Colors.white.withValues(alpha: 0.4)),
         ),
-        visualDensity: VisualDensity.compact,
       ),
       segments: const [
         ButtonSegment(

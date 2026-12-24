@@ -34,6 +34,7 @@ import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/import_progress_dialog.dart';
 import 'package:read_stats/ui/widgets/masonry.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:read_stats/ui/widgets/tap_area.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -496,13 +497,13 @@ class SettingsPage extends StatelessWidget {
           // Quiet version footer, like most apps. The copy button is for bug
           // reports, so the exact build travels with them.
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 // Where many look for what changed.
-                Semantics(
-                  container: true,
+                TapArea(
+                  child: Semantics(
                   button: true,
                   hint: "Opens What's New",
                   child: InkWell(
@@ -520,10 +521,10 @@ class SettingsPage extends StatelessWidget {
                     ),
                   ),
                 ),
+                ),
                 IconButton(
                   icon: const Icon(Icons.copy, size: 16),
                   color: colors.onSurfaceVariant,
-                  visualDensity: VisualDensity.compact,
                   tooltip: 'Copy version',
                   onPressed: () async {
                     await Clipboard.setData(ClipboardData(

@@ -5,6 +5,7 @@ import 'package:read_stats/data/repositories/planner_repository.dart';
 import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/ui/pages/library/widgets/planner_banner.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
+import 'package:read_stats/ui/widgets/tap_area.dart';
 import 'package:read_stats/ui/widgets/up_next_cover.dart';
 
 /// What the reader means to read after their current books: the reading
@@ -82,7 +83,7 @@ class _UpNextSectionState extends State<UpNextSection> {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(top: 20),
+      padding: const EdgeInsets.only(top: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -110,32 +111,33 @@ class _UpNextSectionState extends State<UpNextSection> {
                   ),
                 ),
                 const Spacer(),
-                Semantics(
-                  container: true,
-                  button: true,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: widget.onOpenPlanner,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 6,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Planner',
-                            style: theme.textTheme.labelLarge?.copyWith(
+                TapArea(
+                  child: Semantics(
+                    button: true,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: widget.onOpenPlanner,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 6,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Planner',
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: cs.accentText,
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right,
+                              size: 18,
                               color: cs.accentText,
                             ),
-                          ),
-                          Icon(
-                            Icons.chevron_right,
-                            size: 18,
-                            color: cs.accentText,
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -143,7 +145,6 @@ class _UpNextSectionState extends State<UpNextSection> {
               ],
             ),
           ),
-          const SizedBox(height: 6),
           SizedBox(
             height: _coverWidth * 1.5 + 22,
             child: ListView.separated(

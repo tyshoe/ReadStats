@@ -32,6 +32,7 @@ import 'package:read_stats/ui/widgets/hero_stats.dart';
 import 'package:read_stats/ui/widgets/image_editor_page.dart';
 import 'package:read_stats/ui/widgets/masonry.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:read_stats/ui/widgets/tap_area.dart';
 
 /// The reader's identity surface: avatar + name, lifetime headline stats, and
 /// a tiered achievements wall. Deliberately the "headline" to the Statistics
@@ -436,7 +437,7 @@ class _ProfilePageState extends State<ProfilePage> {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        toolbarHeight: 40,
+        toolbarHeight: kMinInteractiveDimension,
         shape: Border(
           bottom: BorderSide(
             color: theme.dividerColor.withAlpha((128 * _appBarOpacity).round()),
@@ -565,8 +566,9 @@ class _ProfilePageState extends State<ProfilePage> {
                   valueListenable: widget.settingsViewModel.profileNameNotifier,
                   builder: (context, name, _) {
                     final hasName = name.trim().isNotEmpty;
-                    return Semantics(
-                      container: true,
+                    return TapArea(
+                      alignment: Alignment.centerLeft,
+                      child: Semantics(
                       button: true,
                       hint: hasName ? 'Edits your name' : null,
                       child: InkWell(
@@ -596,10 +598,10 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                         ),
                       ),
+                      ),
                     );
                   },
                 ),
-                const SizedBox(height: 6),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -835,11 +837,15 @@ class _ProfilePageState extends State<ProfilePage> {
     if (recent.isEmpty) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: kMinInteractiveDimension,
+            ),
+            child: Row(
             children: [
               Semantics(
                 container: true,
@@ -853,8 +859,9 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
               const Spacer(),
               if (_activity.length > recent.length)
-                Semantics(
-                  container: true,
+                TapArea(
+                  alignment: Alignment.centerRight,
+                  child: Semantics(
                   button: true,
                   child: GestureDetector(
                     onTap: () => _openActivity(accent),
@@ -867,10 +874,11 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                     ),
                   ),
+                  ),
                 ),
             ],
           ),
-          const SizedBox(height: 12),
+          ),
           ActivityCard(entries: recent, accent: accent),
         ],
       ),

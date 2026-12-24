@@ -178,7 +178,7 @@ class _LinkRow extends StatelessWidget {
       child: InkWell(
         onTap: _open,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(
             children: [
               Icon(icon, size: 20, color: muted),

@@ -5,6 +5,7 @@ import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
+import 'package:read_stats/ui/widgets/tap_area.dart';
 
 /// Shows the tag selector as a modal bottom sheet, matching the bulk tag
 /// sheet's design language. Returns the selected tag ids, or null if dismissed.
@@ -202,7 +203,8 @@ class _TagSelectorSheetState extends State<TagSelectorSheet> {
         onTap: isEditing ? null : () => _toggleTagSelection(tag),
         child: Container(
           color: isEditing ? accentColor.withValues(alpha: 0.10) : null,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          // The menu button at the end is tall enough for the row.
+          padding: const EdgeInsets.only(left: 16, right: 8),
           child: Row(
             children: [
               Icon(
@@ -243,9 +245,6 @@ class _TagSelectorSheetState extends State<TagSelectorSheet> {
                   icon: Icon(Icons.check, color: accentColor),
                   tooltip: 'Save tag',
                   iconSize: 20,
-                  padding: EdgeInsets.zero,
-                  visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints(),
                   onPressed: () => _saveTagEdit(tag),
                 )
               else ...[
@@ -256,57 +255,59 @@ class _TagSelectorSheetState extends State<TagSelectorSheet> {
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-                PopupMenuButton<String>(
-                  position: PopupMenuPosition.under,
-                  padding: EdgeInsets.zero,
-                  onSelected: (value) {
-                    if (value == 'edit') _editTag(tag);
-                    if (value == 'delete') _deleteTag(tag);
-                  },
-                  child: Semantics(
-                    // A popup menu around its own label says no role.
-                    button: true,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      child: Icon(
-                        Icons.more_vert,
-                        size: 20,
-                        color: theme.colorScheme.onSurfaceVariant,
+                TapArea(
+                  child: PopupMenuButton<String>(
+                    position: PopupMenuPosition.under,
+                    padding: EdgeInsets.zero,
+                    onSelected: (value) {
+                      if (value == 'edit') _editTag(tag);
+                      if (value == 'delete') _deleteTag(tag);
+                    },
+                    child: Semantics(
+                      // A popup menu around its own label says no role.
+                      button: true,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        child: Icon(
+                          Icons.more_vert,
+                          size: 20,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
+                    itemBuilder: (context) => [
+                      const PopupMenuItem(
+                        value: 'edit',
+                        child: Row(
+                          children: [
+                            Icon(Icons.edit, size: 18),
+                            SizedBox(width: 12),
+                            Text('Edit'),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.delete,
+                              size: 18,
+                              color: theme.colorScheme.error,
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              'Delete',
+                              style: TextStyle(color: theme.colorScheme.error),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  itemBuilder: (context) => [
-                    const PopupMenuItem(
-                      value: 'edit',
-                      child: Row(
-                        children: [
-                          Icon(Icons.edit, size: 18),
-                          SizedBox(width: 12),
-                          Text('Edit'),
-                        ],
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'delete',
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.delete,
-                            size: 18,
-                            color: theme.colorScheme.error,
-                          ),
-                          const SizedBox(width: 12),
-                          Text(
-                            'Delete',
-                            style: TextStyle(color: theme.colorScheme.error),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
                 ),
               ],
             ],
@@ -336,14 +337,13 @@ class _TagSelectorSheetState extends State<TagSelectorSheet> {
       pressElevation: 0,
       side: BorderSide.none,
       shape: const StadiumBorder(),
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
   }
 
   Widget _buildFilterBar(ThemeData theme) {
     final selectedCount = _selectedTagIds.length;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 2),
       child: Row(
         children: [
           _buildTagChip(
@@ -400,39 +400,43 @@ class _TagSelectorSheetState extends State<TagSelectorSheet> {
       );
     }
 
-    return Material(
-      color: theme.colorScheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(20),
-      clipBehavior: Clip.antiAlias,
-      child: PopupMenuButton<String>(
-        initialValue: _sortMode,
-        position: PopupMenuPosition.under,
-        onSelected: (value) => setState(() => _sortMode = value),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        tooltip: 'Sort',
-        itemBuilder: (context) =>
-            _sortOptions.keys.map((value) => item(value)).toList(),
-        child: Semantics(
-          // A popup menu around its own label says no role.
-          button: true,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.sort_rounded,
-                  size: 18,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 6),
-                Text(label, style: theme.textTheme.bodySmall),
-                Icon(
-                  Icons.arrow_drop_down,
-                  size: 18,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ],
+    return TapArea(
+      child: Material(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: PopupMenuButton<String>(
+          initialValue: _sortMode,
+          position: PopupMenuPosition.under,
+          onSelected: (value) => setState(() => _sortMode = value),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          tooltip: 'Sort',
+          itemBuilder: (context) =>
+              _sortOptions.keys.map((value) => item(value)).toList(),
+          child: Semantics(
+            // A popup menu around its own label says no role.
+            button: true,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.sort_rounded,
+                    size: 18,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(label, style: theme.textTheme.bodySmall),
+                  Icon(
+                    Icons.arrow_drop_down,
+                    size: 18,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

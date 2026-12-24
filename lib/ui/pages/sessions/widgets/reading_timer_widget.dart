@@ -652,7 +652,6 @@ class _ReadingTimerWidgetState extends State<ReadingTimerWidget>
               tooltip: 'Full screen',
               icon: const Icon(Icons.open_in_full, size: 20),
               color: scheme.onSurfaceVariant,
-              visualDensity: VisualDensity.compact,
               onPressed: _openFullscreen,
             ),
           ],

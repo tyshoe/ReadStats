@@ -399,7 +399,7 @@ class _ScheduleEditor extends StatelessWidget {
           ),
           if (type.usesWeekdaySchedule) ...[
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 3),
               child: Row(
                 children: [
                   Icon(Icons.event_repeat, size: 20,
@@ -410,15 +410,18 @@ class _ScheduleEditor extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
+                  // A seventh of the width each, gaps included: 48 wide on
+                  // most phones, a little less on the narrowest.
                   for (final weekday in kAllWeekdays)
-                    _DayToggle(
+                    Expanded(
+                      child: _DayToggle(
                       name: _dayNames[weekday - 1],
                       selected: pref.weekdays.contains(weekday),
                       onTap: () => onToggleDay(weekday),
+                    ),
                     ),
                 ],
               ),
@@ -468,7 +471,10 @@ class _DayToggle extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         customBorder: const CircleBorder(),
-        child: Container(
+        child: SizedBox(
+          height: kMinInteractiveDimension,
+          child: Center(
+          child: Container(
           width: 38,
           height: 38,
           alignment: Alignment.center,
@@ -488,6 +494,8 @@ class _DayToggle extends StatelessWidget {
               fontWeight: selected ? FontWeight.bold : FontWeight.normal,
             ),
           ),
+        ),
+        ),
         ),
       ),
     );

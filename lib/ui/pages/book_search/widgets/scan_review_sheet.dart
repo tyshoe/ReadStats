@@ -11,6 +11,7 @@ import 'package:read_stats/ui/pages/book/book_tag_editor_page.dart';
 import 'package:read_stats/ui/pages/book_search/widgets/scan_queue.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:read_stats/ui/widgets/tap_area.dart';
 
 /// Review list shown after tapping "Review". Lets the user pick which scans
 /// to keep, tap a book to edit it in the full form (or fill in one Open
@@ -294,8 +295,8 @@ class _ScanReviewSheetState extends State<ScanReviewSheet> {
       ),
     );
 
-    final addChip = Semantics(
-      container: true,
+    final addChip = TapArea(
+      child: Semantics(
       button: true,
       child: InkWell(
         onTap: _saving ? null : _editTags,
@@ -323,13 +324,14 @@ class _ScanReviewSheetState extends State<ScanReviewSheet> {
           ),
         ),
       ),
+      ),
     );
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(top: 4, right: 6),
+          padding: const EdgeInsets.only(top: 16, right: 6),
           child: Icon(
             Icons.sell,
             size: 16,
@@ -339,7 +341,7 @@ class _ScanReviewSheetState extends State<ScanReviewSheet> {
         Expanded(
           child: Wrap(
             spacing: 6,
-            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               for (final name in names) tagChip(name),
               addChip,

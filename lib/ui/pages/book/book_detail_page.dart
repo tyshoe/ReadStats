@@ -55,6 +55,7 @@ import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
 import 'package:read_stats/ui/widgets/masonry.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:read_stats/ui/widgets/tap_area.dart';
 
 /// Opens a book's full page.
 void openBookDetail(
@@ -841,7 +842,6 @@ class _BookDetailPageState extends State<BookDetailPage> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 6),
                         _ratingRow(theme, strong),
                         if (twoColumns) ...[
                           const SizedBox(height: 16),
@@ -855,9 +855,9 @@ class _BookDetailPageState extends State<BookDetailPage> {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 4),
               BookTagsRow(tags: _tags, onArt: onArt, onTap: _editTags),
-              if (!twoColumns) ...[const SizedBox(height: 14),
+              if (!twoColumns) ...[const SizedBox(height: 4),
               _actions(theme),
             ],
             ],
@@ -896,7 +896,9 @@ class _BookDetailPageState extends State<BookDetailPage> {
         widget.settingsViewModel.defaultRatingStyleNotifier.value == 0;
     const gold = Color(0xFFFBCB04);
     final empty = strong.withValues(alpha: 0.3);
-    return Semantics(
+    return TapArea(
+      alignment: Alignment.centerLeft,
+      child: Semantics(
       button: true,
       label: rating == null
           ? 'Rate this book'
@@ -944,6 +946,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -1292,11 +1295,12 @@ backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
     final shown = sections.nonNulls.toList();
     // Two columns on a tablet, each about a phone's width.
     if (PageFrame.twoColumns(context)) {
-      return [Masonry(spacing: 24, runSpacing: 20, children: shown)];
+      return [Masonry(spacing: 24, runSpacing: 8, children: shown)];
     }
     return [
       for (var i = 0; i < shown.length; i++) ...[
-        if (i > 0) const SizedBox(height: 20),
+        // The headings bring room of their own.
+        if (i > 0) const SizedBox(height: 8),
         shown[i],
       ],
     ];

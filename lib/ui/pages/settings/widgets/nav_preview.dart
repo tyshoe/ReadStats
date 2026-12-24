@@ -49,9 +49,6 @@ class NavPreview extends StatelessWidget {
                   ],
                   selected: {style},
                   showSelectedIcon: false,
-                  style: const ButtonStyle(
-                    visualDensity: VisualDensity.compact,
-                  ),
                   onSelectionChanged: (selection) =>
                       settingsViewModel.setNavStyle(selection.first),
                 ),

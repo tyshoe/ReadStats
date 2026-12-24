@@ -47,13 +47,12 @@ class ActiveFilterChips extends StatelessWidget {
         backgroundColor: colors.primaryContainer,
         side: BorderSide.none,
         shape: const StadiumBorder(),
-        visualDensity: VisualDensity.compact,
-        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
     );
 
     return SizedBox(
-      height: 32,
+      // The chips are 32 tall; the rest is room to tap them.
+      height: kMinInteractiveDimension,
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [
@@ -71,8 +70,6 @@ class ActiveFilterChips extends StatelessWidget {
                 backgroundColor: Colors.transparent,
                 side: BorderSide.none,
                 shape: const StadiumBorder(),
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
             ),
         ],

@@ -32,7 +32,7 @@ class RecapHighlights extends StatelessWidget {
                 onTap: item.onTap,
                 borderRadius: BorderRadius.circular(6),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [

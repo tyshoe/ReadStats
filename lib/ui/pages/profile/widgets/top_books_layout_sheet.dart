@@ -128,10 +128,9 @@ class _LayoutSheet extends StatelessWidget {
                 ),
               ),
               if (layout.highlightTop3) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: 4),
                 Wrap(
                   spacing: 6,
-                  runSpacing: 6,
                   children: [
                     for (final n in TopBooksLayout.counts)
                       _chip(
@@ -210,7 +209,6 @@ class _LayoutSheet extends StatelessWidget {
     pressElevation: 0,
     side: BorderSide.none,
     shape: const StadiumBorder(),
-    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
   );
 
   /// A number with − and + either side, on the filled grey.
@@ -225,7 +223,7 @@ class _LayoutSheet extends StatelessWidget {
     final colors = theme.colorScheme;
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        padding: const EdgeInsets.only(left: 12),
         decoration: BoxDecoration(
           color: colors.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(12),
@@ -236,7 +234,6 @@ class _LayoutSheet extends StatelessWidget {
             IconButton(
               icon: const Icon(Icons.remove, size: 18),
               tooltip: 'Less',
-              visualDensity: VisualDensity.compact,
               onPressed: less,
             ),
             SizedBox(
@@ -250,7 +247,6 @@ class _LayoutSheet extends StatelessWidget {
             IconButton(
               icon: const Icon(Icons.add, size: 18),
               tooltip: 'More',
-              visualDensity: VisualDensity.compact,
               onPressed: more,
             ),
           ],
