@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:read_stats/domain/chart_descriptions.dart';
+import 'package:read_stats/ui/widgets/chart_semantics.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// One bucket of the strip: what it's called and the total behind it.
@@ -6,7 +8,10 @@ class HabitBar {
   final String label;
   final int value;
 
-  const HabitBar(this.label, this.value);
+  /// [label] in full, for screen readers: "Sunday" for "Sun".
+  final String? name;
+
+  const HabitBar(this.label, this.value, {this.name});
 }
 
 /// A short strip of bars for the "when do you read" charts.
@@ -27,6 +32,14 @@ class HabitBarChart extends StatelessWidget {
   /// weekday column is about forty pixels wide.
   final String Function(int) valueFormatter;
 
+  /// A total in words, for screen readers.
+  final String Function(int) spokenFormatter;
+
+  /// What the bars are, for screen readers: "By day of the week", and one of
+  /// them: "day".
+  final String lead;
+  final String unit;
+
   /// Shown in place of the bars when every bucket is empty.
   final String emptyMessage;
 
@@ -36,6 +49,9 @@ class HabitBarChart extends StatelessWidget {
     required this.bars,
     required this.color,
     required this.valueFormatter,
+    required this.spokenFormatter,
+    required this.lead,
+    required this.unit,
     required this.emptyMessage,
   });
 
@@ -79,7 +95,18 @@ class HabitBarChart extends StatelessWidget {
                 ),
               )
             else
-              Row(
+              ChartSemantics(
+                label: describeChart(
+                  [for (final b in bars) ChartPoint(b.name ?? b.label, b.value)],
+                  lead: lead,
+                  unit: unit,
+                  amount: spokenFormatter,
+                ),
+                steps: [
+                  for (final b in bars)
+                    '${b.name ?? b.label}, ${spokenFormatter(b.value)}',
+                ],
+                child: Row(
                 // Bottom-aligned so the bars share a baseline and the labels
                 // under them line up whatever height the bars come out at.
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -87,6 +114,7 @@ class HabitBarChart extends StatelessWidget {
                   for (final bar in bars)
                     Expanded(child: _buildBar(context, theme, bar, maxValue)),
                 ],
+              ),
               ),
           ],
         ),

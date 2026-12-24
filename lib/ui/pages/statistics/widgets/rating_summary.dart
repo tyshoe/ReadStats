@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 class RatingSummaryWidget extends StatelessWidget {
@@ -63,6 +64,8 @@ class RatingSummaryWidget extends StatelessWidget {
                     children: [
                       Text(
                         avgRating.toStringAsFixed(1),
+                        semanticsLabel:
+                            '${avgRating.toStringAsFixed(1)} stars on average',
                         style: Theme.of(context).textTheme.displaySmall?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),
@@ -151,11 +154,22 @@ class RatingSummaryWidget extends StatelessWidget {
                         ),
                       );
                       // A bar opens the books behind it.
-                      if (onStarTap == null || count == 0) return row;
-                      return InkWell(
-                        onTap: () => onStarTap!(star),
-                        borderRadius: BorderRadius.circular(6),
-                        child: row,
+                      final opens = onStarTap != null && count > 0;
+                      return Semantics(
+                        container: true,
+                        button: opens,
+                        label:
+                            '${spokenCount(star, 'star')}, '
+                            '${spokenCount(count, 'book')}, $pct%',
+                        onTap: opens ? () => onStarTap!(star) : null,
+                        excludeSemantics: true,
+                        child: !opens
+                            ? row
+                            : InkWell(
+                                onTap: () => onStarTap!(star),
+                                borderRadius: BorderRadius.circular(6),
+                                child: row,
+                              ),
                       );
                     }),
                   ),

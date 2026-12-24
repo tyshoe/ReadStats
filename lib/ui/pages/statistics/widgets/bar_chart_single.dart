@@ -2,6 +2,8 @@ import 'dart:math';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:read_stats/domain/chart_descriptions.dart';
+import 'package:read_stats/ui/widgets/chart_semantics.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 class BarChartWidget extends StatefulWidget {
@@ -15,6 +17,9 @@ class BarChartWidget extends StatefulWidget {
   final String Function(int)? tooltipFormatter;
   final String Function(int)? shortFormatter;
 
+  /// A value in words, for screen readers: "5 books".
+  final String Function(int) spokenFormatter;
+
   /// When true, render a running-total line instead of per-period bars.
   final bool cumulative;
 
@@ -27,6 +32,7 @@ class BarChartWidget extends StatefulWidget {
     required this.data,
     required this.selectedYear,
     required this.barColor,
+    required this.spokenFormatter,
     this.title,
     this.subtitleValue,
     this.averageValue,
@@ -49,6 +55,111 @@ class _BarChartWidgetState extends State<BarChartWidget> {
   // the spot captured on touch-down that gets committed on release.
   int _touchedLineIndex = -1;
   int _pendingLineIndex = -1;
+
+  // The period a screen reader stepped to on the line, which has no spot of
+  // its own when nothing was logged in it.
+  int? _lineStep;
+
+  /// The periods drawn, oldest first and none still to come, by the key they
+  /// have in the data.
+  List<(String, ChartPoint)> _periods(List<String> keys, Map<String, int> data) {
+    final now = DateTime.now();
+    if (widget.selectedYear == 0) {
+      return [
+        for (final year in [...keys]..sort())
+          (year, ChartPoint(year, data[year] ?? 0, partial: year == '${now.year}')),
+      ];
+    }
+    final thisYear = widget.selectedYear == now.year;
+    return [
+      for (final (i, month) in keys.indexed)
+        if (!thisYear || i < now.month)
+          (
+            month,
+            ChartPoint(
+              DateFormat('MMMM').format(DateTime(widget.selectedYear, i + 1)),
+              data[month] ?? 0,
+              partial: thisYear && i + 1 == now.month,
+            ),
+          ),
+    ];
+  }
+
+  Widget _described(
+    List<(String, ChartPoint)> periods, {
+    required List<String> steps,
+    required int? selected,
+    required ValueChanged<int> onStep,
+    required Widget child,
+  }) {
+    final unit = widget.selectedYear == 0 ? 'year' : 'month';
+    return ChartSemantics(
+      label: describeChart(
+        [for (final (_, point) in periods) point],
+        lead: widget.cumulative ? 'Running total by $unit' : 'By $unit',
+        unit: unit,
+        amount: widget.spokenFormatter,
+        running: widget.cumulative,
+        trend: true,
+      ),
+      steps: steps,
+      selected: selected,
+      onStep: onStep,
+      child: child,
+    );
+  }
+
+  Widget _describedBars(
+    List<String> keys,
+    Map<String, int> data, {
+    required Widget child,
+  }) {
+    final periods = _periods(keys, data);
+    final touched = _touchedIndex >= 0 && _touchedIndex < keys.length
+        ? periods.indexWhere((p) => p.$1 == keys[_touchedIndex])
+        : -1;
+    return _described(
+      periods,
+      steps: [
+        for (final (_, p) in periods)
+          '${p.name}, ${widget.spokenFormatter(p.value)}',
+      ],
+      selected: touched < 0 ? null : touched,
+      onStep: (i) =>
+          setState(() => _touchedIndex = keys.indexOf(periods[i].$1)),
+      child: child,
+    );
+  }
+
+  /// The line's steps are its periods too, each with the total by its end:
+  /// day by day would be hundreds.
+  Widget _describedLine(
+    List<String> keys,
+    Map<String, int> data, {
+    required Widget child,
+  }) {
+    final periods = _periods(keys, data);
+    final days = widget.dailyData!.keys.toList()..sort();
+    var total = 0;
+    return _described(
+      periods,
+      steps: [
+        for (final (_, p) in periods)
+          '${p.partial ? 'So far in' : 'By the end of'} ${p.name}, '
+              '${widget.spokenFormatter(total += p.value)}',
+      ],
+      selected: _lineStep,
+      onStep: (i) => setState(() {
+        _lineStep = i;
+        final end = widget.selectedYear == 0
+            ? DateTime(int.parse(periods[i].$1) + 1)
+            : DateTime(widget.selectedYear, i + 2);
+        // Each day with reading is two spots, before it and after.
+        _touchedLineIndex = 2 * days.where((d) => d.isBefore(end)).length;
+      }),
+      child: child,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -155,8 +266,16 @@ class _BarChartWidgetState extends State<BarChartWidget> {
                     ),
                   )
                 : widget.cumulative
-                    ? _buildLine(context)
-                    : _buildBars(context, keys, displayData, maxVal),
+                    ? _describedLine(
+                        keys,
+                        displayData,
+                        child: _buildLine(context),
+                      )
+                    : _describedBars(
+                        keys,
+                        displayData,
+                        child: _buildBars(context, keys, displayData, maxVal),
+                      ),
           ),
         ],
       ),
@@ -422,6 +541,7 @@ class _BarChartWidgetState extends State<BarChartWidget> {
                 _pendingLineIndex = index;
               } else if (event is FlTapUpEvent || event is FlLongPressEnd) {
                 setState(() {
+                  _lineStep = null;
                   if (_pendingLineIndex == -1) {
                     _touchedLineIndex = -1;
                   } else {

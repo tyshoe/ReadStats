@@ -8,6 +8,7 @@ import 'package:read_stats/data/repositories/read_repository.dart';
 import 'package:read_stats/data/repositories/session_repository.dart';
 import 'package:read_stats/data/services/cover_service.dart';
 import 'package:read_stats/domain/book_journey.dart';
+import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/domain/read_history.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_share_data.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_share_review_card.dart';
@@ -395,6 +396,20 @@ class _JourneyCard extends StatelessWidget {
         ),
         SizedBox(height: tall ? 26 : 18),
         ShareDayBars(
+          semanticLabel: describeChart(
+            [
+              for (final day in journey.days)
+                ChartPoint(
+                  DateFormat('MMMM d').format(day.day),
+                  journey.amountOf(day),
+                ),
+            ],
+            lead: 'By day',
+            unit: 'day',
+            amount: journey.byTime
+                ? spokenMinutes
+                : (v) => spokenCount(v, 'page'),
+          ),
           bars: journey.bars(42),
           look: look,
           height: tall ? 108 : 84,

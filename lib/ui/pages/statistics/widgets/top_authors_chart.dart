@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// Ranked list of the authors with the most finished books. Each entry must
@@ -82,7 +83,11 @@ class _AuthorRow extends StatelessWidget {
     final theme = Theme.of(context);
     final fraction = maxCount == 0 ? 0.0 : count / maxCount;
 
-    return Row(
+    return Semantics(
+      container: true,
+      label: '$rank, $name, ${spokenCount(count, 'book')}',
+      excludeSemantics: true,
+      child: Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         SizedBox(
@@ -140,6 +145,7 @@ class _AuthorRow extends StatelessWidget {
           ),
         ),
       ],
+      ),
     );
   }
 }

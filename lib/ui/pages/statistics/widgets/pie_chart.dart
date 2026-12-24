@@ -123,7 +123,9 @@ class PieChartWidget extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 20),
-                SizedBox(
+                // The legend has every slice in words.
+                ExcludeSemantics(
+                  child: SizedBox(
                   width: 120,
                   height: 120,
                   child: PieChart(
@@ -154,6 +156,7 @@ class PieChartWidget extends StatelessWidget {
                       ],
                     ),
                   ),
+                ),
                 ),
               ],
             ),

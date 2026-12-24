@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/data/models/goal.dart';
+import 'package:read_stats/domain/chart_descriptions.dart';
+import 'package:read_stats/ui/widgets/chart_semantics.dart';
 import 'package:read_stats/ui/widgets/goals_summary.dart';
 
 class GoalHistoryChart extends StatefulWidget {
@@ -65,6 +67,19 @@ class _GoalHistoryChartState extends State<GoalHistoryChart> {
         GoalPeriod.yearly => p.periodStart.year.toString(),
       };
 
+  String _spoken(PeriodProgress p) {
+    String amount(int value) => widget.goalMetric == GoalMetric.timeReading
+        ? spokenMinutes(value)
+        : NumberFormat('#,###').format(value);
+    return [
+      _fullLabel(p),
+      p.hasGoal
+          ? '${amount(p.actual)} of ${amount(p.target)}'
+          : amount(p.actual),
+      if (p.met) 'met',
+    ].join(', ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -77,6 +92,16 @@ class _GoalHistoryChartState extends State<GoalHistoryChart> {
       children: [
         _buildDetail(theme),
         const SizedBox(height: 8),
+        ChartSemantics(
+          label:
+              'Goal history. Met ${periods.where((p) => p.met).length} of '
+              '${periods.where((p) => p.hasGoal).length} times.',
+          steps: [for (final p in periods) _spoken(p)],
+          selected: _selectedIndex,
+          onStep: (i) => setState(() => _selectedIndex = i),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
         Container(
           height: GoalHistoryChart.chartHeight,
           decoration: BoxDecoration(
@@ -160,6 +185,9 @@ class _GoalHistoryChartState extends State<GoalHistoryChart> {
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                 )),
           ],
+        ),
+            ],
+          ),
         ),
       ],
     );

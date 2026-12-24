@@ -25,42 +25,47 @@ class RecapHighlights extends StatelessWidget {
     return Column(
       children: [
         for (final item in items)
-          InkWell(
-            onTap: item.onTap,
-            borderRadius: BorderRadius.circular(6),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 9),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(item.label, style: theme.textTheme.bodyMedium),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: SizedBox(
-                      height: 14,
-                      child: CustomPaint(
-                        painter: _DotLeader(
-                          cs.onSurface.withValues(alpha: 0.3),
+          MergeSemantics(
+            child: Semantics(
+              button: item.onTap != null,
+              child: InkWell(
+                onTap: item.onTap,
+                borderRadius: BorderRadius.circular(6),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(item.label, style: theme.textTheme.bodyMedium),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: SizedBox(
+                          height: 14,
+                          child: CustomPaint(
+                            painter: _DotLeader(
+                              cs.onSurface.withValues(alpha: 0.3),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                      const SizedBox(width: 6),
+                      Text(
+                        item.value,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      if (item.onTap != null) ...[
+                        const SizedBox(width: 2),
+                        Icon(
+                          Icons.chevron_right,
+                          size: 16,
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ],
+                    ],
                   ),
-                  const SizedBox(width: 6),
-                  Text(
-                    item.value,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  if (item.onTap != null) ...[
-                    const SizedBox(width: 2),
-                    Icon(
-                      Icons.chevron_right,
-                      size: 16,
-                      color: cs.onSurfaceVariant,
-                    ),
-                  ],
-                ],
+                ),
               ),
             ),
           ),

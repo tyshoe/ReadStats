@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:read_stats/domain/chart_descriptions.dart';
+import 'package:read_stats/ui/widgets/chart_semantics.dart';
 
 /// A year of reading at a glance: one square per day, darker the more sessions
 /// were logged that day.
@@ -183,7 +185,9 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
           const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-            child: LayoutBuilder(
+            child: _described(
+              strips,
+              child: LayoutBuilder(
               builder: (context, constraints) {
                 // Both strips are sized off the longer one, so their columns
                 // line up underneath each other.
@@ -204,13 +208,39 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
                 );
               },
             ),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            child: _buildLegend(theme),
+            // Shades of a color, for the eye only.
+            child: ExcludeSemantics(child: _buildLegend(theme)),
           ),
         ],
       ),
+    );
+  }
+
+  /// The squares as a screen reader has them: the months in a sentence, and
+  /// each day with reading to step through, as a tap would pick it.
+  Widget _described(List<_Strip> strips, {required Widget child}) {
+    if (strips.isEmpty) return child;
+    final from = strips.first.start, to = strips.last.end;
+    final days = [
+      for (final MapEntry(key: day, value: count) in widget.dailyCounts.entries)
+        if (count > 0 && !day.isBefore(from) && !day.isAfter(to)) day,
+    ]..sort();
+    final name = DateFormat('EEEE, MMMM d');
+    final selected = days.indexWhere((d) => d == _selectedDay);
+    return ChartSemantics(
+      label: describeReadingDays(days, from: from, to: to),
+      steps: [
+        for (final day in days)
+          '${name.format(day)}, '
+              '${spokenCount(widget.dailyCounts[day]!, 'session')}',
+      ],
+      selected: selected < 0 ? null : selected,
+      onStep: (i) => setState(() => _selectedDay = days[i]),
+      child: child,
     );
   }
 
@@ -247,12 +277,22 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
       children: [
         _summaryValue(theme, 'Days Read', daysRead.toString()),
         const SizedBox(width: 20),
-        _summaryValue(theme, 'Longest Streak', '$longestStreak d'),
+        _summaryValue(
+          theme,
+          'Longest Streak',
+          '$longestStreak d',
+          spoken: spokenCount(longestStreak, 'day'),
+        ),
       ],
     );
   }
 
-  Widget _summaryValue(ThemeData theme, String label, String value) {
+  Widget _summaryValue(
+    ThemeData theme,
+    String label,
+    String value, {
+    String? spoken,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -264,6 +304,7 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
         ),
         Text(
           value,
+          semanticsLabel: spoken,
           style: theme.textTheme.headlineMedium?.copyWith(
             fontWeight: FontWeight.w300,
           ),

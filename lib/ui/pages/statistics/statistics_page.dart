@@ -6,6 +6,7 @@ import 'package:read_stats/data/models/read_state.dart';
 import 'package:read_stats/data/repositories/book_repository.dart';
 import 'package:read_stats/data/repositories/session_repository.dart';
 import 'package:read_stats/data/utils/reading_clock.dart';
+import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/ui/pages/book/open_book.dart';
 import 'package:read_stats/ui/pages/statistics/stats_data.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/activity_heatmap.dart';
@@ -183,6 +184,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
     );
   }
 
+  String Function(int) _spoken(String noun) =>
+      (value) => spokenCount(value, noun);
+
   String _shortFormatMinutes(int minutes) {
     if (minutes < 60) return '${minutes}m';
     final hours = minutes ~/ 60;
@@ -202,6 +206,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
       selectedYear: selectedYear,
       barColor: Theme.of(context).primaryColor,
       title: 'Reading Time',
+      spokenFormatter: spokenMinutes,
       subtitleValue: _stats['totalTimeSpent'],
       averageValue: avgMinutes,
       averageLabel: _averageLabel,
@@ -224,6 +229,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
       selectedYear: selectedYear,
       barColor: Theme.of(context).primaryColor,
       title: 'Pages Read',
+      spokenFormatter: _spoken('page'),
       subtitleValue: NumberFormat('#,###').format(_stats['totalPagesRead']),
       averageValue: avgPages,
       averageLabel: _averageLabel,
@@ -250,6 +256,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
       selectedYear: selectedYear,
       barColor: Theme.of(context).primaryColor,
       title: 'Books Finished',
+      spokenFormatter: _spoken('book'),
       subtitleValue: _stats['booksCompleted'].toString(),
       averageValue: _formatAverage(data),
       averageLabel: _averageLabel,
@@ -273,6 +280,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
   String _habitValue(int value) =>
       _habitsUseMinutes ? _shortFormatMinutes(value) : value.toString();
 
+  String Function(int) get _spokenHabit =>
+      _habitsUseMinutes ? spokenMinutes : _spoken('session');
+
   List<List<int>> get _clockGrid =>
       _habitsUseMinutes ? _data!.clockMinutes : _data!.clockSessions;
 
@@ -294,11 +304,18 @@ class _StatisticsPageState extends State<StatisticsPage> {
       // Sunday-first, matching the heatmap and the reminder settings.
       bars: [
         for (final day in kAllWeekdays)
-          HabitBar(kWeekdayShort[day]!, source[day] ?? 0),
+          HabitBar(
+            kWeekdayShort[day]!,
+            source[day] ?? 0,
+            name: kWeekdayFull[day],
+          ),
       ],
       title: _habitsUseMinutes ? 'Reading Time by Day' : 'Sessions by Day',
       color: Theme.of(context).primaryColor,
       valueFormatter: _habitValue,
+      spokenFormatter: _spokenHabit,
+      lead: 'By day of the week',
+      unit: 'day',
       emptyMessage: 'No sessions logged yet',
     );
   }
@@ -315,6 +332,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
           : 'Sessions by Time of Day',
       color: Theme.of(context).primaryColor,
       valueFormatter: _habitValue,
+      spokenFormatter: _spokenHabit,
+      lead: 'By time of day',
+      unit: 'part of the day',
       emptyMessage: 'No session start times yet',
     );
   }
@@ -334,6 +354,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
       selectedYear: selectedYear,
       barColor: Theme.of(context).primaryColor,
       title: 'Sessions',
+      spokenFormatter: _spoken('session'),
       subtitleValue: _stats['totalSessions'].toString(),
       averageValue: _formatAverage(data),
       averageLabel: _averageLabel,

@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
+import 'package:read_stats/ui/widgets/chart_semantics.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// What the recap's daily chart is measured in. Readers don't all log the
@@ -87,6 +89,9 @@ class _RecapDailyChartState extends State<RecapDailyChart> {
     return '$text ${text == '1' ? 'session' : 'sessions'}';
   }
 
+  static String _spoken(RecapMetric metric, int value) =>
+      metric == RecapMetric.time ? spokenMinutes(value) : _amount(metric, value);
+
   String _dayName(int day) =>
       DateFormat('EEE d').format(DateTime(_recap.year, _recap.month, day));
 
@@ -136,7 +141,7 @@ class _RecapDailyChartState extends State<RecapDailyChart> {
         if (available.length > 1) _buildMetricTabs(theme, available, metric),
         _buildReadout(theme, metric, byDay, bestDay, peak, average),
         const SizedBox(height: 8),
-        _buildChart(theme, byDay, bestDay, peak, average),
+        _buildChart(theme, metric, byDay, bestDay, peak, average),
       ],
     );
   }
@@ -249,6 +254,7 @@ class _RecapDailyChartState extends State<RecapDailyChart> {
 
   Widget _buildChart(
     ThemeData theme,
+    RecapMetric metric,
     Map<int, int> byDay,
     int bestDay,
     int peak,
@@ -279,14 +285,24 @@ class _RecapDailyChartState extends State<RecapDailyChart> {
       );
     }
 
-    return LayoutBuilder(
+    final spokenDay = DateFormat('EEEE, MMMM d');
+    return ChartSemantics(
+      // The best day and the average are in the line above.
+      label: '${_name(metric)} by day.',
+      steps: [
+        for (var day = 1; day <= lastDay; day++)
+          '${spokenDay.format(DateTime(_recap.year, _recap.month, day))}, '
+              '${(byDay[day] ?? 0) > 0 ? _spoken(metric, byDay[day]!) : 'none'}',
+      ],
+      selected: _selectedDay == null ? null : _selectedDay! - 1,
+      onStep: (i) => setState(() => _selectedDay = i + 1),
+      child: LayoutBuilder(
       builder: (context, constraints) => GestureDetector(
         behavior: HitTestBehavior.opaque,
         // The whole column of a day answers, not just its bar. Taps only: a
         // drag across the chart changes the month, as it does anywhere else.
         onTapUp: (details) =>
             _onChartTap(details.localPosition.dx, constraints.maxWidth, lastDay),
-        child: ExcludeSemantics(
           child: Column(
             children: [
               SizedBox(
@@ -320,7 +336,7 @@ class _RecapDailyChartState extends State<RecapDailyChart> {
               _buildAxis(theme, days),
             ],
           ),
-        ),
+      ),
       ),
     );
   }

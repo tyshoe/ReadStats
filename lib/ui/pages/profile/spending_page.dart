@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/utils/money.dart';
+import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/domain/spending_summary.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
+import 'package:read_stats/ui/widgets/chart_semantics.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
@@ -277,7 +279,17 @@ class _SpendingPageState extends State<SpendingPage> {
                 ?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 16),
-          SizedBox(
+          ChartSemantics(
+            label: describeSpending(
+              s.books,
+              amount: (paid) => Money.format(paid, _currency, whole: true),
+            ),
+            steps: [
+              for (final p in points)
+                '${DateFormat('MMMM d, y').format(p.date)}, '
+                    '${Money.format(p.spent, _currency, whole: true)}',
+            ],
+            child: SizedBox(
             height: 160,
             child: LineChart(
               duration: motionDuration(
@@ -327,6 +339,7 @@ class _SpendingPageState extends State<SpendingPage> {
                 ),
               ),
             ),
+          ),
           ),
           const SizedBox(height: 6),
           Row(
@@ -384,7 +397,10 @@ class _SpendingPageState extends State<SpendingPage> {
               ],
             ),
             const SizedBox(height: 6),
-            ClipRRect(
+            // Its share of the largest, which would be read as a percentage
+            // of nothing.
+            ExcludeSemantics(
+              child: ClipRRect(
               borderRadius: BorderRadius.circular(3),
               child: LinearProgressIndicator(
                 value: most <= 0 ? 0 : spent / most,
@@ -392,6 +408,7 @@ class _SpendingPageState extends State<SpendingPage> {
                 backgroundColor: theme.colorScheme.surfaceContainerHighest,
                 valueColor: AlwaysStoppedAnimation(accent),
               ),
+            ),
             ),
           ],
         ],
