@@ -870,7 +870,7 @@ class ImportExportService {
       List<List<dynamic>> csvRows(String prefix) {
         for (final entry in unpacked.csvs.entries) {
           if (entry.key.startsWith(prefix)) {
-            final rows = const CsvToListConverter().convert(entry.value);
+            final rows = _csvRows(entry.value);
             return rows.length <= 1 ? const [] : rows.skip(1).toList();
           }
         }
@@ -1053,7 +1053,7 @@ class ImportExportService {
   /// Import a single CSV from the old per-type export, identifying the table
   /// by its header row.
   Future<ImportExportResult> _importLegacyCsv(String csvString) async {
-    final rows = const CsvToListConverter().convert(csvString);
+    final rows = _csvRows(csvString);
     if (rows.length <= 1) throw Exception('CSV has no data rows.');
 
     final header =
@@ -1213,6 +1213,14 @@ class ImportExportService {
   }
 
 
+  /// A ReadStats CSV's rows, every cell as text: read as a number, an ISBN
+  /// would lose its leading zeros.
+  static List<List<dynamic>> _csvRows(String csv) =>
+      const CsvToListConverter(shouldParseNumbers: false).convert(csv);
+
+  static bool _isTrue(dynamic value) =>
+      const {'1', 'true'}.contains(value.toString().toLowerCase());
+
   String? _nullableString(dynamic value) {
     if (value == null) return null;
     final s = value.toString().trim();
@@ -1227,20 +1235,20 @@ class ImportExportService {
         // Legacy exports include is_complete at index 6. Use it only to
         // backfill date_finished when importing old CSVs that predate the
         // date_finished field.
-        final wasComplete = row[6] == 1 || row[6].toString().toLowerCase() == 'true';
+        final wasComplete = _isTrue(row[6]);
         final dateAdded = DateUtils.parseAndFormatDate(row[9].toString());
         final dateFinished = row[11]?.toString().isNotEmpty == true
             ? DateUtils.parseAndFormatOptionalDate(row[11].toString())
             : (wasComplete ? dateAdded : null);
 
         books.add(Book(
-          id: row[0] ?? 0,
+          id: int.parse(row[0].toString()),
           title: row[1].toString(),
           author: row[2].toString(),
           wordCount: int.tryParse(row[3].toString()),
           pageCount: int.tryParse(row[4].toString()),
           rating: double.tryParse(row[5].toString()),
-          isFavorite: row[7] == 1 || row[7].toString().toLowerCase() == 'true',
+          isFavorite: _isTrue(row[7]),
           bookTypeId: int.tryParse(row[8].toString()) ?? 0,
           dateAdded: dateAdded,
           dateStarted: row[10]?.toString().isNotEmpty == true
