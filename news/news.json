@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T18:14:26.470Z",
+  "updated": "2026-12-24T18:29:09.603Z",
   "notes": [
     {
       "id": "update-1.4.0",
@@ -353,19 +353,6 @@
         },
         {
           "type": "item",
-          "icon": "accessibility",
-          "title": "Easier to read and use",
-          "text": "Better with screen readers, large text and Reduce Motion.",
-          "label": "changed",
-          "points": [
-            "TalkBack and VoiceOver read out covers, buttons and charts",
-            "Pages make room for large text instead of cutting it short",
-            "Small text stands out more, with any theme or accent color",
-            "Small buttons have a bigger area to tap"
-          ]
-        },
-        {
-          "type": "item",
           "icon": "import",
           "title": "Choose what to import",
           "text": "See your Goodreads or Bookmory books first, and pick which ones to add.",
@@ -421,8 +408,7 @@
             "Library layout and sorting change as you pick them",
             "The barcode scanner has a new design",
             "Settings keeps the tab bar in view",
-            "Bookmory’s new .db exports can be imported",
-            "Backups keep the books in Up next, in your order"
+            "Bookmory’s new .db exports can be imported"
           ]
         },
         {
@@ -433,17 +419,6 @@
             "Medals for different authors, rereads, and just for fun",
             "Keep a series in release order, or arrange it by its story’s timeline",
             "Tap a book’s time left to see how it’s worked out"
-          ]
-        },
-        {
-          "type": "heading",
-          "text": "Fixed"
-        },
-        {
-          "type": "list",
-          "label": "fixed",
-          "items": [
-            "Restoring a backup keeps the zeros at the start of an ISBN"
           ]
         }
       ]

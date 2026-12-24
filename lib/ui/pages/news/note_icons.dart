@@ -15,7 +15,6 @@ extension NoteKindIcon on NoteKind {
 /// The names a feature line in `news/news.json` can use for its icon.
 /// `tool/publish_news.dart` reads them from this file to check a note.
 const Map<String, IconData> noteIcons = {
-  'accessibility': Icons.accessibility_new,
   'activity': Icons.history,
   'audiobook': Icons.headphones,
   'backup': Icons.backup,
