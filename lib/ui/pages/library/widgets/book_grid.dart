@@ -1,7 +1,5 @@
 import 'dart:ui';
-
 import 'package:flutter/material.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 
 class BookGridItem extends StatelessWidget {
@@ -27,14 +25,6 @@ class BookGridItem extends StatelessWidget {
     final theme = Theme.of(context);
     final hasCover = book['cover_path'] != null;
     final blurSelected = selectionMode && isSelected && hasCover;
-    // A cover says nothing to a screen reader and the marks on it are icons,
-    // so the tile is read as one item, in words.
-    final label = [
-      book['title'],
-      book['author'],
-      if (book['is_favorite'] == 1) 'favorite',
-      if (isPinned) 'pinned',
-    ].join(', ');
 
     return Card(
       margin: EdgeInsets.zero,
@@ -49,12 +39,7 @@ class BookGridItem extends StatelessWidget {
       ),
       child: InkWell(
         onTap: onTap,
-        child: Semantics(
-          label: label,
-          button: true,
-          selected: selectionMode ? isSelected : null,
-          excludeSemantics: true,
-          child: Column(
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
@@ -68,7 +53,6 @@ class BookGridItem extends StatelessWidget {
                       bookId: book['id'] as int?,
                       child: BookCoverFill(
                         path: book['cover_path'] as String,
-                        semanticLabel: null,
                         shape: book['cover_shape'] as int?,
                         fallback: _textPlaceholder(theme, book),
                       ),
@@ -125,7 +109,6 @@ class BookGridItem extends StatelessWidget {
               ),
             ),
           ],
-          ),
         ),
       ),
     );
@@ -148,7 +131,7 @@ Widget _textPlaceholder(ThemeData theme, Map<String, dynamic> book) {
         Text(
           book['author'],
           style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.mutedText,
+            color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.6),
           ),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,

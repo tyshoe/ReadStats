@@ -19,12 +19,10 @@ import 'package:read_stats/ui/pages/sessions/widgets/session_shelf_picker.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/time_range_calculator.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/themes/app_theme.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/book_picker_sheet.dart';
 import 'package:read_stats/ui/widgets/book_selector_tile.dart';
 import 'package:read_stats/ui/widgets/field_decoration.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/read_text.dart';
 
@@ -668,22 +666,6 @@ class _SessionFormPageState extends State<SessionFormPage> {
     );
   }
 
-  Widget _dateField(ThemeData theme) => _buildTapField(
-    theme,
-    label: 'Date',
-    value: DateFormat('MMM d, y').format(_sessionDate),
-    icon: Icons.calendar_today,
-    onTap: () => _showDatePicker(context),
-  );
-
-  Widget _timeField(ThemeData theme) => _buildTapField(
-    theme,
-    label: 'Time',
-    value: TimeOfDay.fromDateTime(_sessionDate).format(context),
-    icon: Icons.schedule,
-    onTap: () => _showTimePicker(context),
-  );
-
   Widget _buildTapField(
     ThemeData theme, {
     required String label,
@@ -739,18 +721,33 @@ class _SessionFormPageState extends State<SessionFormPage> {
 
                     // A session is stored as the moment it was read at, so the
                     // time of day is editable alongside the date.
-                    if (hasLargeText(context)) ...[
-                      _dateField(theme),
-                      const SizedBox(height: 8),
-                      _timeField(theme),
-                    ] else
-                      Row(
-                        children: [
-                          Expanded(flex: 3, child: _dateField(theme)),
-                          const SizedBox(width: 8),
-                          Expanded(flex: 2, child: _timeField(theme)),
-                        ],
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 3,
+                          child: _buildTapField(
+                            theme,
+                            label: 'Date',
+                            value: DateFormat('MMM d, y').format(_sessionDate),
+                            icon: Icons.calendar_today,
+                            onTap: () => _showDatePicker(context),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 2,
+                          child: _buildTapField(
+                            theme,
+                            label: 'Time',
+                            value: TimeOfDay.fromDateTime(
+                              _sessionDate,
+                            ).format(context),
+                            icon: Icons.schedule,
+                            onTap: () => _showTimePicker(context),
+                          ),
+                        ),
+                      ],
+                    ),
                     ?_buildSessionRead(theme),
                     const Divider(height: 48),
 
@@ -823,7 +820,6 @@ class _SessionFormPageState extends State<SessionFormPage> {
                         suffixIcon: _notesController.text.isNotEmpty
                             ? IconButton(
                                 icon: const Icon(Icons.clear),
-                                tooltip: 'Clear notes',
                                 onPressed: () =>
                                     setState(() => _notesController.clear()),
                               )
@@ -848,7 +844,7 @@ class _SessionFormPageState extends State<SessionFormPage> {
               child: FilledButton(
                 onPressed: _selectedBook == null ? null : _saveSession,
                 style: FilledButton.styleFrom(
-                  backgroundColor: theme.colorScheme.accentFill,
+                  backgroundColor: accentColor,
                   disabledBackgroundColor: accentColor.withValues(alpha: 0.4),
                   minimumSize: const Size.fromHeight(48),
                 ),

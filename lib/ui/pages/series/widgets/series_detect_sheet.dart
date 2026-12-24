@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+
 import 'package:read_stats/data/repositories/series_repository.dart';
 import 'package:read_stats/data/utils/series_title.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// A book whose title names a series it isn't linked to yet.
 class _Found {
@@ -125,11 +125,7 @@ class _SeriesDetectSheetState extends State<_SeriesDetectSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Semantics(
-                      container: true,
-                      header: true,
-                      child: Text('Link Series', style: theme.textTheme.titleLarge),
-                    ),
+                    Text('Link Series', style: theme.textTheme.titleLarge),
                     Text(
                       '${_found.length} ${_found.length == 1 ? 'book' : 'books'}'
                       ' in $seriesCount ${seriesCount == 1 ? 'series' : 'series'}',
@@ -141,7 +137,7 @@ class _SeriesDetectSheetState extends State<_SeriesDetectSheet> {
               FilledButton(
                 onPressed: _saving || _selectedCount == 0 ? null : _link,
                 style: FilledButton.styleFrom(
-                  backgroundColor: theme.colorScheme.accentFill,
+                  backgroundColor: theme.primaryColor,
                 ),
                 child: Text('Link ($_selectedCount)'),
               ),
@@ -184,7 +180,7 @@ class _SeriesDetectSheetState extends State<_SeriesDetectSheet> {
                   subtitle: Text(
                     '${f.parsed.series} #${SeriesTitle.formatPosition(f.parsed.position)}',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.accentText,
+                      color: theme.colorScheme.primary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

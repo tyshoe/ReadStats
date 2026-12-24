@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/goal.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// The color of a met goal: green, unless the accent is itself green-ish,
 /// where "done" would read as merely accented — then blue.
@@ -187,15 +185,11 @@ class GoalBar extends StatelessWidget {
     if (!over) {
       return ClipRRect(
         borderRadius: radius,
-        // Always beside its figures, and read aloud it would turn the card
-        // around it from a button into a bare number.
-        child: ExcludeSemantics(
-          child: LinearProgressIndicator(
-            value: target <= 0 ? 0 : (actual / target).clamp(0.0, 1.0),
-            minHeight: height,
-            backgroundColor: track,
-            valueColor: AlwaysStoppedAnimation(fill),
-          ),
+        child: LinearProgressIndicator(
+          value: target <= 0 ? 0 : (actual / target).clamp(0.0, 1.0),
+          minHeight: height,
+          backgroundColor: track,
+          valueColor: AlwaysStoppedAnimation(fill),
         ),
       );
     }
@@ -262,43 +256,34 @@ class GoalsSummary extends StatelessWidget {
     final muted = theme.colorScheme.onSurfaceVariant;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Like Achievements' "See all": the heading opens where goals live.
-          Semantics(
-            container: true,
-            button: true,
-            header: true,
-            child: GestureDetector(
-              onTap: onOpen,
-              behavior: HitTestBehavior.opaque,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: kMinInteractiveDimension,
+          GestureDetector(
+            onTap: onOpen,
+            behavior: HitTestBehavior.opaque,
+            child: Row(
+              children: [
+                Text(
+                  'Goals',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-              child: Row(
-                children: [
-                  Text(
-                    'Goals',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                const Spacer(),
+                Text(
+                  goals.isEmpty ? 'Set a goal' : 'Manage',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: accent,
+                    fontWeight: FontWeight.w600,
                   ),
-                  const Spacer(),
-                  Text(
-                    goals.isEmpty ? 'Set a goal' : 'Manage',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.accentText,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-              ),
+                ),
+              ],
             ),
           ),
+          const SizedBox(height: 12),
           if (goals.isEmpty)
             Card(
               margin: EdgeInsets.zero,
@@ -306,27 +291,23 @@ class GoalsSummary extends StatelessWidget {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: Semantics(
-                container: true,
-                button: true,
-                child: InkWell(
-                  onTap: onOpen,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        Icon(Icons.flag, size: 20, color: muted),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'No goals yet. Tap to set one and track your habit.',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: muted,
-                            ),
+              child: InkWell(
+                onTap: onOpen,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Icon(Icons.flag, size: 20, color: muted),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'No goals yet. Tap to set one and track your habit.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: muted,
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -338,22 +319,18 @@ class GoalsSummary extends StatelessWidget {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: Semantics(
-                container: true,
-                button: true,
-                child: InkWell(
-                  onTap: onOpen,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 4,
-                    ),
-                    child: Column(
-                      children: [
-                        for (final (goal, progress) in goals)
-                          _GoalRow(goal: goal, progress: progress, accent: accent),
-                      ],
-                    ),
+              child: InkWell(
+                onTap: onOpen,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 4,
+                  ),
+                  child: Column(
+                    children: [
+                      for (final (goal, progress) in goals)
+                        _GoalRow(goal: goal, progress: progress, accent: accent),
+                    ],
                   ),
                 ),
               ),
@@ -399,32 +376,30 @@ class _GoalRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                EndsRow(
-                  start: Wrap(
-                    spacing: 6,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
+                Row(
+                  children: [
                     Text(
                       metric.label,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),
+                    const SizedBox(width: 6),
                     Text(
                       goal.period.label,
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    ],
-                  ),
-                  end: GoalTally(
+                    const Spacer(),
+                    GoalTally(
                       metric: metric,
                       actual: p.actual,
                       target: p.target,
                       met: met,
                       completionColor: completionColor,
                     ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 GoalBar(

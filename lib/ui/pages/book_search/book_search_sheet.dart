@@ -11,10 +11,7 @@ import 'package:read_stats/ui/pages/book_search/edition_picker_page.dart';
 import 'package:read_stats/ui/pages/book_search/widgets/search_result_tile.dart';
 import 'package:read_stats/ui/pages/book_search/widgets/search_start_view.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
-import 'package:read_stats/ui/themes/app_theme.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
-import 'package:read_stats/ui/widgets/tap_area.dart';
 
 class BookSearchSheet extends StatefulWidget {
   final SettingsViewModel settingsViewModel;
@@ -364,7 +361,6 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
       ),
       body: PageFrame(
         child: GestureDetector(
-        excludeFromSemantics: true,
         behavior: HitTestBehavior.translucent,
         onTap: _dismissKeyboard,
         child: Column(
@@ -386,8 +382,10 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
   }
 
   Widget _buildScopeChips(ThemeData theme) {
-    return SizedBox(
-        height: kMinInteractiveDimension,
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 4),
+      child: SizedBox(
+        height: 32,
         child: ListView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -418,7 +416,8 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
             );
           }).toList(),
         ),
-      );
+      ),
+    );
   }
 
   Widget _buildBody(ThemeData theme) {
@@ -446,7 +445,6 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
               ),
               const SizedBox(height: 20),
               FilledButton.tonal(
-                style: AppTheme.tonalButton(context),
                 onPressed: () => _search(_searchController.text),
                 child: const Text('Try Again'),
               ),
@@ -490,7 +488,7 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+          padding: const EdgeInsets.fromLTRB(16, 10, 8, 4),
           child: Row(
             children: [
               Text(
@@ -500,8 +498,7 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
                 ),
               ),
               const Spacer(),
-              TapArea(
-                child: PopupMenuButton<BookSortOption>(
+              PopupMenuButton<BookSortOption>(
                 onSelected: (s) => _search(_searchController.text, sort: s),
                 itemBuilder: (_) => BookSortOption.values
                     .map((opt) => PopupMenuItem(
@@ -518,24 +515,19 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
                           ),
                         ))
                     .toList(),
-                child: Semantics(
-                  // A popup menu around its own label says no role.
-                  button: true,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Sort: ${_sort.label}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.accentText,
-                          fontWeight: FontWeight.w500,
-                        ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Sort: ${_sort.label}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.w500,
                       ),
-                      Icon(Icons.arrow_drop_down, size: 18, color: theme.colorScheme.accentText),
-                    ],
-                  ),
+                    ),
+                    Icon(Icons.arrow_drop_down, size: 18, color: theme.colorScheme.primary),
+                  ],
                 ),
-              ),
               ),
             ],
           ),
@@ -636,7 +628,6 @@ class _NoResults extends StatelessWidget {
             if (filtered) ...[
               const SizedBox(height: 16),
               FilledButton.tonal(
-                style: AppTheme.tonalButton(context),
                 onPressed: onSearchAll,
                 child: const Text('Search Everything'),
               ),

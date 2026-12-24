@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/tag.dart';
 import 'package:read_stats/data/repositories/tag_repository.dart';
-import 'package:read_stats/domain/chart_descriptions.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// How many of the selected books already carry a given tag.
 enum _TagCoverage { all, some, none }
@@ -233,12 +231,9 @@ class _BulkTagSheetState extends State<_BulkTagSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          'Apply Tags',
-                          style: theme.textTheme.titleLarge,
-                        ),
+                      Text(
+                        'Apply Tags',
+                        style: theme.textTheme.titleLarge,
                       ),
                       Text(
                         '$bookCount $bookWord selected',
@@ -252,7 +247,7 @@ class _BulkTagSheetState extends State<_BulkTagSheet> {
                 FilledButton(
                   onPressed: _loading ? null : _save,
                   style: FilledButton.styleFrom(
-                    backgroundColor: theme.colorScheme.accentFill,
+                    backgroundColor: theme.primaryColor,
                   ),
                   child: Text(
                     pendingChanges == 0 ? 'Done' : 'Apply ($pendingChanges)',
@@ -399,51 +394,45 @@ class _TagRow extends StatelessWidget {
     final tagColor =
     state.tag.color != 0 ? Color(state.tag.color) : null;
 
-    return Semantics(
-      // As the box draws it.
-      checked: checkIcon == Icons.check_box,
-      mixed: checkIcon == Icons.indeterminate_check_box,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
-              // Checkbox icon.
-              Icon(checkIcon, color: checkColor, size: 24),
-              const SizedBox(width: 12),
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            // Checkbox icon.
+            Icon(checkIcon, color: checkColor, size: 24),
+            const SizedBox(width: 12),
 
-              // Color dot.
-              if (tagColor != null) ...[
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: tagColor,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ],
-
-              // Tag name.
-              Expanded(
-                child: Text(
-                  state.tag.name,
-                  style: theme.textTheme.bodyMedium,
+            // Color dot.
+            if (tagColor != null) ...[
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: tagColor,
+                  shape: BoxShape.circle,
                 ),
               ),
-
-              // Book count — always visible, muted.
-              Text(
-                '${state.tag.bookCount}',
-                semanticsLabel: spokenCount(state.tag.bookCount, 'book'),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
+              const SizedBox(width: 8),
             ],
-          ),
+
+            // Tag name.
+            Expanded(
+              child: Text(
+                state.tag.name,
+                style: theme.textTheme.bodyMedium,
+              ),
+            ),
+
+            // Book count — always visible, muted.
+            Text(
+              '${state.tag.bookCount}',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ),
       ),
     );

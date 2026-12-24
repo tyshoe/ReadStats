@@ -1,7 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:read_stats/domain/chart_descriptions.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
-import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// Ranked list of the authors with the most finished books. Each entry must
 /// have 'name' (String) and 'book_count' (int); data is expected pre-sorted
@@ -84,11 +81,7 @@ class _AuthorRow extends StatelessWidget {
     final theme = Theme.of(context);
     final fraction = maxCount == 0 ? 0.0 : count / maxCount;
 
-    return Semantics(
-      container: true,
-      label: '$rank, $name, ${spokenCount(count, 'book')}',
-      excludeSemantics: true,
-      child: Row(
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         SizedBox(
@@ -96,7 +89,7 @@ class _AuthorRow extends StatelessWidget {
           child: Text(
             '$rank',
             style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.mutedText,
+              color: theme.colorScheme.onSurface.withAlpha(120),
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -132,7 +125,7 @@ class _AuthorRow extends StatelessWidget {
                 // tween the fl_chart bar charts use.
                 child: TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: fraction),
-                  duration: motionDuration(context, const Duration(milliseconds: 400)),
+                  duration: const Duration(milliseconds: 400),
                   curve: Curves.easeOutCubic,
                   builder: (context, value, _) => LinearProgressIndicator(
                     value: value,
@@ -146,7 +139,6 @@ class _AuthorRow extends StatelessWidget {
           ),
         ),
       ],
-      ),
     );
   }
 }

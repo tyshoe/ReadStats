@@ -5,7 +5,6 @@ import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/ui/pages/book/widgets/rating_favorite_row.dart';
 import 'package:read_stats/ui/pages/book/widgets/review_book_header.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/field_decoration.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
@@ -199,7 +198,7 @@ class _BookReviewPageState extends State<BookReviewPage> {
                 child: FilledButton(
                   onPressed: _dirty && !_saving ? _save : null,
                   style: FilledButton.styleFrom(
-                    backgroundColor: theme.colorScheme.accentFill,
+                    backgroundColor: accent,
                     disabledBackgroundColor: accent.withValues(alpha: 0.4),
                     minimumSize: const Size.fromHeight(48),
                   ),

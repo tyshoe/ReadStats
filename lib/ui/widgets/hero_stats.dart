@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// A row of headline figures, each a big value over a small label, with thin
 /// dividers between them. Profile's totals use it.
@@ -17,11 +16,15 @@ class HeroStatsRow extends StatelessWidget {
       endIndent: 4,
       color: Theme.of(context).dividerColor.withAlpha(80),
     );
-    return ShareRow(
-      divider: divider,
-      largeColumns: 2,
-      runSpacing: 12,
-      children: stats,
+    return IntrinsicHeight(
+      child: Row(
+        children: [
+          for (var i = 0; i < stats.length; i++) ...[
+            if (i > 0) divider,
+            Expanded(child: stats[i]),
+          ],
+        ],
+      ),
     );
   }
 }

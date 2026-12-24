@@ -32,10 +32,8 @@ import 'package:read_stats/ui/pages/settings/widgets/theme_mode_picker.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/import_progress_dialog.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/masonry.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
-import 'package:read_stats/ui/widgets/tap_area.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -498,34 +496,29 @@ class SettingsPage extends StatelessWidget {
           // Quiet version footer, like most apps. The copy button is for bug
           // reports, so the exact build travels with them.
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 // Where many look for what changed.
-                TapArea(
-                  child: Semantics(
-                  button: true,
-                  hint: "Opens What's New",
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: () => Navigator.push(context, WhatsNewPage.route()),
-                    child: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Text(
-                        'ReadStats · v${AppConfig.version} '
-                        '(${AppConfig.buildNumber})',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => Navigator.push(context, WhatsNewPage.route()),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Text(
+                      'ReadStats · v${AppConfig.version} '
+                      '(${AppConfig.buildNumber})',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
                   ),
                 ),
-                ),
                 IconButton(
                   icon: const Icon(Icons.copy, size: 16),
                   color: colors.onSurfaceVariant,
+                  visualDensity: VisualDensity.compact,
                   tooltip: 'Copy version',
                   onPressed: () async {
                     await Clipboard.setData(ClipboardData(
@@ -806,14 +799,10 @@ class SettingsPage extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Semantics(
-              container: true,
-              header: true,
-              child: Text(
-                header,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+            child: Text(
+              header,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
               ),
             ),
           ),
@@ -861,16 +850,10 @@ class SettingsPage extends StatelessWidget {
         VoidCallback? onTap,
       }) {
     final colors = Theme.of(context).colorScheme;
-    // With large text the value goes under the title instead of beside it;
-    // an arrow alone stays at the end.
-    final large = hasLargeText(context) && value is! Icon;
     return ListTile(
       leading: _leadingSlot(context, Icon(icon, size: 22)),
       title: Text(title, style: TextStyle(color: colors.onSurface)),
-      subtitle: large
-          ? Align(alignment: Alignment.centerLeft, child: value)
-          : null,
-      trailing: large ? null : value,
+      trailing: value,
       onTap: onTap,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     );

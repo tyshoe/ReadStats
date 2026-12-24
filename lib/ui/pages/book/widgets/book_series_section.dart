@@ -3,9 +3,7 @@ import 'package:read_stats/data/utils/series_title.dart';
 import 'package:read_stats/domain/series_progress.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
 import 'package:read_stats/ui/pages/series/widgets/series_strip.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// The series [book] belongs to: how far through it the reader is, every
 /// number as a cover (tap one to open it), and what's up next.
@@ -56,15 +54,12 @@ class BookSeriesSection extends StatelessWidget {
                 textBaseline: TextBaseline.alphabetic,
                 children: [
                   Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        name,
-                        maxLines: linesOf(context),
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -72,9 +67,7 @@ class BookSeriesSection extends StatelessWidget {
                   Text(
                     done ? 'Complete' : '${series.read} of $total read',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: done
-                          ? cs.readable(finishedColor)
-                          : cs.onSurfaceVariant,
+                      color: done ? finishedColor : cs.onSurfaceVariant,
                       fontWeight: done ? FontWeight.w700 : null,
                     ),
                   ),
@@ -88,13 +81,11 @@ class BookSeriesSection extends StatelessWidget {
               const SizedBox(height: 8),
               ClipRRect(
                 borderRadius: BorderRadius.circular(4),
-                child: ExcludeSemantics(
-                  child: LinearProgressIndicator(
-                    value: total == 0 ? 0 : series.read / total,
-                    minHeight: 4,
-                    color: finishedColor,
-                    backgroundColor: cs.surfaceContainerHighest,
-                  ),
+                child: LinearProgressIndicator(
+                  value: total == 0 ? 0 : series.read / total,
+                  minHeight: 4,
+                  color: finishedColor,
+                  backgroundColor: cs.surfaceContainerHighest,
                 ),
               ),
               const SizedBox(height: 14),
@@ -134,65 +125,61 @@ class BookSeriesSection extends StatelessWidget {
         ? 'Missing'
         : 'Up next';
 
-    return Semantics(
-      button: true,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: () => book == null ? onOpenSeries() : onOpenBook(context, book),
-        child: Row(
-          children: [
-            if (cover != null && cover.isNotEmpty)
-              BookCover(
-                path: cover,
-                semanticLabel: null,
-                shape: book?['cover_shape'] as int?,
-                width: 36,
-                borderRadius: 4,
-              )
-            else
-              Container(
-                width: 36,
-                height: 54,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: cs.outlineVariant),
-                ),
-                child: Icon(
-                  book == null ? Icons.search : Icons.menu_book,
-                  size: 16,
-                  color: cs.onSurfaceVariant,
-                ),
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: () => book == null ? onOpenSeries() : onOpenBook(context, book),
+      child: Row(
+        children: [
+          if (cover != null && cover.isNotEmpty)
+            BookCover(
+              path: cover,
+              shape: book?['cover_shape'] as int?,
+              width: 36,
+              borderRadius: 4,
+            )
+          else
+            Container(
+              width: 36,
+              height: 54,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(color: cs.outlineVariant),
               ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '$label · ${SeriesProgress.label(next.position)}'
-                        .toUpperCase(),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: cs.accentText,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.6,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    title,
-                    maxLines: linesOf(context),
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: book == null ? cs.onSurfaceVariant : null,
-                    ),
-                  ),
-                ],
+              child: Icon(
+                book == null ? Icons.search : Icons.menu_book,
+                size: 16,
+                color: cs.onSurfaceVariant,
               ),
             ),
-            Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
-          ],
-        ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$label · ${SeriesProgress.label(next.position)}'
+                      .toUpperCase(),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: cs.primary,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: book == null ? cs.onSurfaceVariant : null,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
+        ],
       ),
     );
   }

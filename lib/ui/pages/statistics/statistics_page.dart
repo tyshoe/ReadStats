@@ -6,7 +6,6 @@ import 'package:read_stats/data/models/read_state.dart';
 import 'package:read_stats/data/repositories/book_repository.dart';
 import 'package:read_stats/data/repositories/session_repository.dart';
 import 'package:read_stats/data/utils/reading_clock.dart';
-import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/ui/pages/book/open_book.dart';
 import 'package:read_stats/ui/pages/statistics/stats_data.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/activity_heatmap.dart';
@@ -20,8 +19,6 @@ import 'package:read_stats/ui/pages/statistics/widgets/top_authors_chart.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/when_you_read_chart.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/year_summary.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/masonry.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/read_text.dart';
@@ -120,17 +117,12 @@ class _StatisticsPageState extends State<StatisticsPage> {
   Widget _buildSectionHeader(String title) {
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: Semantics(
-        container: true,
-        header: true,
-        child: Text(
-          title.toUpperCase(),
-          semanticsLabel: title,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: Theme.of(context).colorScheme.mutedText,
-                letterSpacing: 1.2,
-              ),
-        ),
+      child: Text(
+        title.toUpperCase(),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurface.withAlpha(120),
+              letterSpacing: 1.2,
+            ),
       ),
     );
   }
@@ -179,11 +171,17 @@ class _StatisticsPageState extends State<StatisticsPage> {
   }
 
   Widget _buildPair(Widget left, Widget right) {
-    return ShareRow(equalHeights: true, children: [left, right]);
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: left),
+          const SizedBox(width: 8),
+          Expanded(child: right),
+        ],
+      ),
+    );
   }
-
-  String Function(int) _spoken(String noun) =>
-      (value) => spokenCount(value, noun);
 
   String _shortFormatMinutes(int minutes) {
     if (minutes < 60) return '${minutes}m';
@@ -204,7 +202,6 @@ class _StatisticsPageState extends State<StatisticsPage> {
       selectedYear: selectedYear,
       barColor: Theme.of(context).primaryColor,
       title: 'Reading Time',
-      spokenFormatter: spokenMinutes,
       subtitleValue: _stats['totalTimeSpent'],
       averageValue: avgMinutes,
       averageLabel: _averageLabel,
@@ -227,7 +224,6 @@ class _StatisticsPageState extends State<StatisticsPage> {
       selectedYear: selectedYear,
       barColor: Theme.of(context).primaryColor,
       title: 'Pages Read',
-      spokenFormatter: _spoken('page'),
       subtitleValue: NumberFormat('#,###').format(_stats['totalPagesRead']),
       averageValue: avgPages,
       averageLabel: _averageLabel,
@@ -254,7 +250,6 @@ class _StatisticsPageState extends State<StatisticsPage> {
       selectedYear: selectedYear,
       barColor: Theme.of(context).primaryColor,
       title: 'Books Finished',
-      spokenFormatter: _spoken('book'),
       subtitleValue: _stats['booksCompleted'].toString(),
       averageValue: _formatAverage(data),
       averageLabel: _averageLabel,
@@ -278,9 +273,6 @@ class _StatisticsPageState extends State<StatisticsPage> {
   String _habitValue(int value) =>
       _habitsUseMinutes ? _shortFormatMinutes(value) : value.toString();
 
-  String Function(int) get _spokenHabit =>
-      _habitsUseMinutes ? spokenMinutes : _spoken('session');
-
   List<List<int>> get _clockGrid =>
       _habitsUseMinutes ? _data!.clockMinutes : _data!.clockSessions;
 
@@ -302,18 +294,11 @@ class _StatisticsPageState extends State<StatisticsPage> {
       // Sunday-first, matching the heatmap and the reminder settings.
       bars: [
         for (final day in kAllWeekdays)
-          HabitBar(
-            kWeekdayShort[day]!,
-            source[day] ?? 0,
-            name: kWeekdayFull[day],
-          ),
+          HabitBar(kWeekdayShort[day]!, source[day] ?? 0),
       ],
       title: _habitsUseMinutes ? 'Reading Time by Day' : 'Sessions by Day',
       color: Theme.of(context).primaryColor,
       valueFormatter: _habitValue,
-      spokenFormatter: _spokenHabit,
-      lead: 'By day of the week',
-      unit: 'day',
       emptyMessage: 'No sessions logged yet',
     );
   }
@@ -330,9 +315,6 @@ class _StatisticsPageState extends State<StatisticsPage> {
           : 'Sessions by Time of Day',
       color: Theme.of(context).primaryColor,
       valueFormatter: _habitValue,
-      spokenFormatter: _spokenHabit,
-      lead: 'By time of day',
-      unit: 'part of the day',
       emptyMessage: 'No session start times yet',
     );
   }
@@ -352,7 +334,6 @@ class _StatisticsPageState extends State<StatisticsPage> {
       selectedYear: selectedYear,
       barColor: Theme.of(context).primaryColor,
       title: 'Sessions',
-      spokenFormatter: _spoken('session'),
       subtitleValue: _stats['totalSessions'].toString(),
       averageValue: _formatAverage(data),
       averageLabel: _averageLabel,
@@ -406,62 +387,45 @@ class _StatisticsPageState extends State<StatisticsPage> {
       final selected = _chartStyle == style;
       return Tooltip(
         message: tooltip,
-        child: Semantics(
-          button: true,
-          selected: selected,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              if (_chartStyle == style) return;
-              setState(() => _chartStyle = style);
-              widget.settingsViewModel.setStatsChartStyle(style);
-            },
-            child: Container(
-              width: kMinInteractiveDimension,
-              margin: const EdgeInsets.symmetric(vertical: 8),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected
-                    ? theme.colorScheme.primaryContainer
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(
-                icon,
-                size: 16,
-                color: selected
-                    ? theme.colorScheme.onPrimaryContainer
-                    : theme.colorScheme.mutedText,
-              ),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            if (_chartStyle == style) return;
+            setState(() => _chartStyle = style);
+            widget.settingsViewModel.setStatsChartStyle(style);
+          },
+          child: Container(
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: selected
+                  ? theme.colorScheme.primaryContainer
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Icon(
+              icon,
+              size: 16,
+              color: selected
+                  ? theme.colorScheme.onPrimaryContainer
+                  : theme.colorScheme.onSurface.withAlpha(140),
             ),
           ),
         ),
       );
     }
 
-    return SizedBox(
-      height: kMinInteractiveDimension,
-      child: Stack(
+    return Container(
+      height: 32,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          // Drawn 32 tall like the chips beside it; the halves take taps
-          // above and below it too.
-          Positioned.fill(
-            top: 8,
-            bottom: 8,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-          ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              segment(Icons.bar_chart, 'bars', 'Per-period bars'),
-              segment(Icons.show_chart, 'cumulative', 'Cumulative total'),
-            ],
-          ),
+          segment(Icons.bar_chart, 'bars', 'Per-period bars'),
+          segment(Icons.show_chart, 'cumulative', 'Cumulative total'),
         ],
       ),
     );
@@ -606,7 +570,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        toolbarHeight: kMinInteractiveDimension,
+        toolbarHeight: 40,
         ),
       ),
       body: NotificationListener<ScrollNotification>(
@@ -617,14 +581,13 @@ class _StatisticsPageState extends State<StatisticsPage> {
           if (_years != null)
             Builder(builder: (context) {
               final allYears = [0, ..._years!];
-              return SizedBox(
-                // The chips are 32 tall; the rest is room to tap them.
-                height: chipStripHeight(context),
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Row(
                   children: [
                     Expanded(
                       child: SizedBox(
-                        height: chipStripHeight(context),
+                        height: 32,
                         child: ListView.builder(
                           scrollDirection: Axis.horizontal,
                           padding: EdgeInsets.only(

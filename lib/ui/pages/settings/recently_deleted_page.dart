@@ -5,7 +5,6 @@ import 'package:read_stats/data/repositories/book_repository.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Books deleted in the last 30 days, to restore or delete for good.
@@ -187,7 +186,6 @@ class _RecentlyDeletedPageState extends State<RecentlyDeletedPage> {
                       color: theme.colorScheme.onSurfaceVariant)
                   : BookCover(
                       path: cover,
-                      semanticLabel: null,
                       shape: book.coverShape,
                       width: _coverWidth,
                     ),
@@ -204,7 +202,7 @@ class _RecentlyDeletedPageState extends State<RecentlyDeletedPage> {
                     style: theme.textTheme.titleMedium),
                 if (book.author.isNotEmpty)
                   Text(book.author,
-                      maxLines: linesOf(context),
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: muted),
                 Text('$days ${days == 1 ? 'day' : 'days'} left', style: muted),

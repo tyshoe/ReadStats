@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:read_stats/ui/widgets/import_progress_dialog.dart';
-import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// A heads-up card that slides down from the top of the app, like a
 /// notification: for news from work the reader isn't watching — a backup
@@ -86,7 +85,7 @@ class _TopNoticeHostState extends State<TopNoticeHost> {
           ValueListenableBuilder(
             valueListenable: importBanner,
             builder: (context, pill, card) => AnimatedPositioned(
-              duration: motionDuration(context, const Duration(milliseconds: 200)),
+              duration: const Duration(milliseconds: 200),
               // Under the import pill while one is up.
               top: MediaQuery.paddingOf(context).top +
                   8 +
@@ -105,23 +104,17 @@ class _TopNoticeHostState extends State<TopNoticeHost> {
               ignoring: !_visible,
               child: AnimatedSlide(
                 offset: _visible ? Offset.zero : const Offset(0, -1.6),
-                duration: motionDuration(context, const Duration(milliseconds: 280)),
+                duration: const Duration(milliseconds: 280),
                 curve: _visible ? Curves.easeOutCubic : Curves.easeInCubic,
                 onEnd: () {
                   if (!_visible && mounted) setState(() => _current = null);
                 },
-                child: Semantics(
-                  // Said as it drops in: it goes by itself after a few seconds.
-                  container: true,
-                  liveRegion: true,
-                  hint: 'Dismisses it',
-                  child: GestureDetector(
-                    onTap: _hide,
-                    onVerticalDragEnd: (details) {
-                      if ((details.primaryVelocity ?? 0) < 0) _hide();
-                    },
-                    child: _NoticeCard(notice: notice),
-                  ),
+                child: GestureDetector(
+                  onTap: _hide,
+                  onVerticalDragEnd: (details) {
+                    if ((details.primaryVelocity ?? 0) < 0) _hide();
+                  },
+                  child: _NoticeCard(notice: notice),
                 ),
               ),
             ),

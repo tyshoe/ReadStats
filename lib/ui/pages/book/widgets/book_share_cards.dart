@@ -8,7 +8,6 @@ import 'package:read_stats/data/repositories/read_repository.dart';
 import 'package:read_stats/data/repositories/session_repository.dart';
 import 'package:read_stats/data/services/cover_service.dart';
 import 'package:read_stats/domain/book_journey.dart';
-import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/domain/read_history.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_share_data.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_share_review_card.dart';
@@ -235,7 +234,6 @@ class _CoverCard extends StatelessWidget {
         ],
         ShareCover(
           book: book,
-          semanticLabel: title ? null : book.title,
           maxWidth: env.box.width * 0.86,
           maxHeight: math.min(env.box.height - taken, 372),
         ),
@@ -279,7 +277,6 @@ class _ReadingNowCard extends StatelessWidget {
         const SizedBox(height: 15),
         ShareCover(
           book: book,
-          semanticLabel: title ? null : book.title,
           maxWidth: env.box.width * 0.86,
           maxHeight: env.box.height - taken,
         ),
@@ -396,20 +393,6 @@ class _JourneyCard extends StatelessWidget {
         ),
         SizedBox(height: tall ? 26 : 18),
         ShareDayBars(
-          semanticLabel: describeChart(
-            [
-              for (final day in journey.days)
-                ChartPoint(
-                  DateFormat('MMMM d').format(day.day),
-                  journey.amountOf(day),
-                ),
-            ],
-            lead: 'By day',
-            unit: 'day',
-            amount: journey.byTime
-                ? spokenMinutes
-                : (v) => spokenCount(v, 'page'),
-          ),
           bars: journey.bars(42),
           look: look,
           height: tall ? 108 : 84,
@@ -471,12 +454,7 @@ class _BookLine extends StatelessWidget {
     final book = data.book;
     return Row(
       children: [
-        ShareCover(
-          book: book,
-          semanticLabel: null,
-          maxWidth: 62,
-          maxHeight: 84,
-        ),
+        ShareCover(book: book, maxWidth: 62, maxHeight: 84),
         const SizedBox(width: 14),
         Expanded(
           child: Column(

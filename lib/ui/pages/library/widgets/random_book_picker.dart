@@ -3,18 +3,12 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
-import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// Case-opening style picker: a horizontal strip of covers scrolls past a fixed
 /// center ticker, decelerating onto a random book. Pops the chosen book back to
 /// the caller when the user confirms (or null if dismissed — closing or
 /// shuffling again is how the user skips a pick).
-///
-/// With reduced motion, or only one book to pick from, the reel doesn't run:
-/// the strip is already resting on the pick.
 class RandomBookPicker extends StatefulWidget {
   final List<Map<String, dynamic>> books;
 
@@ -59,7 +53,6 @@ class _RandomBookPickerState extends State<RandomBookPicker>
   // A small offset (px) so the ticker doesn't land dead-center every time.
   double _jitter = 0;
   bool _settled = false;
-  bool _started = false;
 
   // Total px the strip travels; used to fire a haptic tick per card that
   // crosses the caret. The count naturally slows with the deceleration.
@@ -82,14 +75,13 @@ class _RandomBookPickerState extends State<RandomBookPicker>
     _spin.addListener(_onReelTick);
 
     _buildSequence();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
-    _roll();
+    if (widget.books.length == 1) {
+      _settled = true;
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => HapticFeedback.mediumImpact());
+    } else {
+      _spin.forward();
+    }
   }
 
   @override
@@ -102,20 +94,14 @@ class _RandomBookPickerState extends State<RandomBookPicker>
     setState(() {
       _settled = false;
       _buildSequence();
-      _roll();
     });
-  }
-
-  void _roll() {
-    if (widget.books.length > 1 && !reduceMotionOf(context)) {
-      _spin.forward(from: 0);
+    if (widget.books.length == 1) {
+      _settle();
       return;
     }
-    // Settled first, so jumping to the end doesn't tick past every card.
-    _settled = true;
-    _spin.value = 1;
-    WidgetsBinding.instance
-        .addPostFrameCallback((_) => HapticFeedback.mediumImpact());
+    _spin
+      ..reset()
+      ..forward();
   }
 
   /// Fills the strip with non-repeating random covers, plants the winner deep
@@ -180,14 +166,11 @@ class _RandomBookPickerState extends State<RandomBookPicker>
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-          Semantics(
-            header: true,
-            child: Text(
-              _settled ? 'Your next read' : 'Picking a book…',
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
+          Text(
+            _settled ? 'Your next read' : 'Picking a book…',
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
             ),
           ),
           const SizedBox(height: 2),
@@ -212,9 +195,7 @@ class _RandomBookPickerState extends State<RandomBookPicker>
           const SizedBox(height: 14),
           // Small marker pointing down at the card that will land under it.
           Icon(Icons.arrow_drop_down, color: theme.colorScheme.primary, size: 26),
-          // Covers flying past; the one it lands on is named below, and a
-          // flick does what Shuffle again does.
-          ExcludeSemantics(child: _buildReel(theme)),
+          _buildReel(theme),
           const SizedBox(height: 20),
           // Reserve space so the layout doesn't jump when the title appears.
           AnimatedOpacity(
@@ -224,17 +205,13 @@ class _RandomBookPickerState extends State<RandomBookPicker>
               height: 52,
               child: book == null
                   ? null
-                  // Said as it lands: nothing else tells the spin is over.
-                  : Semantics(
-                      container: true,
-                      liveRegion: true,
-                      child: Column(
+                  : Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
                           book['title'] ?? '',
                           textAlign: TextAlign.center,
-                          maxLines: linesOf(context),
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleSmall?.copyWith(
                             color: Colors.white,
@@ -244,14 +221,13 @@ class _RandomBookPickerState extends State<RandomBookPicker>
                         Text(
                           book['author'] ?? '',
                           textAlign: TextAlign.center,
-                          maxLines: linesOf(context),
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: Colors.white70,
                           ),
                         ),
                       ],
-                    ),
                     ),
             ),
           ),
@@ -347,7 +323,7 @@ class _RandomBookPickerState extends State<RandomBookPicker>
         height: _cardH,
         child: AnimatedScale(
           scale: isWinner ? 1.0 : (_settled ? 0.9 : 1.0),
-          duration: motionDuration(context, const Duration(milliseconds: 220)),
+          duration: const Duration(milliseconds: 220),
           child: AnimatedOpacity(
             opacity: _settled && !isWinner ? 0.45 : 1.0,
             duration: const Duration(milliseconds: 220),
@@ -381,7 +357,6 @@ class _CoverCard extends StatelessWidget {
       child: coverPath != null
           ? BookCoverFill(
               path: coverPath,
-              semanticLabel: null,
               shape: book['cover_shape'] as int?,
               fallback: _placeholder(theme),
             )
@@ -410,7 +385,7 @@ class _CoverCard extends StatelessWidget {
           Text(
             book['author'] ?? '',
             style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.mutedText,
+              color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.6),
             ),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,

@@ -73,7 +73,6 @@ class PricePaidFields extends StatelessWidget {
                 suffixIcon: bought != null
                     ? IconButton(
                         icon: const Icon(Icons.clear),
-                        tooltip: 'Clear purchase date',
                         onPressed: onClearDate,
                       )
                     : const Icon(Icons.calendar_today),

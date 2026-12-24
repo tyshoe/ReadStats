@@ -153,7 +153,7 @@ class WrappedType {
         fontSize: 12,
         fontWeight: FontWeight.w800,
         letterSpacing: 2.2,
-        color: color ?? Colors.white.withValues(alpha: 0.88),
+        color: color ?? Colors.white.withValues(alpha: 0.75),
       );
 
   static TextStyle headline(BuildContext context, {double size = 32}) =>
@@ -181,7 +181,7 @@ class WrappedType {
         height: 1.2,
       );
 
-  static TextStyle body(BuildContext context, {double alpha = 0.88}) =>
+  static TextStyle body(BuildContext context, {double alpha = 0.78}) =>
       _base(context).copyWith(
         fontSize: 16,
         fontWeight: FontWeight.w500,
@@ -189,7 +189,7 @@ class WrappedType {
         color: Colors.white.withValues(alpha: alpha),
       );
 
-  static TextStyle caption(BuildContext context, {double alpha = 0.85}) =>
+  static TextStyle caption(BuildContext context, {double alpha = 0.62}) =>
       _base(context).copyWith(
         fontSize: 13,
         fontWeight: FontWeight.w500,
@@ -378,23 +378,16 @@ class WrappedCover extends StatelessWidget {
   final double width;
   final WrappedPalette palette;
 
-  /// See [CoverSemantics.label].
-  final String? semanticLabel;
-
   const WrappedCover({
     super.key,
     required this.book,
-    required this.semanticLabel,
     required this.width,
     required this.palette,
   });
 
   @override
   Widget build(BuildContext context) {
-    final cover = CoverSemantics(
-      label: semanticLabel,
-      child: _cover(context),
-    );
+    final cover = _cover(context);
     // Finished more than once this year: listed once, marked with how often.
     if (book.timesFinished < 2) return cover;
     return Stack(
@@ -428,7 +421,6 @@ class WrappedCover extends StatelessWidget {
         ),
         child: BookCover(
           path: book.coverPath!,
-          semanticLabel: null,
           shape: book.coverShape,
           width: width,
           borderRadius: radius,
@@ -509,7 +501,6 @@ class WrappedTimesBadge extends StatelessWidget {
       ),
       child: Text(
         '×${book.timesFinished}',
-        semanticsLabel: 'finished ${book.timesFinished} times',
         style: WrappedType.caption(context).copyWith(
           fontSize: size,
           fontWeight: FontWeight.w800,
@@ -543,7 +534,6 @@ class WrappedBrand extends StatelessWidget {
       mainAxisAlignment: alignment,
       children: [
         Image.asset('assets/icon/readstats_white.png',
-            excludeFromSemantics: true,
             width: iconSize, height: iconSize),
         SizedBox(width: iconSize / 3),
         Text('ReadStats',

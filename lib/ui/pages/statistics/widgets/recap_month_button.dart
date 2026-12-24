@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/recap_cover.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// Back or forward a month from the foot of the recap: an arrow on the side
 /// it leads to, the month's name, and one of its covers on the inner side
@@ -49,8 +48,7 @@ class RecapMonthButton extends StatelessWidget {
       ),
       const SizedBox(width: 8),
       Expanded(child: _buildName(context)),
-      // With large text the name needs the room.
-      if (book != null && !hasLargeText(context)) ...[
+      if (book != null) ...[
         const SizedBox(width: 6),
         Transform.rotate(
           angle: older ? 0.1 : -0.1,
@@ -87,21 +85,17 @@ class RecapMonthButton extends StatelessWidget {
           ),
           Material(
             type: MaterialType.transparency,
-            child: Semantics(
-              container: true,
-              button: true,
-              child: InkWell(
-                onTap: onTap,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 72),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    child: Row(
-                      children: older ? content : content.reversed.toList(),
-                    ),
+            child: InkWell(
+              onTap: onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 72),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  child: Row(
+                    children: older ? content : content.reversed.toList(),
                   ),
                 ),
               ),

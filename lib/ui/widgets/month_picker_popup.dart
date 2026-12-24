@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// The month chooser that drops out of a month label: a year stepper over a
 /// grid of the twelve months, with anything outside the readable range greyed.
@@ -50,10 +49,7 @@ Future<DateTime?> showMonthPickerPopup({
             child: FadeTransition(
               opacity: anim,
               child: ScaleTransition(
-                scale: Tween<double>(
-                  begin: reduceMotionOf(dialogCtx) ? 1 : 0.9,
-                  end: 1,
-                ).animate(curved),
+                scale: Tween<double>(begin: 0.9, end: 1.0).animate(curved),
                 alignment: Alignment.center,
                 child: Material(
                   color: cs.surfaceContainerHigh,
@@ -82,31 +78,24 @@ Future<DateTime?> showMonthPickerPopup({
                               : cs.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(10),
                           clipBehavior: Clip.antiAlias,
-                          child: Semantics(
-                            button: true,
-                            enabled: enabled,
-                            selected: isSelected,
-                            child: InkWell(
-                              onTap: (!enabled || isSelected)
-                                  ? null
-                                  : () => Navigator.pop(
-                                      dialogCtx, DateTime(displayYear, month)),
-                              child: Center(
-                                child: Text(
-                                  DateFormat('MMM')
-                                      .format(DateTime(displayYear, month)),
-                                semanticsLabel: DateFormat('MMMM')
+                          child: InkWell(
+                            onTap: (!enabled || isSelected)
+                                ? null
+                                : () => Navigator.pop(
+                                    dialogCtx, DateTime(displayYear, month)),
+                            child: Center(
+                              child: Text(
+                                DateFormat('MMM')
                                     .format(DateTime(displayYear, month)),
-                                  style: TextStyle(
-                                    fontWeight: isSelected
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                    color: !enabled
-                                        ? cs.onSurface.withValues(alpha: 0.3)
-                                        : isSelected
-                                            ? cs.onPrimaryContainer
-                                            : cs.onSurface,
-                                  ),
+                                style: TextStyle(
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: !enabled
+                                      ? cs.onSurface.withValues(alpha: 0.3)
+                                      : isSelected
+                                          ? cs.onPrimaryContainer
+                                          : cs.onSurface,
                                 ),
                               ),
                             ),
@@ -123,7 +112,6 @@ Future<DateTime?> showMonthPickerPopup({
                               children: [
                                 IconButton(
                                   icon: const Icon(Icons.chevron_left),
-                                  tooltip: 'Previous year',
                                   onPressed: displayYear > firstMonth.year
                                       ? () => setMenuState(() => displayYear--)
                                       : null,
@@ -140,7 +128,6 @@ Future<DateTime?> showMonthPickerPopup({
                                 ),
                                 IconButton(
                                   icon: const Icon(Icons.chevron_right),
-                                  tooltip: 'Next year',
                                   onPressed: displayYear < lastMonth.year
                                       ? () => setMenuState(() => displayYear++)
                                       : null,
@@ -150,7 +137,7 @@ Future<DateTime?> showMonthPickerPopup({
                               ],
                             ),
                             const SizedBox(height: 4),
-                            GridView(
+                            GridView.count(
                               shrinkWrap: true,
                               physics: const NeverScrollableScrollPhysics(),
                               // Without this, GridView falls back to
@@ -158,13 +145,10 @@ Future<DateTime?> showMonthPickerPopup({
                               // pads itself with the status bar and home
                               // indicator heights inside the dialog.
                               padding: EdgeInsets.zero,
-                              gridDelegate:
-                                  const SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: 3,
-                                mainAxisSpacing: 4,
-                                crossAxisSpacing: 8,
-                                mainAxisExtent: kMinInteractiveDimension,
-                              ),
+                              crossAxisCount: 3,
+                              mainAxisSpacing: 8,
+                              crossAxisSpacing: 8,
+                              childAspectRatio: 2.0,
                               children: [
                                 for (int mo = 1; mo <= 12; mo++) monthCell(mo),
                               ],

@@ -78,35 +78,30 @@ class _InlineNumberFieldState extends State<InlineNumberField> {
     final cs = Theme.of(context).colorScheme;
     return SizedBox(
       width: 40,
-      child: Semantics(
-        label: 'Number in the series',
-        child: TextField(
-          controller: _controller,
-          focusNode: _focus,
-          textAlign: TextAlign.center,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-          ],
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _focus.unfocus(),
-          style: Theme.of(
-            context,
-          ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-          decoration: InputDecoration(
-            hintText: '–',
-            isDense: true,
-            filled: true,
-            fillColor: cs.surfaceContainerHighest,
-            contentPadding: const EdgeInsets.symmetric(vertical: 10),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: cs.primary, width: 1.5),
-            ),
+      child: TextField(
+        controller: _controller,
+        focusNode: _focus,
+        textAlign: TextAlign.center,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _focus.unfocus(),
+        style: Theme.of(
+          context,
+        ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+        decoration: InputDecoration(
+          hintText: '–',
+          isDense: true,
+          filled: true,
+          fillColor: cs.surfaceContainerHighest,
+          contentPadding: const EdgeInsets.symmetric(vertical: 10),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide(color: cs.primary, width: 1.5),
           ),
         ),
       ),
@@ -155,23 +150,20 @@ class _InlineTextFieldState extends State<InlineTextField> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Semantics(
-      label: 'Title',
-      child: TextField(
-        controller: _controller,
-        focusNode: _focus,
-        textCapitalization: TextCapitalization.words,
-        textInputAction: TextInputAction.done,
-        onSubmitted: (_) => _focus.unfocus(),
-        decoration: InputDecoration(
-          hintText: widget.hint,
-          isDense: true,
-          filled: true,
-          fillColor: cs.surfaceContainerHighest,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide.none,
-          ),
+    return TextField(
+      controller: _controller,
+      focusNode: _focus,
+      textCapitalization: TextCapitalization.words,
+      textInputAction: TextInputAction.done,
+      onSubmitted: (_) => _focus.unfocus(),
+      decoration: InputDecoration(
+        hintText: widget.hint,
+        isDense: true,
+        filled: true,
+        fillColor: cs.surfaceContainerHighest,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide.none,
         ),
       ),
     );

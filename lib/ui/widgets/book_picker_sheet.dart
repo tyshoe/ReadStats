@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// Shows a bottom sheet for picking a book from a list.
 ///
@@ -180,7 +178,7 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
       if (author?.isNotEmpty == true) 'by $author',
     ].join(' · ');
     if (text.isEmpty) return null;
-    return Text(text, maxLines: linesOf(context), overflow: TextOverflow.ellipsis);
+    return Text(text, maxLines: 1, overflow: TextOverflow.ellipsis);
   }
 
   /// The shelf's icon and name in the accent colour, so it stands apart from
@@ -233,23 +231,21 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
   }
 
   Widget _groupHeader(ThemeData theme, _GroupHeader header) {
+    final accent = theme.colorScheme.primary;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
       child: Row(
         children: [
-          Icon(header.group.icon, size: 16, color: theme.colorScheme.accentText),
+          Icon(header.group.icon, size: 16, color: accent),
           const SizedBox(width: 8),
           Flexible(
-            child: Semantics(
-              header: true,
-              child: Text(
-                header.group.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: theme.colorScheme.accentText,
-                  fontWeight: FontWeight.w600,
-                ),
+            child: Text(
+              header.group.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: accent,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -299,10 +295,7 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Semantics(
-                        header: true,
-                        child: Text(widget.title, style: theme.textTheme.titleLarge),
-                      ),
+                      Text(widget.title, style: theme.textTheme.titleLarge),
                       Text(
                         '${_available.length} '
                         '${_available.length == 1 ? 'book' : 'books'}',
@@ -320,9 +313,8 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
                     icon: const Icon(Icons.shuffle, size: 18),
                     label: const Text('Surprise me'),
                     style: FilledButton.styleFrom(
-backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
-                      minimumSize: const Size(56, 32),
+                      visualDensity: VisualDensity.compact,
                     ),
                   ),
               ],
@@ -382,15 +374,10 @@ backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
                         // are identical rows without this.
                         final (typeIcon, typeLabel) =
                             bookTypeDetails(book['book_type_id'] as int?);
-                        final large = hasLargeText(context);
-                        final subtitle = widget.showRating
-                            ? _ratedSubtitle(theme, book, author)
-                            : _subtitle(book, author);
                         final tile = ListTile(
                           leading: coverPath != null
                               ? BookCover(
                                   path: coverPath,
-                                  semanticLabel: null,
                                   shape: book['cover_shape'] as int?,
                                   width: 36,
                                   borderRadius: 3,
@@ -398,21 +385,17 @@ backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
                               : null,
                           title: Text(
                             book['title'] as String? ?? '',
-                            maxLines: linesOf(context),
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          subtitle: !large
-                              ? subtitle
-                              : Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [?subtitle, Text(typeLabel)],
-                                ),
+                          subtitle: widget.showRating
+                              ? _ratedSubtitle(theme, book, author)
+                              : _subtitle(book, author),
                           // One width for every format, so the icons and
                           // labels share a centre line down the list — sized
                           // to its own label, "eBook" sat further right than
                           // the longer names.
-                          // With large text the format is a line of its own.
-                          trailing: large ? null : SizedBox(
+                          trailing: SizedBox(
                             width: 60,
                             child: Column(
                               mainAxisSize: MainAxisSize.min,

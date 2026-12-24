@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/data/models/book_type.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// `45 min`, `1h`, `1h 20m`.
 String formatSessionMinutes(int minutes) {
@@ -62,13 +60,10 @@ class SessionDayGroup extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      _dayLabel(),
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                  child: Text(
+                    _dayLabel(),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -147,20 +142,9 @@ class _SessionRow extends StatelessWidget {
       if (pages > 0 && minutes > 0) '${(pages / minutes * 60).round()}/hr',
     ].join('  ·  ');
 
-    // Beside the book, or under it with large text.
-    final large = hasLargeText(context);
-    final time = Text(
-      formatSessionMinutes(minutes),
-      style: theme.textTheme.bodyMedium?.copyWith(
-        fontWeight: FontWeight.w600,
-        fontFeatures: const [FontFeature.tabularFigures()],
-      ),
-    );
-
     final cover = coverPath != null && coverPath.isNotEmpty
         ? BookCover(
             path: coverPath,
-            semanticLabel: null,
             shape: book?['cover_shape'] as int?,
             width: _coverWidth,
             borderRadius: 4,
@@ -190,57 +174,54 @@ class _SessionRow extends StatelessWidget {
       ),
       confirmDismiss: (_) => confirmDelete(),
       onDismissed: (_) => onDeleted(),
-      child: Semantics(
-        button: true,
-        // The swipe, for screen readers: there is no other way to delete one.
-        customSemanticsActions: {
-          const CustomSemanticsAction(label: 'Delete session'): () async {
-            if (await confirmDelete()) onDeleted();
-          },
-        },
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: _leadingSize,
-                  height: _coverHeight,
-                  child: Center(child: cover),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(
+            children: [
+              SizedBox(
+                width: _leadingSize,
+                height: _coverHeight,
+                child: Center(child: cover),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      book?['title'] as String? ?? 'Unknown book',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (meta.isNotEmpty) ...[
+                      const SizedBox(height: 2),
                       Text(
-                        book?['title'] as String? ?? 'Unknown book',
-                        maxLines: linesOf(context),
+                        meta,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
-                      if (meta.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          meta,
-                          maxLines: linesOf(context),
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                      if (large && minutes > 0) time,
                     ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              if (minutes > 0)
+                Text(
+                  formatSessionMinutes(minutes),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
-                const SizedBox(width: 12),
-                if (!large && minutes > 0) time,
-              ],
-            ),
+            ],
           ),
         ),
       ),

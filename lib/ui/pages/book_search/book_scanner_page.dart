@@ -18,7 +18,6 @@ import 'package:read_stats/ui/pages/book_search/widgets/isbn_scanner_view.dart';
 import 'package:read_stats/ui/pages/book_search/widgets/scan_queue.dart';
 import 'package:read_stats/ui/pages/book_search/widgets/scan_review_sheet.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
@@ -484,7 +483,7 @@ class _BookScannerPageState extends State<BookScannerPage> {
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? theme.colorScheme.accentFill
+              ? theme.colorScheme.primary
               : Colors.black.withValues(alpha: 0.55),
         ),
         foregroundColor: WidgetStateProperty.resolveWith(
@@ -495,6 +494,7 @@ class _BookScannerPageState extends State<BookScannerPage> {
         side: WidgetStatePropertyAll(
           BorderSide(color: Colors.white.withValues(alpha: 0.4)),
         ),
+        visualDensity: VisualDensity.compact,
       ),
       segments: const [
         ButtonSegment(
@@ -575,15 +575,14 @@ class _BookScannerPageState extends State<BookScannerPage> {
   );
 
   /// One scan in the strip: its cover, a spinner while it's looked up, or a
-  /// question mark when it needs filling in. Tapping opens the review. A
-  /// screen reader hears which book it is, in words.
+  /// question mark when it needs filling in. Tapping opens the review.
   Widget _thumb({ScanItem? item, Widget? child}) {
     Widget content = child ?? const SizedBox.shrink();
     if (item != null) {
       content = ValueListenableBuilder<File?>(
         valueListenable: item.cover,
         builder: (_, file, _) {
-          if (file != null) return Image.file(file, excludeFromSemantics: true, fit: BoxFit.cover);
+          if (file != null) return Image.file(file, fit: BoxFit.cover);
           return Icon(
             item.needsDetails ? Icons.question_mark : Icons.menu_book,
             color: Colors.white54,
@@ -593,14 +592,7 @@ class _BookScannerPageState extends State<BookScannerPage> {
     }
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: Semantics(
-        button: item != null,
-        label: item == null
-            ? 'Looking up'
-            : item.needsDetails
-            ? 'ISBN ${item.isbn}, needs details'
-            : item.title,
-        child: GestureDetector(
+      child: GestureDetector(
         onTap: _queue.items.isNotEmpty && !_covered ? _openReview : null,
         child: AspectRatio(
           aspectRatio: 2 / 3,
@@ -608,12 +600,9 @@ class _BookScannerPageState extends State<BookScannerPage> {
             borderRadius: BorderRadius.circular(6),
             child: ColoredBox(
               color: Colors.white10,
-              child: SizedBox.expand(
-                child: ExcludeSemantics(child: content),
-              ),
+              child: SizedBox.expand(child: content),
             ),
           ),
-        ),
         ),
       ),
     );

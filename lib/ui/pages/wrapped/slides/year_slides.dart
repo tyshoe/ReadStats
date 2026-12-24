@@ -3,13 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/data/utils/reading_clock.dart';
-import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/domain/wrapped_story.dart';
 import 'package:read_stats/domain/year_wrapped.dart';
 import 'package:read_stats/ui/pages/wrapped/slides/timing_sky.dart';
 import 'package:read_stats/ui/pages/wrapped/slides/wrapped_slide_view.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_style.dart';
-import 'package:read_stats/ui/widgets/chart_semantics.dart';
 
 // ── Intro ────────────────────────────────────────────────────────────────────
 
@@ -402,24 +400,7 @@ class ShapeSlide extends StatelessWidget {
               style: WrappedType.eyebrow(context).copyWith(fontSize: 10)),
         ),
         const SizedBox(height: 10),
-        ChartSemantics(
-          label: describeChart(
-            [
-              for (var m = firstMonth; m <= lastMonth; m++)
-                ChartPoint(
-                  DateFormat('MMMM').format(DateTime(w.year, m)),
-                  values[m - 1],
-                  partial: w.isInProgress && m == lastMonth,
-                ),
-            ],
-            lead: 'By month',
-            unit: 'month',
-            amount: (v) => measure == WrappedMeasure.minutes
-                ? spokenMinutes(v)
-                : w.formatMeasure(measure, v),
-            trend: true,
-          ),
-          child: SizedBox(
+        SizedBox(
           height: 200,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -443,7 +424,6 @@ class ShapeSlide extends StatelessWidget {
                   ),
                 ),
             ],
-          ),
           ),
         ),
       ],
@@ -655,14 +635,7 @@ class RhythmSlide extends StatelessWidget {
           child: Text(shareLine, style: WrappedType.body(context)),
         ),
         const SlideGap(36),
-        ChartSemantics(
-          label: describeReadingDays(
-            w.readingDays,
-            from: first ?? DateTime(w.year),
-            to: w.isInProgress ? DateTime.now() : DateTime(w.year, 12, 31),
-          ),
-          child: _YearDots(env: env, accent: palette.accent),
-        ),
+        _YearDots(env: env, accent: palette.accent),
         const SlideGap(32),
         Reveal(
           animation: a,
@@ -801,18 +774,7 @@ class TimingSlide extends StatelessWidget {
           flex: 5,
           child: SizedBox(
             height: 160,
-            // Without figures, like the drawing.
-            child: ChartSemantics(
-              label: describeChart(
-                [
-                  for (final (i, v) in partValues.indexed)
-                    ChartPoint(kDaypartLabels[i], v),
-                ],
-                lead: 'By time of day',
-                unit: 'part of the day',
-              ),
-              child: bars(partValues, partMax, peakPart, kDaypartLabels),
-            ),
+            child: bars(partValues, partMax, peakPart, kDaypartLabels),
           ),
         ),
         const SlideGap(36),
@@ -828,16 +790,7 @@ class TimingSlide extends StatelessWidget {
           flex: 5,
           child: SizedBox(
             height: 96,
-            child: ChartSemantics(
-              label: describeChart(
-                [
-                  for (final (i, d) in kAllWeekdaysMondayFirst.indexed)
-                    ChartPoint(kWeekdayFull[d]!, dayValues[i]),
-                ],
-                lead: 'By day of the week',
-                unit: 'day',
-              ),
-              child: bars(
+            child: bars(
               dayValues,
               dayMax,
               dayValues.indexOf(dayMax),
@@ -846,7 +799,6 @@ class TimingSlide extends StatelessWidget {
               delay: 0.55,
               // Down where the sky is lightest.
               labelColor: TimingSky.inkFor(w.peakDaypart ?? 2),
-            ),
             ),
           ),
         ),
@@ -897,7 +849,7 @@ class _YearDots extends StatelessWidget {
     final firstDay = w.readingDays.isEmpty
         ? DateTime(w.year)
         : w.readingDays.reduce((a, b) => a.isBefore(b) ? a : b);
-    final labelStyle = WrappedType.caption(context)
+    final labelStyle = WrappedType.caption(context, alpha: 0.5)
         .copyWith(fontSize: 10, fontWeight: FontWeight.w700);
     final most = w.dayAmounts.values.fold(0, math.max);
 

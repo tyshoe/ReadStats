@@ -22,7 +22,6 @@ import 'package:read_stats/ui/pages/statistics/widgets/recap_shelf.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/recap_time_split.dart';
 import 'package:read_stats/ui/widgets/month_picker_popup.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
-import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// A month of reading, on its own page: the month just gone by default, with
 /// every earlier month still reachable.
@@ -300,8 +299,6 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
       ),
       // The whole month is swipeable, empty state included.
       body: GestureDetector(
-        // The arrows beside the month's name do the same.
-        excludeFromSemantics: true,
         onHorizontalDragEnd: _onSwipe,
         behavior: HitTestBehavior.opaque,
         // Clipped because the two months are side by side while they cross.
@@ -309,9 +306,6 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 300),
             transitionBuilder: (child, animation) {
-              if (reduceMotionOf(context)) {
-                return FadeTransition(opacity: animation, child: child);
-              }
               final incoming =
                   (child.key as ValueKey<DateTime>).value == _selected;
               // The month arriving comes from the side it was reached from;
@@ -582,7 +576,6 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
               icon: const Icon(FluentIcons.share_16_filled, size: 18),
               label: Text('Share ${_recap.monthNameOnly}'),
               style: FilledButton.styleFrom(
-backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
                 minimumSize: const Size.fromHeight(48),
               ),
             ),

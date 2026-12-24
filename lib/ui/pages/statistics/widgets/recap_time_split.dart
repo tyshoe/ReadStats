@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/recap_cover.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// Where the month went, book by book: one bar cut into slices of each
 /// book's own cover, as wide as its share of the month, and the books listed
@@ -55,37 +54,33 @@ class RecapTimeSplit extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // The rows below say all of it in words.
-        ExcludeSemantics(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: SizedBox(
-              height: 72,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var i = 0; i < shown.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 3),
-                    Expanded(
-                      flex: flex(_valueOf(shown[i])),
-                      child: _Slice(book: shown[i].book),
-                    ),
-                  ],
-                  if (othersValue > 0) ...[
-                    const SizedBox(width: 3),
-                    Expanded(
-                      flex: flex(othersValue),
-                      child: ColoredBox(color: cs.surfaceContainerHighest),
-                    ),
-                  ],
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: SizedBox(
+            height: 72,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < shown.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 3),
+                  Expanded(
+                    flex: flex(_valueOf(shown[i])),
+                    child: _Slice(book: shown[i].book),
+                  ),
                 ],
-              ),
+                if (othersValue > 0) ...[
+                  const SizedBox(width: 3),
+                  Expanded(
+                    flex: flex(othersValue),
+                    child: ColoredBox(color: cs.surfaceContainerHighest),
+                  ),
+                ],
+              ],
             ),
           ),
         ),
         const SizedBox(height: 14),
-        for (final t in shown)
-          _buildRow(context, theme, t, _valueOf(t) / total),
+        for (final t in shown) _buildRow(theme, t, _valueOf(t) / total),
         if (others.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 6),
@@ -102,75 +97,66 @@ class RecapTimeSplit extends StatelessWidget {
     );
   }
 
-  Widget _buildRow(
-    BuildContext context,
-    ThemeData theme,
-    RecapBookTime t,
-    double share,
-  ) {
+  Widget _buildRow(ThemeData theme, RecapBookTime t, double share) {
     final cs = theme.colorScheme;
     final tap = onBookTap;
-    return Semantics(
-      container: true,
-      button: tap != null,
-      child: InkWell(
-        onTap: tap == null ? null : () => tap(t.book.id),
-        borderRadius: BorderRadius.circular(8),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 30,
-                child: Center(
-                  child: RecapCover(book: t.book, width: 28, radius: 3),
-                ),
+    return InkWell(
+      onTap: tap == null ? null : () => tap(t.book.id),
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 30,
+              child: Center(
+                child: RecapCover(book: t.book, width: 28, radius: 3),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      t.book.title,
-                      maxLines: linesOf(context),
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (t.book.author.isNotEmpty)
-                      Text(
-                        t.book.author,
-                        maxLines: linesOf(context),
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: cs.onSurfaceVariant,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    _format(_valueOf(t)),
+                    t.book.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  Text(
-                    '${(share * 100).round()}%',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: cs.onSurfaceVariant,
+                  if (t.book.author.isNotEmpty)
+                    Text(
+                      t.book.author,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
                     ),
-                  ),
                 ],
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  _format(_valueOf(t)),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  '${(share * 100).round()}%',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

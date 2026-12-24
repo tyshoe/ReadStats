@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+
 import 'package:read_stats/domain/series_progress.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 
 /// The colour of a finished book's marks: the green a met goal turns — or
@@ -143,7 +143,6 @@ class SeriesStrip extends StatelessWidget {
           slot.state == SeriesSlotState.unfinished;
       Widget art = BookCoverFill(
         path: cover,
-        semanticLabel: null,
         shape: slot.book!['cover_shape'] as int?,
         fallback: plain,
       );
@@ -217,8 +216,6 @@ class SeriesStrip extends StatelessWidget {
         slot.isPlanned ? 'planned' : 'not in your library',
     }}';
 
-    // The label says the number and the state, so the tile's own don't.
-    body = ExcludeSemantics(child: body);
     if (onTap == null) return Semantics(label: label, child: body);
     return Semantics(
       label: label,
@@ -253,7 +250,7 @@ class SeriesStrip extends StatelessWidget {
         icon = Icons.do_not_disturb_on;
       case SeriesSlotState.toRead:
         border = isNext ? null : Border.all(color: outline);
-        fg = isNext ? (onImage ? Colors.white : cs.accentText) : muted;
+        fg = isNext ? (onImage ? Colors.white : cs.primary) : muted;
       case SeriesSlotState.missing:
         fill = isNext
             ? null
@@ -261,8 +258,8 @@ class SeriesStrip extends StatelessWidget {
                 ? Colors.white.withValues(alpha: 0.08)
                 : cs.surfaceContainerHighest.withValues(alpha: 0.5));
         fg = isNext
-            ? (onImage ? Colors.white : cs.accentText)
-            : (onImage ? muted : cs.mutedText);
+            ? (onImage ? Colors.white : cs.primary)
+            : muted.withValues(alpha: 0.7);
         if (!compact) icon = slot.isPlanned ? Icons.schedule : Icons.add;
     }
     return Container(
@@ -589,7 +586,6 @@ class SeriesCoverStack extends StatelessWidget {
           ? placeholder
           : BookCoverFill(
               path: path,
-              semanticLabel: null,
               shape: book['cover_shape'] as int?,
               fallback: placeholder,
             ),

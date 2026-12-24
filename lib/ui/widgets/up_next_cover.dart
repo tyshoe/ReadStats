@@ -69,9 +69,7 @@ class UpNextCover extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // The stand-in's printed title would be the label over again.
-            ExcludeSemantics(
-              child: SizedBox(
+            SizedBox(
               width: width,
               height: width * 1.5,
               child: cover != null && cover.isNotEmpty
@@ -81,7 +79,6 @@ class UpNextCover extends StatelessWidget {
                         borderRadius: BorderRadius.circular(6),
                         child: BookCoverFill(
                           path: cover,
-                          semanticLabel: null,
                           shape: book['cover_shape'] as int?,
                           fallback: placeholder,
                         ),
@@ -91,7 +88,6 @@ class UpNextCover extends StatelessWidget {
                       borderRadius: BorderRadius.circular(6),
                       child: placeholder,
                     ),
-              ),
             ),
             if (_length() case final length?)
               Padding(

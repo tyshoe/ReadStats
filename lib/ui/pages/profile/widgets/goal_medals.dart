@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+
 import 'package:read_stats/domain/badges.dart';
 import 'package:read_stats/domain/reading_stats.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 
 // ── Goal tile (progress ring + tiered medal) ──────────────────────────────────
 
@@ -40,68 +40,60 @@ class GoalTile extends StatelessWidget {
         : theme.colorScheme.surfaceContainerHighest.withAlpha(80);
     final iconColor = started ? tierColor! : muted.withAlpha(75);
     final labelColor =
-        started ? theme.colorScheme.onSurface : theme.colorScheme.mutedText;
+        started ? theme.colorScheme.onSurface : muted.withAlpha(130);
 
-    return Semantics(
-      // What the medal's colour and dimming show.
-      container: true,
-      button: true,
-      value: started ? badgeTierLabel(tier.tier) : 'Not earned yet',
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SizedBox(
-                width: 54,
-                height: 54,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox(
-                      width: 54,
-                      height: 54,
-                      child: ExcludeSemantics(
-                        child: CircularProgressIndicator(
-                          value: ringValue,
-                          strokeWidth: 3,
-                          backgroundColor: ringTrack,
-                          valueColor: AlwaysStoppedAnimation(ringColor),
-                        ),
-                      ),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 54,
+              height: 54,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  SizedBox(
+                    width: 54,
+                    height: 54,
+                    child: CircularProgressIndicator(
+                      value: ringValue,
+                      strokeWidth: 3,
+                      backgroundColor: ringTrack,
+                      valueColor: AlwaysStoppedAnimation(ringColor),
                     ),
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: wellColor,
-                      ),
-                      child: Icon(goal.icon, size: 21, color: iconColor),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 6),
-              // A long label in a narrow grid (a season's, five across) shrinks
-              // a touch rather than losing its end.
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  goal.label,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: labelColor,
-                    fontWeight: started ? FontWeight.w600 : FontWeight.normal,
                   ),
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: wellColor,
+                    ),
+                    child: Icon(goal.icon, size: 21, color: iconColor),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
+            // A long label in a narrow grid (a season's, five across) shrinks
+            // a touch rather than losing its end.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                goal.label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: labelColor,
+                  fontWeight: started ? FontWeight.w600 : FontWeight.normal,
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -202,15 +194,11 @@ class GoalDetailSheet extends StatelessWidget {
                 child: Icon(goal.icon, size: 38, color: headColor),
               ),
               const SizedBox(height: 14),
-              Semantics(
-                container: true,
-                header: true,
-                child: Text(
-                  goal.title,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+              Text(
+                goal.title,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
                 ),
               ),
               if (caption != null) ...[
@@ -256,7 +244,7 @@ class GoalDetailSheet extends StatelessWidget {
                           ? Icons.workspace_premium_rounded
                           : Icons.lock_open_rounded,
                       size: 14,
-                      color: theme.colorScheme.readable(headColor),
+                      color: headColor,
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -266,7 +254,7 @@ class GoalDetailSheet extends StatelessWidget {
                               ? 'Not earned yet'
                               : 'Unranked',
                       style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.readable(headColor),
+                        color: headColor,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -294,7 +282,7 @@ class GoalDetailSheet extends StatelessWidget {
                         text: '${goal.formatValue(remaining ?? 0)} ',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: theme.colorScheme.accentText,
+                          color: accent,
                         ),
                       ),
                       TextSpan(
@@ -317,14 +305,11 @@ class GoalDetailSheet extends StatelessWidget {
                 const SizedBox(height: 12),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(4),
-                  child: ExcludeSemantics(
-                    child: LinearProgressIndicator(
-                      value: goal.progress(stats),
-                      minHeight: 8,
-                      backgroundColor:
-                          theme.colorScheme.surfaceContainerHighest,
-                      valueColor: AlwaysStoppedAnimation(accent),
-                    ),
+                  child: LinearProgressIndicator(
+                    value: goal.progress(stats),
+                    minHeight: 8,
+                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                    valueColor: AlwaysStoppedAnimation(accent),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -348,7 +333,7 @@ class GoalDetailSheet extends StatelessWidget {
                           TextSpan(
                             text: goal.formatShortValue(current),
                             style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.accentText,
+                              color: accent,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -383,8 +368,7 @@ class GoalDetailSheet extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.verified_rounded, size: 18,
-                        color: theme.colorScheme.readable(headColor)),
+                    Icon(Icons.verified_rounded, size: 18, color: headColor),
                     const SizedBox(width: 6),
                     Text(
                       // A one-off is earned rather than maxed; what keeps it
@@ -393,7 +377,7 @@ class GoalDetailSheet extends StatelessWidget {
                           ? 'Earned · ${goal.formatValue(current)} so far'
                           : 'Maxed out — ${goal.formatValue(current)} total',
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.readable(headColor),
+                        color: headColor,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -452,7 +436,7 @@ class GoalDetailSheet extends StatelessWidget {
                         goal.formatShortValue(t.threshold),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: isNext
-                              ? theme.colorScheme.accentText
+                              ? accent
                               : theme.colorScheme.onSurfaceVariant,
                           fontWeight:
                               isNext ? FontWeight.w600 : FontWeight.normal,

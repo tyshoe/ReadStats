@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// Which edition of the book this is, and the way to pick another: a
 /// search finds the book, not the reader's copy of it.
@@ -38,42 +37,36 @@ class EditionRow extends StatelessWidget {
     final row = Material(
       color: theme.colorScheme.surfaceContainerHighest,
       borderRadius: BorderRadius.circular(12),
-      child: Semantics(
-        container: true,
-        button: true,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-            child: Row(
-              children: [
-                Icon(Icons.auto_stories, size: 20, color: muted),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Edition',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: muted,
-                        ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+          child: Row(
+            children: [
+              Icon(Icons.auto_stories, size: 20, color: muted),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Edition',
+                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                    ),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: edition == null ? muted : null,
                       ),
-                      Text(
-                        label,
-                        maxLines: linesOf(context),
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: edition == null ? muted : null,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                Icon(Icons.chevron_right, color: muted),
-              ],
-            ),
+              ),
+              Icon(Icons.chevron_right, color: muted),
+            ],
           ),
         ),
       ),
@@ -89,7 +82,7 @@ class EditionRow extends StatelessWidget {
           label: const Text('Update from Open Library'),
           style: TextButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: 4),
-            minimumSize: const Size(56, 32),
+            visualDensity: VisualDensity.compact,
           ),
         ),
       ],

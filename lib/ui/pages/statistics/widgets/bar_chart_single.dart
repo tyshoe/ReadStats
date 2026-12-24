@@ -1,13 +1,7 @@
 import 'dart:math';
-
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:read_stats/domain/chart_descriptions.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
-import 'package:read_stats/ui/widgets/chart_semantics.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
-import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 class BarChartWidget extends StatefulWidget {
   final Map<String, int> data;
@@ -19,9 +13,6 @@ class BarChartWidget extends StatefulWidget {
   final String? averageLabel;
   final String Function(int)? tooltipFormatter;
   final String Function(int)? shortFormatter;
-
-  /// A value in words, for screen readers: "5 books".
-  final String Function(int) spokenFormatter;
 
   /// When true, render a running-total line instead of per-period bars.
   final bool cumulative;
@@ -35,7 +26,6 @@ class BarChartWidget extends StatefulWidget {
     required this.data,
     required this.selectedYear,
     required this.barColor,
-    required this.spokenFormatter,
     this.title,
     this.subtitleValue,
     this.averageValue,
@@ -58,111 +48,6 @@ class _BarChartWidgetState extends State<BarChartWidget> {
   // the spot captured on touch-down that gets committed on release.
   int _touchedLineIndex = -1;
   int _pendingLineIndex = -1;
-
-  // The period a screen reader stepped to on the line, which has no spot of
-  // its own when nothing was logged in it.
-  int? _lineStep;
-
-  /// The periods drawn, oldest first and none still to come, by the key they
-  /// have in the data.
-  List<(String, ChartPoint)> _periods(List<String> keys, Map<String, int> data) {
-    final now = DateTime.now();
-    if (widget.selectedYear == 0) {
-      return [
-        for (final year in [...keys]..sort())
-          (year, ChartPoint(year, data[year] ?? 0, partial: year == '${now.year}')),
-      ];
-    }
-    final thisYear = widget.selectedYear == now.year;
-    return [
-      for (final (i, month) in keys.indexed)
-        if (!thisYear || i < now.month)
-          (
-            month,
-            ChartPoint(
-              DateFormat('MMMM').format(DateTime(widget.selectedYear, i + 1)),
-              data[month] ?? 0,
-              partial: thisYear && i + 1 == now.month,
-            ),
-          ),
-    ];
-  }
-
-  Widget _described(
-    List<(String, ChartPoint)> periods, {
-    required List<String> steps,
-    required int? selected,
-    required ValueChanged<int> onStep,
-    required Widget child,
-  }) {
-    final unit = widget.selectedYear == 0 ? 'year' : 'month';
-    return ChartSemantics(
-      label: describeChart(
-        [for (final (_, point) in periods) point],
-        lead: widget.cumulative ? 'Running total by $unit' : 'By $unit',
-        unit: unit,
-        amount: widget.spokenFormatter,
-        running: widget.cumulative,
-        trend: true,
-      ),
-      steps: steps,
-      selected: selected,
-      onStep: onStep,
-      child: child,
-    );
-  }
-
-  Widget _describedBars(
-    List<String> keys,
-    Map<String, int> data, {
-    required Widget child,
-  }) {
-    final periods = _periods(keys, data);
-    final touched = _touchedIndex >= 0 && _touchedIndex < keys.length
-        ? periods.indexWhere((p) => p.$1 == keys[_touchedIndex])
-        : -1;
-    return _described(
-      periods,
-      steps: [
-        for (final (_, p) in periods)
-          '${p.name}, ${widget.spokenFormatter(p.value)}',
-      ],
-      selected: touched < 0 ? null : touched,
-      onStep: (i) =>
-          setState(() => _touchedIndex = keys.indexOf(periods[i].$1)),
-      child: child,
-    );
-  }
-
-  /// The line's steps are its periods too, each with the total by its end:
-  /// day by day would be hundreds.
-  Widget _describedLine(
-    List<String> keys,
-    Map<String, int> data, {
-    required Widget child,
-  }) {
-    final periods = _periods(keys, data);
-    final days = widget.dailyData!.keys.toList()..sort();
-    var total = 0;
-    return _described(
-      periods,
-      steps: [
-        for (final (_, p) in periods)
-          '${p.partial ? 'So far in' : 'By the end of'} ${p.name}, '
-              '${widget.spokenFormatter(total += p.value)}',
-      ],
-      selected: _lineStep,
-      onStep: (i) => setState(() {
-        _lineStep = i;
-        final end = widget.selectedYear == 0
-            ? DateTime(int.parse(periods[i].$1) + 1)
-            : DateTime(widget.selectedYear, i + 2);
-        // Each day with reading is two spots, before it and after.
-        _touchedLineIndex = 2 * days.where((d) => d.isBefore(end)).length;
-      }),
-      child: child,
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -212,9 +97,8 @@ class _BarChartWidgetState extends State<BarChartWidget> {
           if (widget.subtitleValue != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
-              child: Wrap(
-                spacing: 20,
-                crossAxisAlignment: WrapCrossAlignment.end,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -222,7 +106,7 @@ class _BarChartWidgetState extends State<BarChartWidget> {
                       Text(
                         'Total',
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: Theme.of(context).colorScheme.mutedText,
+                              color: Theme.of(context).colorScheme.onSurface.withAlpha(120),
                             ),
                       ),
                       Text(
@@ -233,14 +117,15 @@ class _BarChartWidgetState extends State<BarChartWidget> {
                       ),
                     ],
                   ),
-                  if (widget.averageValue != null)
+                  if (widget.averageValue != null) ...[
+                    const SizedBox(width: 20),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           widget.averageLabel ?? 'Avg',
                           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                color: Theme.of(context).colorScheme.mutedText,
+                                color: Theme.of(context).colorScheme.onSurface.withAlpha(120),
                               ),
                         ),
                         Text(
@@ -251,12 +136,12 @@ class _BarChartWidgetState extends State<BarChartWidget> {
                         ),
                       ],
                     ),
+                  ],
                 ],
               ),
             ),
           SizedBox(
-            // The labels over and under the bars take their own room.
-            height: 180 + 2 * (growWithText(context, 20) - 20),
+            height: 180,
             child: (widget.cumulative
                     ? (widget.dailyData?.isEmpty ?? true)
                     : keys.isEmpty)
@@ -269,16 +154,8 @@ class _BarChartWidgetState extends State<BarChartWidget> {
                     ),
                   )
                 : widget.cumulative
-                    ? _describedLine(
-                        keys,
-                        displayData,
-                        child: _buildLine(context),
-                      )
-                    : _describedBars(
-                        keys,
-                        displayData,
-                        child: _buildBars(context, keys, displayData, maxVal),
-                      ),
+                    ? _buildLine(context)
+                    : _buildBars(context, keys, displayData, maxVal),
           ),
         ],
       ),
@@ -293,16 +170,15 @@ class _BarChartWidgetState extends State<BarChartWidget> {
   ) {
     return LayoutBuilder(
                     builder: (context, constraints) {
-                      final chartWidth = max(constraints.maxWidth, keys.length * growWithText(context, 28));
+                      final chartWidth = max(constraints.maxWidth, keys.length * 28.0);
                       final barWidth = (chartWidth / keys.length * 0.80).clamp(12.0, 36.0);
                       // Headroom for the value label over the tallest bar,
                       // in pixels rather than a share of the scale: the
                       // label is one line however tall the bars are, and a
                       // proportional margin left a band of empty card under
                       // the totals.
-                      final labelRoom = growWithText(context, 20);
-                      // month labels + padding
-                      final titlesRoom = growWithText(context, 22) + 12;
+                      const labelRoom = 20.0;
+                      const titlesRoom = 22.0 + 12.0; // month labels + padding
                       final plotHeight = constraints.maxHeight - titlesRoom;
                       final maxY = maxVal * plotHeight / (plotHeight - labelRoom);
                       return SingleChildScrollView(
@@ -313,7 +189,7 @@ class _BarChartWidgetState extends State<BarChartWidget> {
                             padding: const EdgeInsets.symmetric(vertical: 6),
                             child: BarChart(
                               key: ValueKey('chart_${widget.selectedYear}_${keys.length}'),
-                              duration: motionDuration(context, const Duration(milliseconds: 400)),
+                              duration: const Duration(milliseconds: 400),
                               curve: Curves.easeOutCubic,
                               BarChartData(
                                 alignment: BarChartAlignment.spaceAround,
@@ -354,9 +230,9 @@ class _BarChartWidgetState extends State<BarChartWidget> {
                                       return BarTooltipItem(
                                         formatted,
                                         TextStyle(
-                                          color: isTouched
-                                              ? Theme.of(context).colorScheme.onSurface
-                                              : Theme.of(context).colorScheme.mutedText,
+                                          color: Theme.of(context).colorScheme.onSurface.withAlpha(
+                                                isTouched ? 255 : 160,
+                                              ),
                                           fontWeight: isTouched ? FontWeight.bold : FontWeight.normal,
                                           fontSize: isTouched ? 12 : 10,
                                         ),
@@ -391,7 +267,6 @@ class _BarChartWidgetState extends State<BarChartWidget> {
                                     sideTitles: SideTitles(
                                       showTitles: true,
                                       interval: 1,
-                                      reservedSize: growWithText(context, 22),
                                       getTitlesWidget: (value, meta) {
                                         final i = value.toInt();
                                         if (i < 0 || i >= keys.length) {
@@ -515,7 +390,7 @@ class _BarChartWidgetState extends State<BarChartWidget> {
       padding: const EdgeInsets.fromLTRB(4, 12, 12, 6),
       child: LineChart(
         key: ValueKey('line_${widget.selectedYear}_${spots.length}'),
-        duration: motionDuration(context, const Duration(milliseconds: 400)),
+        duration: const Duration(milliseconds: 400),
         curve: Curves.easeOutCubic,
         LineChartData(
           minX: 0,
@@ -546,7 +421,6 @@ class _BarChartWidgetState extends State<BarChartWidget> {
                 _pendingLineIndex = index;
               } else if (event is FlTapUpEvent || event is FlLongPressEnd) {
                 setState(() {
-                  _lineStep = null;
                   if (_pendingLineIndex == -1) {
                     _touchedLineIndex = -1;
                   } else {
@@ -589,7 +463,6 @@ class _BarChartWidgetState extends State<BarChartWidget> {
               sideTitles: SideTitles(
                 showTitles: true,
                 interval: bottomInterval,
-                reservedSize: growWithText(context, 22),
                 // fl_chart otherwise forces an extra tick at the domain's min
                 // and max edges, which collides with the last evenly-spaced
                 // interval tick (e.g. 2025 and 2026 drawn on top of each other).

@@ -3,10 +3,7 @@ import 'package:read_stats/data/models/book_type.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/domain/library_filter.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
-import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 class SortFilterOptions {
   final String sortOption;
@@ -465,9 +462,7 @@ class SortFilterPopup {
               ),
             ),
             transitionBuilder: (context, animation, _, child) =>
-                reduceMotionOf(context)
-                ? FadeTransition(opacity: animation, child: child)
-                : SlideTransition(
+                SlideTransition(
                   position: Tween(begin: const Offset(1, 0), end: Offset.zero)
                       .animate(
                         CurvedAnimation(
@@ -619,42 +614,30 @@ class _SortFilterViewState extends State<_SortFilterView> {
   /// controls and the next heading, against 8 to 10 inside a section.
   ///
   /// [trailing] is an action on the heading's right, in place of [value].
-  /// [chips] end the section; they bring some of that space themselves.
   Widget _section(
     String title,
     List<Widget> body, {
     String? value,
     Widget? trailing,
-    bool chips = false,
   }) {
     final theme = Theme.of(context);
     return Padding(
       // A heading with nothing under it (the folded filters') sits just
       // over the rows that follow.
-      padding: EdgeInsets.fromLTRB(
-        16,
-        trailing == null ? 24 : 10,
-        16,
-        body.isEmpty ? 0 : (chips ? 4 : 12),
-      ),
+      padding: EdgeInsets.fromLTRB(16, 24, 16, body.isEmpty ? 0 : 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: trailing == null ? 20 : kMinInteractiveDimension,
-            ),
+          SizedBox(
+            height: 20,
             child: Row(
               children: [
                 Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      title.toUpperCase(),
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: _colors.mutedText,
-                        letterSpacing: 1.2,
-                      ),
+                  child: Text(
+                    title.toUpperCase(),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: _colors.onSurface.withAlpha(120),
+                      letterSpacing: 1.2,
                     ),
                   ),
                 ),
@@ -662,7 +645,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
                   Text(
                     value,
                     style: theme.textTheme.labelMedium?.copyWith(
-                      color: _colors.accentText,
+                      color: _colors.primary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -670,7 +653,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
               ],
             ),
           ),
-          if (body.isNotEmpty) SizedBox(height: chips ? 2 : 10),
+          if (body.isNotEmpty) const SizedBox(height: 10),
           ...body,
         ],
       ),
@@ -687,47 +670,43 @@ class _SortFilterViewState extends State<_SortFilterView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Semantics(
-          button: true,
-          expanded: open,
-          child: InkWell(
-            onTap: () => setState(() {
-              if (!_flipped.remove(title)) _flipped.add(title);
-            }),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-              child: Row(
-                children: [
-                  Text(title, style: theme.textTheme.bodyLarge),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Text(
-                      value ?? '',
-                      textAlign: TextAlign.end,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: _colors.accentText,
-                        fontWeight: FontWeight.w600,
-                      ),
+        InkWell(
+          onTap: () => setState(() {
+            if (!_flipped.remove(title)) _flipped.add(title);
+          }),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+            child: Row(
+              children: [
+                Text(title, style: theme.textTheme.bodyLarge),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    value ?? '',
+                    textAlign: TextAlign.end,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: _colors.primary,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(width: 4),
-                  AnimatedRotation(
-                    turns: open ? 0.5 : 0,
-                    duration: motionDuration(context, const Duration(milliseconds: 200)),
-                    child: Icon(
-                      Icons.expand_more,
-                      color: _colors.onSurfaceVariant,
-                    ),
+                ),
+                const SizedBox(width: 4),
+                AnimatedRotation(
+                  turns: open ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: Icon(
+                    Icons.expand_more,
+                    color: _colors.onSurfaceVariant,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
         AnimatedSize(
-          duration: motionDuration(context, const Duration(milliseconds: 200)),
+          duration: const Duration(milliseconds: 200),
           curve: Curves.easeOutCubic,
           alignment: Alignment.topCenter,
           child: open
@@ -752,8 +731,8 @@ class _SortFilterViewState extends State<_SortFilterView> {
     _ => '${picks.length} $noun',
   };
 
-  /// The rows need no gap: each chip has room around it to tap.
-  Widget _chips(List<Widget> children) => Wrap(spacing: 8, children: children);
+  Widget _chips(List<Widget> children) =>
+      Wrap(spacing: 8, runSpacing: 8, children: children);
 
   /// The app's chip, as the Library's shelves and the Statistics years draw
   /// it: filled grey, the accent's container colour when on, no outline, no
@@ -793,6 +772,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
       pressElevation: 0,
       side: BorderSide.none,
       shape: const StadiumBorder(),
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
   }
 
@@ -804,7 +784,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
       label: Text(label),
       onPressed: onTap,
       labelStyle: theme.textTheme.bodySmall?.copyWith(
-        color: _colors.accentText,
+        color: _colors.primary,
         fontWeight: FontWeight.w600,
       ),
       labelPadding: const EdgeInsets.symmetric(horizontal: 8),
@@ -813,6 +793,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
       shape: const StadiumBorder(),
       elevation: 0,
       pressElevation: 0,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
   }
 
@@ -885,26 +866,20 @@ class _SortFilterViewState extends State<_SortFilterView> {
                 ),
             ],
           ],
-          child: Semantics(
-            // A popup menu around its own label says no role.
-            button: true,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: kMinInteractiveDimension,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.only(left: 14, right: 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        sortLabel(_o.sortOption),
-                        style: theme.textTheme.bodyMedium,
-                      ),
+          child: SizedBox(
+            height: 44,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 14, right: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      sortLabel(_o.sortOption),
+                      style: theme.textTheme.bodyMedium,
                     ),
-                    Icon(Icons.arrow_drop_down, color: _colors.onSurfaceVariant),
-                  ],
-                ),
+                  ),
+                  Icon(Icons.arrow_drop_down, color: _colors.onSurfaceVariant),
+                ],
               ),
             ),
           ),
@@ -916,58 +891,47 @@ class _SortFilterViewState extends State<_SortFilterView> {
       color: _colors.surfaceContainerHighest,
       shape: _fieldShape,
       clipBehavior: Clip.antiAlias,
-      child: Semantics(
-        button: true,
-        child: InkWell(
-          onTap: () => _set(_o.copyWith(isAscending: !_o.isAscending)),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: kMinInteractiveDimension,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.swap_vert,
-                    size: 18,
-                    color: _colors.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 6),
-                  // Both directions laid out, only the current one shown, so
-                  // the button is as wide as the longer of the two and keeps
-                  // its size when flipped — "Newest first" to "Oldest first".
-                  Stack(
-                    alignment: Alignment.centerLeft,
-                    children: [
-                      for (final (ascending, words) in [
-                        (true, asc),
-                        (false, desc),
-                      ])
-                        Visibility(
-                          visible: ascending == _o.isAscending,
-                          maintainSize: true,
-                          maintainAnimation: true,
-                          maintainState: true,
-                          child: Text(words, style: theme.textTheme.bodyMedium),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
+      child: InkWell(
+        onTap: () => _set(_o.copyWith(isAscending: !_o.isAscending)),
+        child: SizedBox(
+          height: 44,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.swap_vert,
+                  size: 18,
+                  color: _colors.onSurfaceVariant,
+                ),
+                const SizedBox(width: 6),
+                // Both directions laid out, only the current one shown, so
+                // the button is as wide as the longer of the two and keeps
+                // its size when flipped — "Newest first" to "Oldest first".
+                Stack(
+                  alignment: Alignment.centerLeft,
+                  children: [
+                    for (final (ascending, words) in [
+                      (true, asc),
+                      (false, desc),
+                    ])
+                      Visibility(
+                        visible: ascending == _o.isAscending,
+                        maintainSize: true,
+                        maintainAnimation: true,
+                        maintainState: true,
+                        child: Text(words, style: theme.textTheme.bodyMedium),
+                      ),
+                  ],
+                ),
+              ],
             ),
           ),
         ),
       ),
     );
 
-    if (hasLargeText(context)) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [field, const SizedBox(height: 8), direction],
-      );
-    }
     return Row(
       children: [
         Expanded(child: field),
@@ -1004,7 +968,6 @@ class _SortFilterViewState extends State<_SortFilterView> {
     // under them — far enough down that a thumb (about 10 points across the
     // middle of the track) clears the bars rather than running into the one
     // above it. The scale labels sit level with the track.
-    final scaleWidth = growWithText(context, _scaleWidth);
     const sliderTop = _barsHeight - 6;
     const height = sliderTop + 2 * _haloRadius;
     const labelY = (sliderTop + _haloRadius) / height * 2 - 1;
@@ -1017,7 +980,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
           child: Row(
             children: [
               SizedBox(
-                width: scaleWidth,
+                width: _scaleWidth,
                 child: Align(
                   alignment: const Alignment(-1, labelY),
                   child: Text(m.stopLabel(0), style: scale),
@@ -1056,7 +1019,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
                 ),
               ),
               SizedBox(
-                width: scaleWidth,
+                width: _scaleWidth,
                 child: Align(
                   alignment: const Alignment(1, labelY),
                   child: Text(m.stopLabel(last), style: scale),
@@ -1066,6 +1029,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
           ),
         ),
       ),
+      const SizedBox(height: 6),
       _chips([
         _chip(
           m.missingLabel,
@@ -1162,43 +1126,40 @@ class _SortFilterViewState extends State<_SortFilterView> {
       color: _colors.surfaceContainerHighest,
       shape: _fieldShape,
       clipBehavior: Clip.antiAlias,
-      child: MergeSemantics(
-        // The switch in it says on or off for the whole row.
-        child: InkWell(
-          onTap: toggle,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
-            child: Row(
-              children: [
-                // The series stack, as series rows and "In a series" wear it.
-                Icon(
-                  Icons.collections_bookmark,
-                  size: 20,
-                  color: _colors.onSurfaceVariant,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('Group series', style: theme.textTheme.bodyMedium),
-                      Text(
-                        'Show each series as one row',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: _colors.onSurfaceVariant,
-                        ),
+      child: InkWell(
+        onTap: toggle,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+          child: Row(
+            children: [
+              // The series stack, as series rows and "In a series" wear it.
+              Icon(
+                Icons.collections_bookmark,
+                size: 20,
+                color: _colors.onSurfaceVariant,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Group series', style: theme.textTheme.bodyMedium),
+                    Text(
+                      'Show each series as one row',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: _colors.onSurfaceVariant,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                Switch(
-                  value: _o.groupSeries,
-                  onChanged: (_) => toggle(),
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-              ],
-            ),
+              ),
+              Switch(
+                value: _o.groupSeries,
+                onChanged: (_) => toggle(),
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ],
           ),
         ),
       ),
@@ -1339,7 +1300,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
             }),
           ),
       ]),
-      if (_o.tags.isNotEmpty) ...[const SizedBox(height: 6), _tagMatch()],
+      if (_o.tags.isNotEmpty) ...[const SizedBox(height: 14), _tagMatch()],
     ];
   }
 
@@ -1375,6 +1336,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
           side: BorderSide.none,
           shape: const StadiumBorder(),
           textStyle: theme.textTheme.bodySmall,
+          visualDensity: VisualDensity.compact,
         ),
       ),
     );
@@ -1424,7 +1386,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
         _groupSeriesRow(),
       ]),
       _section('Sort by', [_sortRow()]),
-      _section('Show only', _showOnlyBody(), chips: true),
+      _section('Show only', _showOnlyBody()),
       _section('Format', [
         _chips([
           for (final type in _bookTypes)
@@ -1435,7 +1397,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
                   _set(_o.copyWith(bookTypes: _toggled(_o.bookTypes, type))),
             ),
         ]),
-      ], chips: true),
+      ]),
       if (showYears)
         _section('Finished in', [
           _chips([
@@ -1448,7 +1410,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
                 ),
               ),
           ]),
-        ], chips: true),
+        ]),
       // The heading alone, over the folded rows, with the one switch that
       // folds or unfolds them all.
       _section(
@@ -1457,12 +1419,14 @@ class _SortFilterViewState extends State<_SortFilterView> {
         trailing: TextButton(
           onPressed: _toggleAll,
           style: TextButton.styleFrom(
-            foregroundColor: _colors.accentText,
+            foregroundColor: _colors.primary,
             textStyle: theme.textTheme.labelMedium?.copyWith(
               fontWeight: FontWeight.w600,
             ),
             padding: const EdgeInsets.symmetric(horizontal: 8),
             minimumSize: const Size(0, 20),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.compact,
           ),
           child: Text(_expandAll ? 'Collapse all' : 'Expand all'),
         ),
@@ -1554,12 +1518,9 @@ class _SortFilterViewState extends State<_SortFilterView> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            'View',
-                            style: theme.textTheme.titleLarge,
-                          ),
+                        Text(
+                          'View',
+                          style: theme.textTheme.titleLarge,
                         ),
                         const SizedBox(height: 2),
                         Text(

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/recap_cover.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// The recap's cover page: the month's books fanned out over a blur of the
 /// one it is best remembered for, the month's name set large beneath them,
@@ -77,7 +76,7 @@ class RecapHero extends StatelessWidget {
                 overline,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: cs.accentText,
+                  color: cs.primary,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1.8,
                 ),
@@ -90,49 +89,43 @@ class RecapHero extends StatelessWidget {
                   _buildStep(cs, older: true),
                   Expanded(
                     child: Center(
-                      child: Semantics(
-                        container: true,
-                        button: true,
-                        header: true,
-                        hint: 'Picks another month',
-                        child: InkWell(
-                          key: monthKey,
-                          onTap: onMonthTap,
-                          borderRadius: BorderRadius.circular(12),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.baseline,
-                                textBaseline: TextBaseline.alphabetic,
-                                children: [
-                                  Text(
-                                    recap.monthNameOnly,
-                                    style: theme.textTheme.displayMedium
-                                        ?.copyWith(
-                                          fontWeight: FontWeight.w800,
-                                          letterSpacing: -1.5,
-                                          height: 1.1,
-                                          color: cs.onSurface,
-                                        ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    '${recap.year}',
-                                    style: theme.textTheme.titleLarge?.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                      color: cs.onSurfaceVariant,
-                                    ),
-                                  ),
-                                  Icon(
-                                    Icons.arrow_drop_down,
-                                    size: 22,
+                      child: InkWell(
+                        key: monthKey,
+                        onTap: onMonthTap,
+                        borderRadius: BorderRadius.circular(12),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                              textBaseline: TextBaseline.alphabetic,
+                              children: [
+                                Text(
+                                  recap.monthNameOnly,
+                                  style: theme.textTheme.displayMedium
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -1.5,
+                                        height: 1.1,
+                                        color: cs.onSurface,
+                                      ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  '${recap.year}',
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.w600,
                                     color: cs.onSurfaceVariant,
                                   ),
-                                ],
-                              ),
+                                ),
+                                Icon(
+                                  Icons.arrow_drop_down,
+                                  size: 22,
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ],
                             ),
                           ),
                         ),

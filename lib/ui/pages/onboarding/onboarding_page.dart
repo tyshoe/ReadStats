@@ -13,7 +13,6 @@ import 'package:read_stats/data/services/notification_service.dart';
 import 'package:read_stats/ui/pages/settings/widgets/import_sheet.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/drive_logo.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -156,22 +155,16 @@ class _OnboardingPageState extends State<OnboardingPage> {
             ),
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              // The dots, in words for screen readers.
-              child: Semantics(
-                container: true,
-                label: 'Page ${_currentPage + 1} of $_totalPages',
-                excludeSemantics: true,
-                child: SmoothPageIndicator(
-                  controller: _controller,
-                  count: _totalPages,
-                  effect: ExpandingDotsEffect(
-                    dotHeight: 12,
-                    dotWidth: 12,
-                    expansionFactor: 3,
-                    spacing: 6,
-                    dotColor: colorScheme.outlineVariant,
-                    activeDotColor: colorScheme.primary,
-                  ),
+              child: SmoothPageIndicator(
+                controller: _controller,
+                count: _totalPages,
+                effect: ExpandingDotsEffect(
+                  dotHeight: 12,
+                  dotWidth: 12,
+                  expansionFactor: 3,
+                  spacing: 6,
+                  dotColor: colorScheme.outlineVariant,
+                  activeDotColor: colorScheme.primary,
                 ),
               ),
             ),
@@ -218,66 +211,48 @@ class _PageContent extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
-    // Large text needs the room more than the picture does.
-    final large = hasLargeText(context);
-    final picture = large ? 112.0 : 180.0;
-
-    return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: constraints.maxHeight),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: picture,
-                height: picture,
-                decoration: BoxDecoration(
-                  color: colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(large ? 24 : 32),
-                ),
-                child: data.imagePath != null
-                    ? ClipRRect(
-                        borderRadius: BorderRadius.circular(large ? 24 : 32),
-                        child: Image.asset(
-                          data.imagePath!,
-                          excludeFromSemantics: true,
-                          width: picture,
-                          height: picture,
-                          fit: BoxFit.cover,
-                        ),
-                      )
-                    : Icon(
-                        data.icon,
-                        size: large ? 56 : 80,
-                        color: colorScheme.primary,
-                      ),
-              ),
-              SizedBox(height: large ? 24 : 40),
-              Semantics(
-                container: true,
-                header: true,
-                child: Text(
-                  data.title,
-                  style: textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                data.body,
-                style: textTheme.bodyLarge?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  height: 1.5,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 180,
+            height: 180,
+            decoration: BoxDecoration(
+              color: colorScheme.primaryContainer,
+              borderRadius: BorderRadius.circular(32),
+            ),
+            child: data.imagePath != null
+                ? ClipRRect(
+                    borderRadius: BorderRadius.circular(32),
+                    child: Image.asset(
+                      data.imagePath!,
+                      width: 180,
+                      height: 180,
+                      fit: BoxFit.cover,
+                    ),
+                  )
+                : Icon(data.icon, size: 80, color: colorScheme.primary),
           ),
-        ),
+          const SizedBox(height: 40),
+          Text(
+            data.title,
+            style: textTheme.headlineMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            data.body,
+            style: textTheme.bodyLarge?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              height: 1.5,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
       ),
     );
   }
@@ -414,11 +389,7 @@ class _ImportContentState extends State<_ImportContent> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Semantics(
-                    container: true,
-                    header: true,
-                    child: Text('Restore a backup', style: theme.textTheme.titleLarge),
-                  ),
+                  Text('Restore a backup', style: theme.textTheme.titleLarge),
                   Text(
                     'Where did ReadStats save it?',
                     style: theme.textTheme.bodySmall
@@ -518,16 +489,12 @@ class _ImportContentState extends State<_ImportContent> {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-          Semantics(
-            container: true,
-            header: true,
-            child: Text(
-              'Import Your Books',
-              style: textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-              textAlign: TextAlign.center,
+          Text(
+            'Import Your Books',
+            style: textTheme.headlineMedium?.copyWith(
+              fontWeight: FontWeight.bold,
             ),
+            textAlign: TextAlign.center,
           ),
           const SizedBox(height: 8),
           Text(
@@ -544,7 +511,6 @@ class _ImportContentState extends State<_ImportContent> {
               borderRadius: BorderRadius.circular(8),
               child: Image.asset(
                 'assets/icon/goodreads.png',
-                excludeFromSemantics: true,
                 width: 36,
                 height: 36,
                 fit: BoxFit.cover,
@@ -563,7 +529,6 @@ class _ImportContentState extends State<_ImportContent> {
               borderRadius: BorderRadius.circular(8),
               child: Image.asset(
                 'assets/icon/bookmory.png',
-                excludeFromSemantics: true,
                 width: 36,
                 height: 36,
                 fit: BoxFit.cover,
@@ -582,7 +547,6 @@ class _ImportContentState extends State<_ImportContent> {
               borderRadius: BorderRadius.circular(8),
               child: Image.asset(
                 'assets/icon/readstats.png',
-                excludeFromSemantics: true,
                 width: 36,
                 height: 36,
                 fit: BoxFit.cover,
@@ -842,16 +806,12 @@ class _BackupContentState extends State<_BackupContent> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Semantics(
-                container: true,
-                header: true,
-                child: Text(
-                  'Keep Your Library Safe',
-                  style: textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                  textAlign: TextAlign.center,
+              Text(
+                'Keep Your Library Safe',
+                style: textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
                 ),
+                textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               Text(
@@ -947,16 +907,12 @@ class _SupportContent extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 40),
-              Semantics(
-                container: true,
-                header: true,
-                child: Text(
-                  'Support ReadStats',
-                  style: textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                  textAlign: TextAlign.center,
+              Text(
+                'Support ReadStats',
+                style: textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
                 ),
+                textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
               Text(
@@ -977,7 +933,6 @@ class _SupportContent extends StatelessWidget {
                 icon: const Icon(FluentIcons.drink_coffee_24_regular, size: 20),
                 label: const Text('Buy Me a Coffee'),
                 style: FilledButton.styleFrom(
-backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 24,
                     vertical: 16,

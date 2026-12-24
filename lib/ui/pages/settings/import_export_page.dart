@@ -163,14 +163,10 @@ class _ImportExportPageState extends State<ImportExportPage> {
         children: [
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Semantics(
-              container: true,
-              header: true,
-              child: Text(
-                header,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+            child: Text(
+              header,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
               ),
             ),
           ),
@@ -190,7 +186,6 @@ class _ImportExportPageState extends State<ImportExportPage> {
                       borderRadius: BorderRadius.circular(8),
                       child: Image.asset(
                         app.logo,
-                        excludeFromSemantics: true,
                         width: 40,
                         height: 40,
                         fit: BoxFit.cover,

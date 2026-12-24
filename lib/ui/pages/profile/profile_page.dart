@@ -26,14 +26,11 @@ import 'package:read_stats/ui/pages/profile/widgets/top_books_card.dart';
 import 'package:read_stats/ui/pages/profile/widgets/top_books_layout_sheet.dart';
 import 'package:read_stats/ui/pages/sessions/goals_page.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/goals_summary.dart';
 import 'package:read_stats/ui/widgets/hero_stats.dart';
 import 'package:read_stats/ui/widgets/image_editor_page.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/masonry.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
-import 'package:read_stats/ui/widgets/tap_area.dart';
 
 /// The reader's identity surface: avatar + name, lifetime headline stats, and
 /// a tiered achievements wall. Deliberately the "headline" to the Statistics
@@ -188,6 +185,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final controller = TextEditingController(
       text: widget.settingsViewModel.profileNameNotifier.value,
     );
+    final accent = widget.settingsViewModel.accentColorNotifier.value;
 
     final name = await showDialog<String>(
       context: context,
@@ -211,7 +209,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, controller.text),
-            style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.accentText),
+            style: TextButton.styleFrom(foregroundColor: accent),
             child: const Text('Save'),
           ),
         ],
@@ -252,13 +250,9 @@ class _ProfilePageState extends State<ProfilePage> {
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: Semantics(
-                        container: true,
-                        header: true,
-                        child: Text(
-                          'Choose an avatar',
-                          style: theme.textTheme.titleMedium,
-                        ),
+                      child: Text(
+                        'Choose an avatar',
+                        style: theme.textTheme.titleMedium,
                       ),
                     ),
                   ),
@@ -438,7 +432,7 @@ class _ProfilePageState extends State<ProfilePage> {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        toolbarHeight: kMinInteractiveDimension,
+        toolbarHeight: 40,
         shape: Border(
           bottom: BorderSide(
             color: theme.dividerColor.withAlpha((128 * _appBarOpacity).round()),
@@ -567,52 +561,44 @@ class _ProfilePageState extends State<ProfilePage> {
                   valueListenable: widget.settingsViewModel.profileNameNotifier,
                   builder: (context, name, _) {
                     final hasName = name.trim().isNotEmpty;
-                    return TapArea(
-                      alignment: Alignment.centerLeft,
-                      child: Semantics(
-                      button: true,
-                      hint: hasName ? 'Edits your name' : null,
-                      child: InkWell(
-                        onTap: _editName,
-                        borderRadius: BorderRadius.circular(8),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 2),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  hasName ? name : 'Add your name',
-                                  maxLines: linesOf(context),
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.headlineSmall?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: hasName
-                                        ? theme.colorScheme.onSurface
-                                        : muted,
-                                  ),
+                    return InkWell(
+                      onTap: _editName,
+                      borderRadius: BorderRadius.circular(8),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                hasName ? name : 'Add your name',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.headlineSmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: hasName
+                                      ? theme.colorScheme.onSurface
+                                      : muted,
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                              Icon(Icons.edit, size: 16, color: muted),
-                            ],
-                          ),
+                            ),
+                            const SizedBox(width: 6),
+                            Icon(Icons.edit, size: 16, color: muted),
+                          ],
                         ),
-                      ),
                       ),
                     );
                   },
                 ),
+                const SizedBox(height: 6),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(Icons.auto_stories, size: 13, color: muted),
                     const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        _readingSinceLabel(),
-                        style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                      ),
+                    Text(
+                      _readingSinceLabel(),
+                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
                     ),
                   ],
                 ),
@@ -632,12 +618,8 @@ class _ProfilePageState extends State<ProfilePage> {
       widget.settingsViewModel.profileAvatarNotifier.value,
     );
 
-    return Semantics(
-      button: true,
-      label: 'Change profile picture',
-      child: GestureDetector(
+    return GestureDetector(
       onTap: _editAvatar,
-      child: ExcludeSemantics(
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -661,11 +643,11 @@ class _ProfilePageState extends State<ProfilePage> {
                       ? Text(
                           initials,
                           style: theme.textTheme.headlineSmall?.copyWith(
-                            color: theme.colorScheme.accentText,
+                            color: accent,
                             fontWeight: FontWeight.bold,
                           ),
                         )
-                      : Icon(Icons.person, size: 40, color: theme.colorScheme.accentText)),
+                      : Icon(Icons.person, size: 40, color: accent)),
             ),
           Positioned(
             right: -4,
@@ -678,16 +660,10 @@ class _ProfilePageState extends State<ProfilePage> {
                 border:
                     Border.all(color: theme.scaffoldBackgroundColor, width: 2),
               ),
-              child: Icon(
-                Icons.camera_alt,
-                size: 12,
-                color: theme.colorScheme.onPrimary,
-              ),
+              child: const Icon(Icons.camera_alt, size: 12, color: Colors.white),
             ),
           ),
         ],
-      ),
-      ),
       ),
     );
   }
@@ -744,50 +720,46 @@ class _ProfilePageState extends State<ProfilePage> {
                 clipBehavior: Clip.antiAlias,
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16)),
-                child: Semantics(
-                  container: true,
-                  button: true,
-                  child: InkWell(
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        settings: FullWidthPage.settings,
-                        builder: (_) => SpendingPage(
-                          books: widget.books,
-                          sessions: widget.sessions,
-                          settingsViewModel: settings,
-                        ),
+                child: InkWell(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      settings: FullWidthPage.settings,
+                      builder: (_) => SpendingPage(
+                        books: widget.books,
+                        sessions: widget.sessions,
+                        settingsViewModel: settings,
                       ),
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-                      child: Row(
-                        children: [
-                          Icon(Icons.payments, size: 20, color: accent),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Spending',
-                                  style: theme.textTheme.bodyLarge?.copyWith(
-                                      fontWeight: FontWeight.w600),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  count == 0
-                                      ? 'Add a price to a book to start'
-                                      : '${Money.format(spent, currency, whole: true)}'
-                                          ' on $count ${count == 1 ? 'book' : 'books'}',
-                                  style: theme.textTheme.bodySmall
-                                      ?.copyWith(color: muted),
-                                ),
-                              ],
-                            ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+                    child: Row(
+                      children: [
+                        Icon(Icons.payments, size: 20, color: accent),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Spending',
+                                style: theme.textTheme.bodyLarge?.copyWith(
+                                    fontWeight: FontWeight.w600),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                count == 0
+                                    ? 'Add a price to a book to start'
+                                    : '${Money.format(spent, currency, whole: true)}'
+                                        ' on $count ${count == 1 ? 'book' : 'books'}',
+                                style: theme.textTheme.bodySmall
+                                    ?.copyWith(color: muted),
+                              ),
+                            ],
                           ),
-                          Icon(Icons.chevron_right, color: muted),
-                        ],
-                      ),
+                        ),
+                        Icon(Icons.chevron_right, color: muted),
+                      ],
                     ),
                   ),
                 ),
@@ -840,48 +812,34 @@ class _ProfilePageState extends State<ProfilePage> {
     if (recent.isEmpty) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: kMinInteractiveDimension,
-            ),
-            child: Row(
+          Row(
             children: [
-              Semantics(
-                container: true,
-                header: true,
-                child: Text(
-                  'Recent activity',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+              Text(
+                'Recent activity',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
                 ),
               ),
               const Spacer(),
               if (_activity.length > recent.length)
-                TapArea(
-                  alignment: Alignment.centerRight,
-                  child: Semantics(
-                  button: true,
-                  child: GestureDetector(
-                    onTap: () => _openActivity(accent),
-                    behavior: HitTestBehavior.opaque,
-                    child: Text(
-                      'See all',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.accentText,
-                        fontWeight: FontWeight.w600,
-                      ),
+                GestureDetector(
+                  onTap: () => _openActivity(accent),
+                  behavior: HitTestBehavior.opaque,
+                  child: Text(
+                    'See all',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: accent,
+                      fontWeight: FontWeight.w600,
                     ),
-                  ),
                   ),
                 ),
             ],
           ),
-          ),
+          const SizedBox(height: 12),
           ActivityCard(entries: recent, accent: accent),
         ],
       ),

@@ -8,7 +8,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/ui/pages/library/widgets/book_row.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
 class FontSelectionPage extends StatefulWidget {
@@ -122,7 +121,7 @@ class _FontSelectionPageState extends State<FontSelectionPage> {
                     Text(
                       'PREVIEW',
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: colors.mutedText,
+                        color: colors.onSurface.withAlpha(120),
                         letterSpacing: 1.2,
                       ),
                     ),
@@ -239,38 +238,33 @@ class _FontOption extends StatelessWidget {
       color: isSelected
           ? colors.primary.withAlpha(26)
           : colors.surfaceContainer,
-      child: Semantics(
-        container: true,
-        button: true,
-        selected: isSelected,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: isSelected
-                  ? Border.all(color: colors.primary, width: 1.5)
-                  : null,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: isSelected
+                ? Border.all(color: colors.primary, width: 1.5)
+                : null,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  fontName,
+                  style: GoogleFonts.getFont(
                     fontName,
-                    style: GoogleFonts.getFont(
-                      fontName,
-                      fontSize: 16,
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                      color: isSelected ? colors.accentText : colors.onSurface,
-                    ),
+                    fontSize: 16,
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                    color: isSelected ? colors.primary : colors.onSurface,
                   ),
                 ),
-                if (isSelected)
-                  Icon(Icons.check_circle_rounded, color: colors.accentText, size: 20),
-              ],
-            ),
+              ),
+              if (isSelected)
+                Icon(Icons.check_circle_rounded, color: colors.primary, size: 20),
+            ],
           ),
         ),
       ),

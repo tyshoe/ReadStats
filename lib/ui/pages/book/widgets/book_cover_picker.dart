@@ -98,11 +98,7 @@ class BookCoverPicker extends StatelessWidget {
               Positioned.fill(
                 child: ImageFiltered(
                   imageFilter: ImageFilter.blur(sigmaX: 60, sigmaY: 60),
-                  child: Image.file(
-                    cover,
-                    excludeFromSemantics: true,
-                    fit: BoxFit.cover,
-                  ),
+                  child: Image.file(cover, fit: BoxFit.cover),
                 ),
               )
             else
@@ -125,13 +121,7 @@ class BookCoverPicker extends StatelessWidget {
               Positioned.fill(
                 child: Material(
                   type: MaterialType.transparency,
-                  child: Semantics(
-                    // Named by the words laid over it, which take no tap.
-                    container: true,
-                    button: true,
-                    label: 'Add cover image',
-                    child: InkWell(onTap: onTap),
-                  ),
+                  child: InkWell(onTap: onTap),
                 ),
               ),
 
@@ -146,7 +136,6 @@ class BookCoverPicker extends StatelessWidget {
                           children: [
                             Image.file(
                               cover,
-                              semanticLabel: 'Book cover',
                               width: coverW,
                               height: coverH,
                               fit: BoxFit.cover,
@@ -156,11 +145,7 @@ class BookCoverPicker extends StatelessWidget {
                             Positioned.fill(
                               child: Material(
                                 type: MaterialType.transparency,
-                                // Change, below, is the same tap with a name.
-                                child: InkWell(
-                                  excludeFromSemantics: true,
-                                  onTap: onTap,
-                                ),
+                                child: InkWell(onTap: onTap),
                               ),
                             ),
                           ],
@@ -171,7 +156,7 @@ class BookCoverPicker extends StatelessWidget {
                           height: coverH,
                           theme: theme,
                         )
-                      : ExcludeSemantics(child: _emptyPlaceholder(theme)),
+                      : _emptyPlaceholder(theme),
                 ),
                 if (hasCover) ...[
                   const SizedBox(height: 12),
@@ -182,7 +167,7 @@ class BookCoverPicker extends StatelessWidget {
                     style: FilledButton.styleFrom(
                       backgroundColor: Colors.black.withValues(alpha: 0.45),
                       foregroundColor: Colors.white,
-                      minimumSize: const Size(56, 32),
+                      visualDensity: VisualDensity.compact,
                     ),
                   ),
                 ],
@@ -210,7 +195,6 @@ class BookCoverPicker extends StatelessWidget {
                 child: IconButton(
                   onPressed: onEdit,
                   icon: const Icon(Icons.crop, size: 22),
-                  tooltip: 'Crop cover',
                   color: Colors.white,
                   style: IconButton.styleFrom(
                     backgroundColor: Colors.black.withValues(alpha: 0.45),

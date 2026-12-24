@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// The shared body of the monthly and yearly recap entries on Profile: a row
 /// with a chevron at full width, or a stacked tile when the two share a row.
@@ -45,14 +43,10 @@ class RecapEntryCard extends StatelessWidget {
       decoration: BoxDecoration(color: iconBackground, shape: BoxShape.circle),
       child: Icon(icon, size: 19, color: accent),
     );
-    final pill = _NewPill(
-      // Behind small text, the accent is the shade that carries it.
-      color: pillTextColor == null ? theme.colorScheme.accentFill : accent,
-      textColor: pillTextColor,
-    );
+    final pill = _NewPill(color: accent, textColor: pillTextColor);
     final titleText = Text(
       title,
-      maxLines: linesOf(context),
+      maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: theme.textTheme.titleSmall?.copyWith(
         fontWeight: FontWeight.w700,
@@ -61,7 +55,7 @@ class RecapEntryCard extends StatelessWidget {
     );
     final subtitleText = Text(
       subtitle,
-      maxLines: linesOf(context),
+      maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: theme.textTheme.bodySmall?.copyWith(color: mutedColor),
     );
@@ -117,11 +111,7 @@ class RecapEntryCard extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Ink(
         decoration: gradient == null ? null : BoxDecoration(gradient: gradient),
-        child: Semantics(
-          container: true,
-          button: true,
-          child: InkWell(onTap: onTap, child: content),
-        ),
+        child: InkWell(onTap: onTap, child: content),
       ),
     );
   }

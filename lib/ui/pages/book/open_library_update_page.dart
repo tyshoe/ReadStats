@@ -5,11 +5,8 @@ import 'package:read_stats/data/models/cover_shape.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
 import 'package:read_stats/data/services/open_library_update_service.dart';
-import 'package:read_stats/ui/themes/app_theme.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/edition_completeness.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
-import 'package:read_stats/ui/widgets/tap_area.dart';
 
 /// What the reader chose: the changes to make, and the lookup they came
 /// from (its edition and work are linked when they're applied).
@@ -139,7 +136,6 @@ class _OpenLibraryUpdatePageState extends State<OpenLibraryUpdatePage> {
         title: "Couldn't reach Open Library",
         text: _error!,
         action: FilledButton.tonal(
-          style: AppTheme.tonalButton(context),
           onPressed: _check,
           child: const Text('Try again'),
         ),
@@ -310,7 +306,6 @@ class _ComparedWith extends StatelessWidget {
                     ? Icon(Icons.auto_stories, color: muted)
                     : Image.network(
                         edition!.thumbnailUrl!,
-                        excludeFromSemantics: true,
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) =>
                             Icon(Icons.auto_stories, color: muted),
@@ -340,8 +335,10 @@ class _ComparedWith extends StatelessWidget {
                     ),
                     for (final fact in facts)
                       Text(fact, style: theme.textTheme.bodyMedium),
-                    if (edition != null)
+                    if (edition != null) ...[
+                      const SizedBox(height: 8),
                       EditionCompletenessBadge(edition: edition),
+                    ],
                     if (update.otherFormat case final other?)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
@@ -412,13 +409,10 @@ class _SectionHeader extends StatelessWidget {
             children: [
               Icon(icon, size: 20, color: color),
               const SizedBox(width: 8),
-              Semantics(
-                header: true,
-                child: Text(
-                  title,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+              Text(
+                title,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(width: 8),
@@ -490,11 +484,10 @@ class _ChangeRowState extends State<_ChangeRow> {
   static bool _isLong(String? text) =>
       text != null && (text.length > 220 || '\n'.allMatches(text).length > 2);
 
-  Widget _yourCover() => Image.file(File(widget.coverPath!), excludeFromSemantics: true, fit: BoxFit.cover);
+  Widget _yourCover() => Image.file(File(widget.coverPath!), fit: BoxFit.cover);
 
   Widget _theirCover(Color muted) => Image.network(
     widget.change.value as String,
-    excludeFromSemantics: true,
     fit: BoxFit.cover,
     loadingBuilder: (context, child, progress) => progress == null
         ? child
@@ -521,22 +514,18 @@ class _ChangeRowState extends State<_ChangeRow> {
 
     final moreToggle = !long
         ? null
-        : TapArea(
-          alignment: Alignment.centerLeft,
-          child: Semantics(
-          button: true,
-          expanded: _expanded,
-          child: GestureDetector(
-              // Its own tap: reading more doesn't change the choice.
-              onTap: () => setState(() => _expanded = !_expanded),
-              behavior: HitTestBehavior.opaque,
+        : GestureDetector(
+            // Its own tap: reading more doesn't change the choice.
+            onTap: () => setState(() => _expanded = !_expanded),
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8),
               child: Text(
                 _expanded ? 'Show less' : 'Show all',
-                style: theme.textTheme.labelLarge?.copyWith(color: cs.accentText),
+                style: theme.textTheme.labelLarge?.copyWith(color: cs.primary),
               ),
             ),
-          ),
-        );
+          );
 
     final label = Text(
       change.label,
@@ -603,7 +592,6 @@ class _ChangeRowState extends State<_ChangeRow> {
           Widget option(bool theirs) => Expanded(
             child: _CoverOption(
               label: theirs ? 'Open Library' : 'Yours',
-              spoken: theirs ? "Open Library's cover" : 'Your cover',
               selected: chosen == theirs,
               onTap: () => widget.onChanged(theirs),
               child: _Thumb(
@@ -678,13 +666,13 @@ class _RadioLabel extends StatelessWidget {
         Icon(
           selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
           size: 20,
-          color: selected ? cs.accentText : cs.onSurfaceVariant,
+          color: selected ? cs.primary : cs.onSurfaceVariant,
         ),
         const SizedBox(width: 6),
         Text(
           label,
           style: theme.textTheme.labelMedium?.copyWith(
-            color: selected ? cs.accentText : cs.onSurfaceVariant,
+            color: selected ? cs.primary : cs.onSurfaceVariant,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
@@ -773,16 +761,12 @@ class _TextOption extends StatelessWidget {
 /// One side of a changed cover: the cover, with its radio below.
 class _CoverOption extends StatelessWidget {
   final String label;
-
-  /// [label] with what the picture adds, for screen readers.
-  final String spoken;
   final bool selected;
   final VoidCallback onTap;
   final Widget child;
 
   const _CoverOption({
     required this.label,
-    required this.spoken,
     required this.selected,
     required this.onTap,
     required this.child,
@@ -796,10 +780,7 @@ class _CoverOption extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
-        child: Semantics(
-          label: spoken,
-          excludeSemantics: true,
-          child: Padding(
+        child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(
             children: [
@@ -811,7 +792,6 @@ class _CoverOption extends StatelessWidget {
               const SizedBox(height: 8),
               _RadioLabel(label: label, selected: selected),
             ],
-          ),
           ),
         ),
       ),
@@ -898,14 +878,11 @@ class _Message extends StatelessWidget {
                   else
                     Icon(icon, size: 48, color: muted),
                   const SizedBox(height: 16),
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 6),

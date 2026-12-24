@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/nav_tabs.dart';
 import 'package:stylish_bottom_bar/stylish_bottom_bar.dart';
 
@@ -30,6 +29,7 @@ class NavPreview extends StatelessWidget {
       builder: (context, _) {
         final style = settingsViewModel.navStyleNotifier.value;
         final startupTab = settingsViewModel.defaultTabNotifier.value;
+        final accent = settingsViewModel.accentColorNotifier.value;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -40,9 +40,6 @@ class NavPreview extends StatelessWidget {
               child: SizedBox(
                 width: double.infinity,
                 child: SegmentedButton<IconStyle>(
-                  direction: hasLargeText(context)
-                      ? Axis.vertical
-                      : Axis.horizontal,
                   segments: const [
                     ButtonSegment(
                         value: IconStyle.Default, label: Text('Standard')),
@@ -53,6 +50,9 @@ class NavPreview extends StatelessWidget {
                   ],
                   selected: {style},
                   showSelectedIcon: false,
+                  style: const ButtonStyle(
+                    visualDensity: VisualDensity.compact,
+                  ),
                   onSelectionChanged: (selection) =>
                       settingsViewModel.setNavStyle(selection.first),
                 ),
@@ -72,9 +72,8 @@ class NavPreview extends StatelessWidget {
             ClipRRect(
               borderRadius:
                   const BorderRadius.vertical(bottom: Radius.circular(12)),
-              child: TabLabelSize(
-                child: StylishBottomBar(
-                items: navBarItems(Theme.of(context).colorScheme, style),
+              child: StylishBottomBar(
+                items: navBarItems(accent),
                 currentIndex: startupTab,
                 onTap: (index) => settingsViewModel.setDefaultTab(index),
                 option: AnimatedBarOptions(
@@ -88,7 +87,6 @@ class NavPreview extends StatelessWidget {
                     ? colors.surfaceContainerHighest
                     : Colors.white,
                 elevation: 0,
-                ),
               ),
             ),
           ],

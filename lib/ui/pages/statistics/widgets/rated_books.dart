@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/cover_shape.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_picker_sheet.dart';
 
@@ -78,63 +77,59 @@ class RatedBooksCard extends StatelessWidget {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       clipBehavior: Clip.antiAlias,
-      child: Semantics(
-        container: true,
-        button: true,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title,
-                          style: theme.textTheme.bodySmall
-                              ?.copyWith(color: theme.colorScheme.mutedText)),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Text(formatRating(rating),
-                              style: theme.textTheme.bodyLarge
-                                  ?.copyWith(fontWeight: FontWeight.bold)),
-                          const SizedBox(width: 2),
-                          const Icon(Icons.star_rounded,
-                              size: 18, color: Color(0xFFFBCB04)),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
                         style: theme.textTheme.bodySmall
-                            ?.copyWith(color: muted.withAlpha(179)),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                            ?.copyWith(color: muted.withAlpha(153))),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Text(formatRating(rating),
+                            style: theme.textTheme.bodyLarge
+                                ?.copyWith(fontWeight: FontWeight.bold)),
+                        const SizedBox(width: 2),
+                        const Icon(Icons.star_rounded,
+                            size: 18, color: Color(0xFFFBCB04)),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: muted.withAlpha(179)),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: _coverWidth + _overlap * (fan.length - 1),
+                height: _coverWidth / CoverShape.aspectRatio(null),
+                child: Stack(
+                  alignment: Alignment.bottomLeft,
+                  children: [
+                    // Back to front, so the newest sits on top at the left.
+                    for (var i = fan.length - 1; i >= 0; i--)
+                      Positioned(
+                        left: i * _overlap,
+                        bottom: 0,
+                        child: _Cover(book: fan[i], width: _coverWidth),
                       ),
-                    ],
-                  ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                SizedBox(
-                  width: _coverWidth + _overlap * (fan.length - 1),
-                  height: _coverWidth / CoverShape.aspectRatio(null),
-                  child: Stack(
-                    alignment: Alignment.bottomLeft,
-                    children: [
-                      // Back to front, so the newest sits on top at the left.
-                      for (var i = fan.length - 1; i >= 0; i--)
-                        Positioned(
-                          left: i * _overlap,
-                          bottom: 0,
-                          child: _Cover(book: fan[i], width: _coverWidth),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -165,13 +160,7 @@ class _Cover extends StatelessWidget {
         color: theme.colorScheme.surfaceContainerHighest,
       ),
       child: path != null && path.isNotEmpty
-          ? BookCover(
-              path: path,
-              semanticLabel: null,
-              shape: shape,
-              width: width,
-              borderRadius: 4,
-            )
+          ? BookCover(path: path, shape: shape, width: width, borderRadius: 4)
           : SizedBox(
               width: width,
               height: height,

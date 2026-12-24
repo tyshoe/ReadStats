@@ -9,7 +9,6 @@ import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/gallery_save_service.dart';
 import 'package:read_stats/data/services/share_targets_service.dart';
 import 'package:read_stats/ui/pages/share/widgets/share_action.dart';
-import 'package:read_stats/ui/widgets/reduced_motion.dart';
 import 'package:share_plus/share_plus.dart';
 
 /// Everything the share page can do with its image: Save, Copy, a button per
@@ -266,7 +265,7 @@ class _ShareActionsRowState extends State<ShareActionsRow> {
       mainAxisSize: MainAxisSize.min,
       children: [
         AnimatedSize(
-          duration: motionDuration(context, const Duration(milliseconds: 200)),
+          duration: const Duration(milliseconds: 200),
           curve: Curves.easeInOut,
           child: _error == null
               ? const SizedBox(width: double.infinity)

@@ -5,7 +5,6 @@ import 'package:read_stats/domain/badges.dart';
 import 'package:read_stats/domain/reading_activity.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/goals_summary.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/season_mark.dart';
 
@@ -108,14 +107,10 @@ class _ActivityPageState extends State<ActivityPage> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
-                child: Semantics(
-                  container: true,
-                  header: true,
-                  child: Text(
-                    DateFormat('MMMM y').format(month),
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                child: Text(
+                  DateFormat('MMMM y').format(month),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
@@ -134,8 +129,10 @@ class _ActivityPageState extends State<ActivityPage> {
 
   /// Same chip look as the year filter on Statistics.
   Widget _buildFilters(ThemeData theme, List<_ActivityFilter> filters) {
-    return SizedBox(
-        height: kMinInteractiveDimension,
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: SizedBox(
+        height: 32,
         child: ListView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -160,7 +157,8 @@ class _ActivityPageState extends State<ActivityPage> {
               ),
           ],
         ),
-      );
+      ),
+    );
   }
 }
 
@@ -224,55 +222,49 @@ class ActivityTile extends StatelessWidget {
     final base = theme.textTheme.bodyMedium;
     final strong = base?.copyWith(fontWeight: FontWeight.w600);
     final detail = _detail();
-    final large = hasLargeText(context);
-    final date = Text(
-      ReadingActivity.dateLabel(entry.date),
-      style: theme.textTheme.labelSmall?.copyWith(color: muted),
-    );
 
-    return Semantics(
-      container: true,
-      button: onTap != null,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: Row(
-            children: [
-              SizedBox(
-                width: _leadingSize,
-                child: Center(child: _leading(theme)),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text.rich(
-                      TextSpan(
-                        style: base,
-                        children: _title(strong),
-                      ),
-                      maxLines: linesOf(context, 2),
-                      overflow: TextOverflow.ellipsis,
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            SizedBox(
+              width: _leadingSize,
+              child: Center(child: _leading(theme)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text.rich(
+                    TextSpan(
+                      style: base,
+                      children: _title(strong),
                     ),
-                    if (detail != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        detail,
-                        maxLines: linesOf(context),
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                      ),
-                    ],
-                    if (large) date,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (detail != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      detail,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                    ),
                   ],
-                ),
+                ],
               ),
-              if (!large) ...[const SizedBox(width: 8), date],
-            ],
-          ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              ReadingActivity.dateLabel(entry.date),
+              style: theme.textTheme.labelSmall?.copyWith(color: muted),
+            ),
+          ],
         ),
       ),
     );
@@ -283,7 +275,6 @@ class ActivityTile extends StatelessWidget {
     if (cover != null && cover.isNotEmpty) {
       return BookCover(
         path: cover,
-        semanticLabel: null,
         shape: entry.book!['cover_shape'] as int?,
         width: 30,
         borderRadius: 4,

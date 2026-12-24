@@ -4,9 +4,7 @@ import 'package:read_stats/data/services/import_export_service.dart';
 import 'package:read_stats/data/services/milestone_service.dart';
 import 'package:read_stats/ui/pages/settings/widgets/progress_steps.dart';
 import 'package:read_stats/ui/pages/settings/widgets/restore_sheet.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// Imports another app's library in one sheet, on top of the one the reader
 /// has: the file is read first, writing nothing, and every book in it
@@ -217,11 +215,7 @@ class _ImportSheetState extends State<_ImportSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Semantics(
-                          container: true,
-                          header: true,
-                          child: Text(title, style: theme.textTheme.titleLarge),
-                        ),
+                        Text(title, style: theme.textTheme.titleLarge),
                         Text(
                           subtitle,
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -293,9 +287,7 @@ class _ImportSheetState extends State<_ImportSheet> {
     final theme = Theme.of(context);
     Widget button(String label, VoidCallback? onPressed) => FilledButton(
       onPressed: onPressed,
-      style: FilledButton.styleFrom(
-        backgroundColor: theme.colorScheme.accentFill,
-      ),
+      style: FilledButton.styleFrom(backgroundColor: theme.primaryColor),
       child: Text(label),
     );
     final from = 'Import from ${widget.source.label}';
@@ -371,37 +363,30 @@ class _ImportSheetState extends State<_ImportSheet> {
         _chosen.addAll(rows);
       }
     });
-    return Semantics(
-      container: true,
-      checked: value ?? false,
-      mixed: value == null,
-      child: InkWell(
-        onTap: rows.isEmpty ? null : toggle,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 16, 0),
-          child: Row(
-            children: [
-              ExcludeSemantics(
-                child: Checkbox(
-                  value: value,
-                  tristate: true,
-                  onChanged: rows.isEmpty ? null : (_) => toggle(),
-                ),
+    return InkWell(
+      onTap: rows.isEmpty ? null : toggle,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(4, 0, 16, 0),
+        child: Row(
+          children: [
+            Checkbox(
+              value: value,
+              tristate: true,
+              onChanged: rows.isEmpty ? null : (_) => toggle(),
+            ),
+            Expanded(
+              child: Text(
+                _query.isEmpty ? 'Select all' : 'Select all shown',
+                style: theme.textTheme.bodyMedium,
               ),
-              Expanded(
-                child: Text(
-                  _query.isEmpty ? 'Select all' : 'Select all shown',
-                  style: theme.textTheme.bodyMedium,
-                ),
+            ),
+            Text(
+              '${_chosen.length} of ${_candidates.length} selected',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
-              Text(
-                '${_chosen.length} of ${_candidates.length} selected',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -436,78 +421,64 @@ class _ImportSheetState extends State<_ImportSheet> {
       _ => null,
     };
 
-    return Semantics(
-      // Ticked by the row, so its box isn't a second stop.
-      checked: choosing ? _chosen.contains(i) : null,
-      child: ListTile(
-        onTap: choosing
-            ? () => setState(() {
-                if (!_chosen.remove(i)) _chosen.add(i);
-              })
-            : null,
-        contentPadding: const EdgeInsets.fromLTRB(4, 0, 16, 0),
-        leading: SizedBox(
-          width: 48,
-          child: Center(
-            child: choosing
-                ? ExcludeSemantics(
-                    child: Checkbox(
-                      value: _chosen.contains(i),
-                      onChanged: (v) => setState(() {
-                        if (v == true) {
-                          _chosen.add(i);
-                        } else {
-                          _chosen.remove(i);
-                        }
-                      }),
-                    ),
-                  )
-                : _statusIcon(colors, status),
-          ),
+    return ListTile(
+      onTap: choosing
+          ? () => setState(() {
+              if (!_chosen.remove(i)) _chosen.add(i);
+            })
+          : null,
+      contentPadding: const EdgeInsets.fromLTRB(4, 0, 16, 0),
+      leading: SizedBox(
+        width: 48,
+        child: Center(
+          child: choosing
+              ? Checkbox(
+                  value: _chosen.contains(i),
+                  onChanged: (v) => setState(() {
+                    if (v == true) {
+                      _chosen.add(i);
+                    } else {
+                      _chosen.remove(i);
+                    }
+                  }),
+                )
+              : _statusIcon(colors, status),
         ),
-        title: Text(
-          c.book.title,
-          maxLines: linesOf(context),
-          overflow: TextOverflow.ellipsis,
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+      ),
+      title: Text(c.book.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(details, maxLines: 1, overflow: TextOverflow.ellipsis),
+          if (flag != null)
             Text(
-              details,
-              maxLines: linesOf(context),
+              flag.$1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(color: flag.$2),
             ),
-            if (flag != null)
-              Text(
-                flag.$1,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(color: flag.$2),
+        ],
+      ),
+      // The format, as the book pickers show it: one width for all, so the
+      // icons share a centre line down the list.
+      trailing: SizedBox(
+        width: 60,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(typeIcon, size: 16, color: colors.onSurfaceVariant),
+            const SizedBox(height: 2),
+            Text(
+              typeLabel,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.visible,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: colors.onSurfaceVariant,
               ),
+            ),
           ],
-        ),
-        // The format, as the book pickers show it: one width for all, so the
-        // icons share a centre line down the list.
-        trailing: SizedBox(
-          width: 60,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(typeIcon, size: 16, color: colors.onSurfaceVariant),
-              const SizedBox(height: 2),
-              Text(
-                typeLabel,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.visible,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -530,7 +501,11 @@ class _ImportSheetState extends State<_ImportSheet> {
           color: colors.error,
           size: 22,
         ),
-        _ => Icon(Icons.schedule, color: colors.mutedText, size: 22),
+        _ => Icon(
+          Icons.schedule,
+          color: colors.onSurfaceVariant.withAlpha(120),
+          size: 22,
+        ),
       };
 
   static String _shelfLabel(int shelfId) => switch (shelfId) {

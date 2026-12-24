@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 class CoverLoadingPlaceholder extends StatefulWidget {
   final double width;
@@ -29,19 +28,8 @@ class _CoverLoadingPlaceholderState extends State<CoverLoadingPlaceholder>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
-    );
+    )..repeat(reverse: true);
     _anim = CurvedAnimation(parent: _controller, curve: Curves.easeInOut);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // A plain block with reduced motion: it never stops pulsing by itself.
-    if (reduceMotionOf(context)) {
-      _controller.value = 0;
-    } else if (!_controller.isAnimating) {
-      _controller.repeat(reverse: true);
-    }
   }
 
   @override

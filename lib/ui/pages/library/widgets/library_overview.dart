@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/domain/library_completeness.dart';
 import 'package:read_stats/ui/pages/library/widgets/link_states.dart';
 import 'package:read_stats/ui/widgets/edition_completeness.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// The colour of a library-wide share, on the books' own amber-to-green
 /// scale: counted in tenths, so 70% sits where 7/10 details would, and
@@ -91,57 +90,53 @@ class LibraryOverview extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Semantics(
-                container: true,
-                button: true,
-                child: InkWell(
-                  onTap: explain,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 12, 12),
-                    child: Row(
-                      children: [
-                        _LinkRing(
-                          full: total == 0 ? 0 : full / total,
-                          linked: library.linkedShare,
-                          fullColor: green,
-                          workColor: lime,
-                          label: '$linkedPercent%',
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Linked to Open Library',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
+              InkWell(
+                onTap: explain,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 12, 12),
+                  child: Row(
+                    children: [
+                      _LinkRing(
+                        full: total == 0 ? 0 : full / total,
+                        linked: library.linkedShare,
+                        fullColor: green,
+                        workColor: lime,
+                        label: '$linkedPercent%',
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Linked to Open Library',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                notLinked == 0 && workOnly == 0
-                                    ? 'Every book is fully linked'
-                                    : '${library.linked} of $total '
-                                          '${total == 1 ? 'book' : 'books'}',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: muted,
-                                ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              notLinked == 0 && workOnly == 0
+                                  ? 'Every book is fully linked'
+                                  : '${library.linked} of $total '
+                                        '${total == 1 ? 'book' : 'books'}',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: muted,
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                        Icon(Icons.info, size: 18, color: muted),
-                      ],
-                    ),
+                      ),
+                      Icon(Icons.info, size: 18, color: muted),
+                    ],
                   ),
                 ),
               ),
 
               // The three counts, each in its state's colour.
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: ShareRow(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
                   children: [
                     _Count(count: full, label: 'Fully linked', color: green),
                     _Count(count: workOnly, label: 'No edition', color: lime),
@@ -226,25 +221,21 @@ class _LinkRing extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ExcludeSemantics(
-            child: CircularProgressIndicator(
-              value: linked,
-              strokeWidth: 8,
-              strokeCap: StrokeCap.butt,
-              color: workColor,
-              backgroundColor: theme.colorScheme.onSurfaceVariant.withValues(
-                alpha: 0.15,
-              ),
+          CircularProgressIndicator(
+            value: linked,
+            strokeWidth: 8,
+            strokeCap: StrokeCap.butt,
+            color: workColor,
+            backgroundColor: theme.colorScheme.onSurfaceVariant.withValues(
+              alpha: 0.15,
             ),
           ),
-          ExcludeSemantics(
-            child: CircularProgressIndicator(
-              value: full,
-              strokeWidth: 8,
-              strokeCap: StrokeCap.butt,
-              color: fullColor,
-              backgroundColor: Colors.transparent,
-            ),
+          CircularProgressIndicator(
+            value: full,
+            strokeWidth: 8,
+            strokeCap: StrokeCap.butt,
+            color: fullColor,
+            backgroundColor: Colors.transparent,
           ),
           Center(
             child: Text(
@@ -271,30 +262,33 @@ class _Count extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        children: [
-          Text(
-            '$count',
-            style: theme.textTheme.titleLarge?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w800,
+    return Expanded(
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          children: [
+            Text(
+              '$count',
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w800,
+              ),
             ),
-          ),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -1,12 +1,9 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:read_stats/data/models/top_books_layout.dart';
 import 'package:read_stats/domain/badges.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// Ranked covers, each place the same book-cover shape — square audiobook art
 /// sits whole on a blur of itself, as in the Library grid — with its rank
@@ -88,7 +85,7 @@ class TopBooksGrid extends StatelessWidget {
                   child: Text(
                     '${i + 1}. ${books[i]['title'] ?? ''}'
                     '${(books[i]['author'] as String?)?.isNotEmpty == true ? ' — ${books[i]['author']}' : ''}',
-                    maxLines: linesOf(context),
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: _faded(i)
@@ -111,8 +108,7 @@ class TopBooksGrid extends StatelessWidget {
     const cols = 4;
     final w = (width - _gap * (cols - 1)) / cols;
     final h = w * 1.5;
-    final label = growWithText(context, _label);
-    final pitch = h + _labelGap + label + _gap;
+    final pitch = h + _labelGap + _label + _gap;
 
     final places = <Widget>[];
     // #1: two cells wide, and tall enough that its label lines up with the
@@ -125,7 +121,7 @@ class TopBooksGrid extends StatelessWidget {
         context,
         0,
         2 * w + _gap,
-        2 * pitch - _gap - _labelGap - growWithText(context, _bigLabel),
+        2 * pitch - _gap - _labelGap - _bigLabel,
         big: true,
       ),
     ));
@@ -144,7 +140,7 @@ class TopBooksGrid extends StatelessWidget {
     // Then rows of five, smaller, a short last one centred.
     const per = 5;
     final w5 = (width - _gap * (per - 1)) / per;
-    final pitch5 = w5 * 1.5 + _labelGap + label + _gap;
+    final pitch5 = w5 * 1.5 + _labelGap + _label + _gap;
     var top = 2 * pitch;
     while (i < n) {
       final size = min(per, n - i);
@@ -202,30 +198,11 @@ class TopBooksGrid extends StatelessWidget {
     final filled = i < books.length;
 
     Widget cover = filled
-        ? Semantics(
-            // In a card that opens as a whole, its covers are part of the card.
-            container: onCoverTap != null,
-            button: onCoverTap != null,
-            // Dragging, for screen readers.
-            customSemanticsActions: {
-              if (onMove != null && i > 0)
-                const CustomSemanticsAction(label: 'Move up a place'): () =>
-                    onMove!(i, i - 1),
-              if (onMove != null && i < books.length - 1)
-                const CustomSemanticsAction(label: 'Move down a place'): () =>
-                    onMove!(i, i + 1),
-            },
-            child: GestureDetector(
-              onTap: onCoverTap == null ? null : () => onCoverTap!(i),
-              child: _tile(context, books[i], i, w, h),
-            ),
+        ? GestureDetector(
+            onTap: onCoverTap == null ? null : () => onCoverTap!(i),
+            child: _tile(context, books[i], i, w, h),
           )
-        : Semantics(
-            container: onEmptyTap != null,
-            button: onEmptyTap != null,
-            label: onEmptyTap == null ? null : 'Place ${i + 1}, empty',
-            child: GestureDetector(onTap: onEmptyTap, child: _empty(context, w, h)),
-          );
+        : GestureDetector(onTap: onEmptyTap, child: _empty(context, w, h));
 
     final move = onMove;
     if (move != null) {
@@ -268,12 +245,8 @@ class TopBooksGrid extends StatelessWidget {
           cover,
           const SizedBox(height: _labelGap),
           SizedBox(
-            height: growWithText(context, big ? _bigLabel : _label),
-            // Read with the cover, or with the slot when it can be tapped.
-            child: ExcludeSemantics(
-              excluding: filled || onEmptyTap != null,
-              child: Center(child: _rank(context, i, filled, big: big)),
-            ),
+            height: big ? _bigLabel : _label,
+            child: Center(child: _rank(context, i, filled, big: big)),
           ),
         ],
       ),
@@ -286,12 +259,11 @@ class TopBooksGrid extends StatelessWidget {
     final theme = Theme.of(context);
     final medal = filled ? _medal(i) : null;
     final color = medal ??
-        (i == 0 && filled ? theme.colorScheme.accentText : theme.colorScheme.onSurfaceVariant);
+        (i == 0 && filled ? accent : theme.colorScheme.onSurfaceVariant);
     final text = Text(
       '${i + 1}',
       style: (big ? theme.textTheme.titleSmall : theme.textTheme.labelMedium)
-          ?.copyWith(fontWeight: FontWeight.w700,
-              color: theme.colorScheme.readable(color)),
+          ?.copyWith(fontWeight: FontWeight.w700, color: color),
     );
     if (medal == null) return text;
     return Row(
@@ -325,21 +297,13 @@ class TopBooksGrid extends StatelessWidget {
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(6),
-          child: CoverSemantics(
-            // Its place and title, unless the list underneath has both and
-            // the cover does nothing.
-            label: layout.showTitles && onCoverTap == null
-                ? null
-                : '${i + 1}, ${book['title'] ?? ''}',
-            child: path != null && path.isNotEmpty
-                ? BookCoverFill(
-                    path: path,
-                    semanticLabel: null,
-                    shape: book['cover_shape'] as int?,
-                    fallback: fallback,
-                  )
-                : fallback,
-          ),
+          child: path != null && path.isNotEmpty
+              ? BookCoverFill(
+                  path: path,
+                  shape: book['cover_shape'] as int?,
+                  fallback: fallback,
+                )
+              : fallback,
         ),
       ),
     );

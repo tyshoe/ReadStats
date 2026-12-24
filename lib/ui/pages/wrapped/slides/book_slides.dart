@@ -95,12 +95,7 @@ class BigBooksSlide extends StatelessWidget {
               lift: 48,
               child: Transform.rotate(
                 angle: -0.05,
-                child: WrappedCover(
-                  book: hero,
-                  semanticLabel: null,
-                  width: 104,
-                  palette: palette,
-                ),
+                child: WrappedCover(book: hero, width: 104, palette: palette),
               ),
             ),
             const SizedBox(width: 18),
@@ -298,15 +293,10 @@ class _RankRow extends StatelessWidget {
             style: WrappedType.title(
               context,
               size: 15,
-            ).copyWith(color: Colors.white.withValues(alpha: 0.85)),
+            ).copyWith(color: Colors.white.withValues(alpha: 0.6)),
           ),
         ),
-        WrappedCover(
-          book: book,
-          semanticLabel: null,
-          width: 26,
-          palette: palette,
-        ),
+        WrappedCover(book: book, width: 26, palette: palette),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -568,12 +558,7 @@ class TopBooksSlide extends StatelessWidget {
                   child: child,
                 ),
               ),
-              child: WrappedCover(
-                book: hero,
-                semanticLabel: null,
-                width: 128,
-                palette: palette,
-              ),
+              child: WrappedCover(book: hero, width: 128, palette: palette),
             ),
           ],
         ),
@@ -680,7 +665,7 @@ class _Medal extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = rank <= 3
         ? _colors[rank - 1]
-        : Colors.white.withValues(alpha: 0.85);
+        : Colors.white.withValues(alpha: 0.6);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -717,12 +702,7 @@ class _TopRow extends StatelessWidget {
     return Row(
       children: [
         SizedBox(width: 46, child: _Medal(rank: rank)),
-        WrappedCover(
-          book: book,
-          semanticLabel: null,
-          width: 30,
-          palette: palette,
-        ),
+        WrappedCover(book: book, width: 30, palette: palette),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -818,7 +798,6 @@ class _AskSlide extends StatelessWidget {
                     end: 0.5 + i * 0.04,
                     child: WrappedCover(
                       book: books[i],
-                      semanticLabel: books[i].title,
                       width: width,
                       palette: palette,
                     ),
@@ -867,32 +846,28 @@ class _EditChip extends StatelessWidget {
     return Material(
       color: Colors.white.withValues(alpha: 0.14),
       shape: const StadiumBorder(),
-      child: Semantics(
-        container: true,
-        button: true,
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const StadiumBorder(),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.format_list_numbered,
-                  size: 16,
-                  color: Colors.white,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  label,
-                  style: WrappedType.caption(
-                    context,
-                    alpha: 0.95,
-                  ).copyWith(fontWeight: FontWeight.w600),
-                ),
-              ],
-            ),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const StadiumBorder(),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.format_list_numbered,
+                size: 16,
+                color: Colors.white,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: WrappedType.caption(
+                  context,
+                  alpha: 0.95,
+                ).copyWith(fontWeight: FontWeight.w600),
+              ),
+            ],
           ),
         ),
       ),
@@ -1159,7 +1134,7 @@ class _AuthorRow extends StatelessWidget {
               style: WrappedType.title(
                 context,
                 size: 15,
-              ).copyWith(color: Colors.white.withValues(alpha: 0.85)),
+              ).copyWith(color: Colors.white.withValues(alpha: 0.6)),
             ),
           ),
           Expanded(
@@ -1233,7 +1208,6 @@ class _CoverFan extends StatelessWidget {
               },
               child: WrappedCover(
                 book: shown[i],
-                semanticLabel: shown[i].title,
                 width: coverWidth,
                 palette: palette,
               ),

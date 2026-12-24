@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/recap_cover.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// The books the month finished: the best of them set apart as the book of
 /// the month, when one clearly is, and the rest standing on a shelf.
@@ -41,14 +39,10 @@ class RecapShelf extends StatelessWidget {
   Widget _tappable(RecapBook book, Widget child) {
     final tap = onBookTap;
     if (tap == null) return child;
-    return Semantics(
-      container: true,
-      button: true,
-      child: GestureDetector(
-        onTap: () => tap(book.id),
-        behavior: HitTestBehavior.opaque,
-        child: child,
-      ),
+    return GestureDetector(
+      onTap: () => tap(book.id),
+      behavior: HitTestBehavior.opaque,
+      child: child,
     );
   }
 
@@ -74,14 +68,12 @@ class RecapShelf extends StatelessWidget {
                       color: starColor,
                     ),
                     const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        'BOOK OF THE MONTH',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.4,
-                          color: cs.onSurfaceVariant,
-                        ),
+                    Text(
+                      'BOOK OF THE MONTH',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.4,
+                        color: cs.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -100,7 +92,7 @@ class RecapShelf extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     book.author,
-                    maxLines: linesOf(context),
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: cs.onSurfaceVariant,
@@ -108,22 +100,20 @@ class RecapShelf extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: 10),
-                Wrap(
-                  spacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+                Row(
                   children: [
                     RecapStars(rating: book.rating, size: 18),
+                    const SizedBox(width: 6),
                     Text(
                       book.rating.toStringAsFixed(1),
                       style: theme.textTheme.labelLarge?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    if (book.timesFinished > 1)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 4),
-                        child: _RereadMark(times: book.timesFinished),
-                      ),
+                    if (book.timesFinished > 1) ...[
+                      const SizedBox(width: 10),
+                      _RereadMark(times: book.timesFinished),
+                    ],
                   ],
                 ),
               ],
@@ -140,7 +130,7 @@ class RecapShelf extends StatelessWidget {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     return SizedBox(
-      height: _shelfCoverHeight + 10 + growWithText(context, 52),
+      height: _shelfCoverHeight + 62,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -172,18 +162,14 @@ class RecapShelf extends StatelessWidget {
               return _tappable(
                 book,
                 SizedBox(
-                  width: hasLargeText(context)
-                      ? growWithText(context, _shelfCoverWidth) * 0.75
-                      : _shelfCoverWidth,
+                  width: _shelfCoverWidth,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SizedBox(
                         height: _shelfCoverHeight,
                         child: Align(
-                          alignment: hasLargeText(context)
-                              ? Alignment.bottomLeft
-                              : Alignment.bottomCenter,
+                          alignment: Alignment.bottomCenter,
                           child: RecapCover(
                             book: book,
                             width: _shelfCoverWidth,
@@ -194,7 +180,7 @@ class RecapShelf extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
                       SizedBox(
-                        height: growWithText(context, 14),
+                        height: 14,
                         child: Row(
                           children: [
                             if (book.rating > 0) ...[
@@ -249,10 +235,9 @@ class _RereadMark extends StatelessWidget {
     final theme = Theme.of(context);
     return Text(
       '×$times',
-      semanticsLabel: 'Finished $times times',
       style: theme.textTheme.labelSmall?.copyWith(
         fontWeight: FontWeight.w800,
-        color: theme.colorScheme.accentText,
+        color: theme.colorScheme.primary,
       ),
     );
   }

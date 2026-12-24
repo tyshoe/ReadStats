@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
 import 'package:read_stats/ui/pages/share/share_look.dart';
 import 'package:read_stats/ui/pages/share/share_models.dart';
@@ -407,7 +406,6 @@ class _CalendarCard extends StatelessWidget {
               angle: 0.1,
               child: ShareCover(
                 book: ShareBook.fromRecap(books[1]),
-                semanticLabel: books[1].title,
                 maxWidth: cell.width * 0.84,
                 maxHeight: cell.height * 0.84,
                 shadow: false,
@@ -418,7 +416,6 @@ class _CalendarCard extends StatelessWidget {
             offset: Offset(-cell.width * 0.06, 0),
             child: ShareCover(
               book: top,
-              semanticLabel: top.title,
               maxWidth: cell.width * 0.88,
               maxHeight: cell.height * 0.88,
             ),
@@ -426,7 +423,6 @@ class _CalendarCard extends StatelessWidget {
         ] else
           ShareCover(
             book: top,
-            semanticLabel: top.title,
             maxWidth: cell.width,
             maxHeight: cell.height,
             shadow: false,
@@ -554,22 +550,6 @@ class _StatsCard extends StatelessWidget {
                 if (recap.activeDays >= _minDays) ...[
                   const SizedBox(height: 20),
                   ShareDayBars(
-                    semanticLabel: describeChart(
-                      [
-                        for (var d = 1; d <= daysSoFar; d++)
-                          ChartPoint(
-                            DateFormat(
-                              'MMMM d',
-                            ).format(DateTime(recap.year, recap.month, d)),
-                            byDay[d] ?? 0,
-                          ),
-                      ],
-                      lead: 'By day',
-                      unit: 'day',
-                      amount: timed
-                          ? spokenMinutes
-                          : (v) => spokenCount(v, 'page'),
-                    ),
                     bars: [
                       for (var d = 1; d <= recap.daysInMonth; d++)
                         d > daysSoFar ? null : byDay[d] ?? 0,
@@ -699,7 +679,6 @@ class _TopBookCard extends StatelessWidget {
         const SizedBox(height: 14),
         ShareCover(
           book: book,
-          semanticLabel: title ? null : book.title,
           maxWidth: env.box.width * 0.86,
           maxHeight: env.box.height - taken,
         ),

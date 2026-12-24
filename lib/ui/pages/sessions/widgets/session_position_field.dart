@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:read_stats/ui/pages/sessions/widgets/session_progress_bar.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
-import 'package:read_stats/ui/widgets/tap_area.dart';
 
 /// Where an audiobook session started and stopped, as the session form and
 /// the post-timer page edit it.
@@ -331,10 +329,8 @@ class SessionPositionField extends StatelessWidget {
   Widget _buildModeMenu(ThemeData theme) {
     const labels = ['Time left', 'Time played', 'Duration'];
     final current = !position.byRange ? 2 : position.countsDown ? 0 : 1;
-    final color = theme.colorScheme.accentText;
-    return TapArea(
-      alignment: Alignment.centerRight,
-      child: PopupMenuButton<int>(
+    final color = theme.colorScheme.primary;
+    return PopupMenuButton<int>(
       initialValue: current,
       tooltip: 'How to log this session',
       onSelected: (picked) {
@@ -349,23 +345,18 @@ class SessionPositionField extends StatelessWidget {
         for (var i = 0; i < labels.length; i++)
           PopupMenuItem(value: i, child: Text(labels[i])),
       ],
-      child: Semantics(
-        // A popup menu around its own label says no role.
-        button: true,
-        child: Padding(
-          padding: const EdgeInsets.only(left: 8, top: 4, bottom: 4),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                labels[current],
-                style: theme.textTheme.labelLarge?.copyWith(color: color),
-              ),
-              Icon(Icons.arrow_drop_down, size: 20, color: color),
-            ],
-          ),
+      child: Padding(
+        padding: const EdgeInsets.only(left: 8, top: 4, bottom: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              labels[current],
+              style: theme.textTheme.labelLarge?.copyWith(color: color),
+            ),
+            Icon(Icons.arrow_drop_down, size: 20, color: color),
+          ],
         ),
-      ),
       ),
     );
   }
@@ -376,7 +367,7 @@ class SessionPositionField extends StatelessWidget {
     final start = position.startTime;
     final button = TextButton.styleFrom(
       padding: const EdgeInsets.symmetric(horizontal: 8),
-      minimumSize: const Size(56, 32),
+      visualDensity: VisualDensity.compact,
     );
     if (start == null || position.editingStart || position.isBackwards) {
       return Padding(

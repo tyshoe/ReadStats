@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// The book's latest sessions, newest first, each opening its edit form;
 /// a link to the rest when there are more. On a book read more than once, a
@@ -54,7 +53,7 @@ class BookSessionsSection extends StatelessWidget {
                     indent: 64,
                     color: cs.outlineVariant.withValues(alpha: 0.5),
                   ),
-                _row(context, theme, shown[i]),
+                _row(theme, shown[i]),
               ],
             ],
           ),
@@ -63,7 +62,7 @@ class BookSessionsSection extends StatelessWidget {
     );
   }
 
-  Widget _row(BuildContext context, ThemeData theme, Map<String, dynamic> s) {
+  Widget _row(ThemeData theme, Map<String, dynamic> s) {
     final cs = theme.colorScheme;
     final date = DetailFormat.parse(s['date']);
     final minutes = (s['duration_minutes'] as int?) ?? 0;
@@ -81,77 +80,74 @@ class BookSessionsSection extends StatelessWidget {
       color: cs.onSurfaceVariant,
     );
 
-    return Semantics(
-      button: true,
-      child: InkWell(
-        onTap: () => onTapSession(s),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-          child: Row(
-            children: [
-              // Day of the month over its month, like a calendar tile.
-              SizedBox(
-                width: 36,
-                child: Column(
-                  children: [
-                    Text(
-                      date == null ? '–' : DateFormat('d').format(date),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        height: 1.1,
-                      ),
-                    ),
-                    Text(
-                      date == null
-                          ? ''
-                          : DateFormat('MMM').format(date).toUpperCase(),
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: cs.onSurfaceVariant,
-                        letterSpacing: 0.6,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      date == null ? '' : DateFormat('EEEE').format(date),
-                      maxLines: linesOf(context),
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (subtitle.isNotEmpty)
-                      Text(
-                        subtitle,
-                        maxLines: linesOf(context),
-                        overflow: TextOverflow.ellipsis,
-                        style: muted,
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+    return InkWell(
+      onTap: () => onTapSession(s),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+        child: Row(
+          children: [
+            // Day of the month over its month, like a calendar tile.
+            SizedBox(
+              width: 36,
+              child: Column(
                 children: [
-                  if (minutes > 0)
-                    Text(
-                      DetailFormat.time(minutes),
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                  Text(
+                    date == null ? '–' : DateFormat('d').format(date),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      height: 1.1,
                     ),
-                  if (detail.isNotEmpty) Text(detail, style: muted),
+                  ),
+                  Text(
+                    date == null
+                        ? ''
+                        : DateFormat('MMM').format(date).toUpperCase(),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: cs.onSurfaceVariant,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
                 ],
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    date == null ? '' : DateFormat('EEEE').format(date),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (subtitle.isNotEmpty)
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: muted,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (minutes > 0)
+                  Text(
+                    DetailFormat.time(minutes),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                if (detail.isNotEmpty) Text(detail, style: muted),
+              ],
+            ),
+          ],
         ),
       ),
     );

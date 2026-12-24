@@ -3,7 +3,6 @@ import 'package:intl/intl.dart';
 import 'package:read_stats/data/models/goal.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
 import 'package:read_stats/ui/widgets/goals_summary.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// How the reader's goals came out for the recap's month: each monthly goal
 /// met or how far short, each yearly goal where it stood when the month ended
@@ -77,27 +76,32 @@ class _RecapGoalRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                EndsRow(
-                  start: Wrap(
-                    spacing: 6,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
+                Row(
+                  children: [
                     Text(
                       metric.label,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    Text(_period, style: muted),
-                    ],
-                  ),
-                  end: GoalTally(
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        _period,
+                        style: muted,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const Spacer(),
+                    GoalTally(
                       metric: metric,
                       actual: goal.actual,
                       target: goal.target,
                       met: goal.met,
                       completionColor: completion,
                     ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 GoalBar(

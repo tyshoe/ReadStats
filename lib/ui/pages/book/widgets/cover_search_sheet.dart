@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
-import 'package:read_stats/ui/themes/app_theme.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Full-screen cover search backed by Open Library. Prefilled with the book's
@@ -101,7 +100,6 @@ class _CoverSearchSheetState extends State<CoverSearchSheet> {
           if (hasText)
             IconButton(
               icon: const Icon(Icons.close),
-              tooltip: 'Clear search',
               onPressed: () => setState(() => _searchController.clear()),
             ),
         ],
@@ -122,7 +120,6 @@ class _CoverSearchSheetState extends State<CoverSearchSheet> {
         title: "You're offline",
         message: _error,
         action: FilledButton.tonal(
-          style: AppTheme.tonalButton(context),
           onPressed: () => _search(_searchController.text),
           child: const Text('Try Again'),
         ),
@@ -156,7 +153,6 @@ class _CoverSearchSheetState extends State<CoverSearchSheet> {
         final url = _covers[index];
         return _CoverTile(
           url: url,
-          label: 'Cover ${index + 1} of ${_covers.length}',
           onTap: () => Navigator.of(context).pop(url),
         );
       },
@@ -166,16 +162,9 @@ class _CoverSearchSheetState extends State<CoverSearchSheet> {
 
 class _CoverTile extends StatelessWidget {
   final String url;
-
-  /// All that tells one from the next to a screen reader.
-  final String label;
   final VoidCallback onTap;
 
-  const _CoverTile({
-    required this.url,
-    required this.label,
-    required this.onTap,
-  });
+  const _CoverTile({required this.url, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -186,11 +175,7 @@ class _CoverTile extends StatelessWidget {
         color: theme.colorScheme.surfaceContainerHighest,
         child: InkWell(
           onTap: onTap,
-          child: Semantics(
-            button: true,
-            label: label,
-            excludeSemantics: true,
-            child: Image.network(
+          child: Image.network(
             url,
             fit: BoxFit.cover,
             loadingBuilder: (_, child, progress) {
@@ -214,7 +199,6 @@ class _CoverTile extends StatelessWidget {
                 Icons.broken_image_outlined,
                 color: theme.colorScheme.outlineVariant,
               ),
-            ),
             ),
           ),
         ),
@@ -250,13 +234,10 @@ class _CenteredMessage extends StatelessWidget {
             Icon(icon, size: 56, color: iconColor),
             if (title != null) ...[
               const SizedBox(height: 16),
-              Semantics(
-                header: true,
-                child: Text(
-                  title!,
-                  style: theme.textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.bold),
-                ),
+              Text(
+                title!,
+                style: theme.textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
             ],
             if (message != null) ...[

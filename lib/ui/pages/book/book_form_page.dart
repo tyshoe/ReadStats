@@ -37,7 +37,6 @@ import 'package:read_stats/ui/pages/book/widgets/title_case_field.dart';
 import 'package:read_stats/ui/pages/book_search/edition_picker_page.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/themes/app_theme.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
@@ -1137,6 +1136,7 @@ class _BookFormPageState extends State<BookFormPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final accentColor = widget.settingsViewModel.accentColorNotifier.value;
     final bool isAudiobook = _selectedBookType == 3;
 
     return Scaffold(
@@ -1419,7 +1419,7 @@ class _BookFormPageState extends State<BookFormPage> {
                     ? null
                     : _saveBook,
                 style: FilledButton.styleFrom(
-                  backgroundColor: theme.colorScheme.accentFill,
+                  backgroundColor: accentColor,
                   minimumSize: const Size.fromHeight(48),
                 ),
                 child: Text(widget.isEditing ? 'Update Book' : 'Save Book'),

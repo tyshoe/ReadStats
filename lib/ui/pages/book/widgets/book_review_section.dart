@@ -1,8 +1,6 @@
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
-import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// The reader's review, four lines until tapped open; with none yet, a
 /// "Write a review" row.
@@ -30,27 +28,23 @@ class _BookReviewSectionState extends State<BookReviewSection> {
     final review = widget.review.trim();
 
     if (review.isEmpty) {
-      return Padding(
-        // The room a heading would bring.
-        padding: const EdgeInsets.only(top: 12),
-        child: DetailCard(
-          onTap: widget.onEdit,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Row(
-            children: [
-              Icon(FluentIcons.compose_16_filled, size: 20, color: cs.primary),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Write a review',
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+      return DetailCard(
+        onTap: widget.onEdit,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Icon(FluentIcons.compose_16_filled, size: 20, color: cs.primary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Write a review',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-              Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
-            ],
-          ),
+            ),
+            Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
+          ],
         ),
       );
     }
@@ -80,10 +74,7 @@ class _BookReviewSectionState extends State<BookReviewSection> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   AnimatedSize(
-                    duration: motionDuration(
-                      context,
-                      const Duration(milliseconds: 200),
-                    ),
+                    duration: const Duration(milliseconds: 200),
                     alignment: Alignment.topCenter,
                     child: Text(
                       review,
@@ -99,7 +90,7 @@ class _BookReviewSectionState extends State<BookReviewSection> {
                     Text(
                       _expanded ? 'Show less' : 'Read more',
                       style: theme.textTheme.labelLarge?.copyWith(
-                        color: cs.accentText,
+                        color: cs.primary,
                       ),
                     ),
                   ],

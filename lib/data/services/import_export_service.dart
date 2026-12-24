@@ -379,12 +379,6 @@ class ImportExportService {
       for (final r in await SeriesRepository().readingOrderRows())
         [r['series_name'].toString(), r['reading_order'].toString()],
     ]);
-    // Up Next, in the reader's order. Older versions ignore the file.
-    addCsv('planner_data', [
-      ['book_id', 'date_added'],
-      for (final b in await PlannerRepository().getPlannerBooks())
-        [b.bookId.toString(), b.dateAdded],
-    ]);
     addCsv('wrapped_picks_data', [
       ['year', 'book_id'],
       for (final e in RecapStore.instance.bookOfYearPicks.entries)
@@ -870,7 +864,7 @@ class ImportExportService {
       List<List<dynamic>> csvRows(String prefix) {
         for (final entry in unpacked.csvs.entries) {
           if (entry.key.startsWith(prefix)) {
-            final rows = _csvRows(entry.value);
+            final rows = const CsvToListConverter().convert(entry.value);
             return rows.length <= 1 ? const [] : rows.skip(1).toList();
           }
         }
@@ -1001,7 +995,6 @@ class ImportExportService {
             'reading_order': int.tryParse(row[1].toString()),
           },
     ]);
-    await _parseAndInsertPlanner(csvRows('planner_data'));
     // Book ids survive a restore, so the picks point at the same books.
     // Replaced even when the backup has none: whatever was chosen before
     // pointed at the books just replaced.
@@ -1053,7 +1046,7 @@ class ImportExportService {
   /// Import a single CSV from the old per-type export, identifying the table
   /// by its header row.
   Future<ImportExportResult> _importLegacyCsv(String csvString) async {
-    final rows = _csvRows(csvString);
+    final rows = const CsvToListConverter().convert(csvString);
     if (rows.length <= 1) throw Exception('CSV has no data rows.');
 
     final header =
@@ -1213,14 +1206,6 @@ class ImportExportService {
   }
 
 
-  /// A ReadStats CSV's rows, every cell as text: read as a number, an ISBN
-  /// would lose its leading zeros.
-  static List<List<dynamic>> _csvRows(String csv) =>
-      const CsvToListConverter(shouldParseNumbers: false).convert(csv);
-
-  static bool _isTrue(dynamic value) =>
-      const {'1', 'true'}.contains(value.toString().toLowerCase());
-
   String? _nullableString(dynamic value) {
     if (value == null) return null;
     final s = value.toString().trim();
@@ -1235,20 +1220,20 @@ class ImportExportService {
         // Legacy exports include is_complete at index 6. Use it only to
         // backfill date_finished when importing old CSVs that predate the
         // date_finished field.
-        final wasComplete = _isTrue(row[6]);
+        final wasComplete = row[6] == 1 || row[6].toString().toLowerCase() == 'true';
         final dateAdded = DateUtils.parseAndFormatDate(row[9].toString());
         final dateFinished = row[11]?.toString().isNotEmpty == true
             ? DateUtils.parseAndFormatOptionalDate(row[11].toString())
             : (wasComplete ? dateAdded : null);
 
         books.add(Book(
-          id: int.parse(row[0].toString()),
+          id: row[0] ?? 0,
           title: row[1].toString(),
           author: row[2].toString(),
           wordCount: int.tryParse(row[3].toString()),
           pageCount: int.tryParse(row[4].toString()),
           rating: double.tryParse(row[5].toString()),
-          isFavorite: _isTrue(row[7]),
+          isFavorite: row[7] == 1 || row[7].toString().toLowerCase() == 'true',
           bookTypeId: int.tryParse(row[8].toString()) ?? 0,
           dateAdded: dateAdded,
           dateStarted: row[10]?.toString().isNotEmpty == true
@@ -1383,20 +1368,5 @@ class ImportExportService {
     return bookTags.length;
   }
 
-  /// Up Next from a backup, its rows already in order. Absent from backups
-  /// made before it was included, which leave it empty. A row whose book
-  /// didn't come back is left out rather than failing the restore.
-  Future<void> _parseAndInsertPlanner(List<List<dynamic>> rows) async {
-    if (rows.isEmpty) return;
-    final books = {for (final b in await bookRepository.getBooks()) b.id};
-    for (final row in rows) {
-      if (row.length < 2) continue;
-      final id = int.tryParse(row[0].toString());
-      // Removed as it is added, so a book listed twice goes in once.
-      if (id == null || !books.remove(id)) continue;
-      await PlannerRepository()
-          .addPlannerRow({'book_id': id, 'date_added': row[1].toString()});
-    }
-  }
 
 }

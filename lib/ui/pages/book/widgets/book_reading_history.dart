@@ -148,83 +148,80 @@ class _ReadRow extends StatelessWidget {
     final cs = theme.colorScheme;
     final rating = read.rating;
 
-    return Semantics(
-      button: true,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: read.isReading
-                      ? cs.primaryContainer
-                      : cs.surfaceContainerHighest,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  ReadText.icon(read),
-                  size: 18,
-                  color: read.isReading ? cs.onPrimaryContainer : cs.onSurfaceVariant,
-                ),
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: read.isReading
+                    ? cs.primaryContainer
+                    : cs.surfaceContainerHighest,
+                shape: BoxShape.circle,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            'Read $number · ${ReadText.status(read)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
+              child: Icon(
+                ReadText.icon(read),
+                size: 18,
+                color: read.isReading ? cs.onPrimaryContainer : cs.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'Read $number · ${ReadText.status(read)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                        if (rating != null) ...[
-                          const SizedBox(width: 8),
-                          const Icon(
-                            Icons.star_rounded,
-                            size: 16,
-                            color: Color(0xFFFBCB04),
-                          ),
-                          const SizedBox(width: 2),
-                          Text(
-                            rating == rating.roundToDouble()
-                                ? rating.toStringAsFixed(1)
-                                : '$rating',
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                        ],
+                      ),
+                      if (rating != null) ...[
+                        const SizedBox(width: 8),
+                        const Icon(
+                          Icons.star_rounded,
+                          size: 16,
+                          color: Color(0xFFFBCB04),
+                        ),
+                        const SizedBox(width: 2),
+                        Text(
+                          rating == rating.roundToDouble()
+                              ? rating.toStringAsFixed(1)
+                              : '$rating',
+                          style: theme.textTheme.bodyMedium,
+                        ),
                       ],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    ReadText.dates(read, dateFormat),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: cs.onSurfaceVariant,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      ReadText.dates(read, dateFormat),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: cs.onSurfaceVariant,
-                      ),
+                  ),
+                  Text(
+                    totals.describe(isAudio),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: cs.onSurfaceVariant,
                     ),
-                    Text(
-                      totals.describe(isAudio),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: cs.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
-            ],
-          ),
+            ),
+            Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
+          ],
         ),
       ),
     );

@@ -10,12 +10,7 @@ class EmptyLibrary extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Image.asset(
-            'assets/images/carl.png',
-            excludeFromSemantics: true,
-            width: 100,
-            height: 100,
-          ),
+          Image.asset('assets/images/carl.png', width: 100, height: 100),
           const SizedBox(height: 16),
           Text(
             'Carl is hungry, add a book to your library',

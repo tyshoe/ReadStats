@@ -5,7 +5,6 @@ import 'package:read_stats/data/models/read.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/domain/read_history.dart';
 import 'package:read_stats/ui/themes/app_theme.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// A book's Started and Finished dates as a page edits them, and what moving
 /// the book to a shelf does to them. The session pages and the book page's
@@ -276,56 +275,54 @@ class PickerField extends StatelessWidget {
     return Material(
       color: theme.colorScheme.surfaceContainerHighest,
       borderRadius: BorderRadius.circular(12),
-      child: Semantics(
-        container: true,
-        button: true,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: EdgeInsets.only(left: 12, right: onClear == null ? 12 : 0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        label,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        value,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyLarge,
-                      ),
-                    ],
-                  ),
-                  ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                  ],
                 ),
-                if (onClear != null)
-                  // Shorter than the two lines beside it, so a date appearing
-                  // or being cleared doesn't change the field's height.
-                  IconButton(
-                      iconSize: 18,
-                      icon: const Icon(Icons.clear),
-                      tooltip: 'Clear ${label.toLowerCase()} date',
-                      color: theme.colorScheme.onSurfaceVariant,
-                      onPressed: onClear,
-                  )
-                else ...[
-                  const SizedBox(width: 8),
-                  Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant),
-                ],
-              ],
-            ),
+              ),
+              const SizedBox(width: 8),
+              if (onClear != null)
+                // Sized to the icon it replaces, so a date appearing or being
+                // cleared doesn't change the field's height.
+                SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    iconSize: 18,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.clear),
+                    color: theme.colorScheme.onSurfaceVariant,
+                    onPressed: onClear,
+                  ),
+                )
+              else
+                Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant),
+            ],
           ),
         ),
       ),
@@ -371,21 +368,26 @@ class ReadingDatesRow extends StatelessWidget {
         Text("This book's reading dates",
             style: Theme.of(context).textTheme.bodyMedium),
         const SizedBox(height: 8),
-        ShareRow(
+        Row(
           children: [
-            PickerField(
-              label: startedLabel,
-              value: _format(started),
-              icon: Icons.calendar_today,
-              onTap: onPickStarted,
-              onClear: started == null ? null : onClearStarted,
+            Expanded(
+              child: PickerField(
+                label: startedLabel,
+                value: _format(started),
+                icon: Icons.calendar_today,
+                onTap: onPickStarted,
+                onClear: started == null ? null : onClearStarted,
+              ),
             ),
-            PickerField(
-              label: finishedLabel,
-              value: _format(finished),
-              icon: Icons.event_available,
-              onTap: onPickFinished,
-              onClear: finished == null ? null : onClearFinished,
+            const SizedBox(width: 8),
+            Expanded(
+              child: PickerField(
+                label: finishedLabel,
+                value: _format(finished),
+                icon: Icons.event_available,
+                onTap: onPickFinished,
+                onClear: finished == null ? null : onClearFinished,
+              ),
             ),
           ],
         ),

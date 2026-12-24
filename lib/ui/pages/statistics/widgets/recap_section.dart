@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// One chapter of the recap: a numbered heading run out to a hairline, then
 /// its content. The numbers count only the chapters a month has, so a month
@@ -42,30 +40,17 @@ class RecapSection extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(
             children: [
-              ExcludeSemantics(
-                child: Text(
-                  number.toString().padLeft(2, '0'),
-                  style: label?.copyWith(color: cs.accentText),
-                ),
+              Text(
+                number.toString().padLeft(2, '0'),
+                style: label?.copyWith(color: cs.primary),
               ),
               const SizedBox(width: 10),
-              // The rule gives way to the title where both don't fit.
-              Flexible(
-                flex: hasLargeText(context) ? 1 : 0,
-                fit: hasLargeText(context) ? FlexFit.tight : FlexFit.loose,
-                child: Semantics(
-                  container: true,
-                  header: true,
-                  child: Text(
-                    title.toUpperCase(),
-                    semanticsLabel: title,
-                    style: label?.copyWith(color: cs.onSurface),
-                  ),
-                ),
+              Text(
+                title.toUpperCase(),
+                style: label?.copyWith(color: cs.onSurface),
               ),
               const SizedBox(width: 12),
-              if (!hasLargeText(context))
-                Expanded(child: Container(height: 1, color: cs.outlineVariant)),
+              Expanded(child: Container(height: 1, color: cs.outlineVariant)),
               if (trailing != null) ...[
                 const SizedBox(width: 12),
                 Text(

@@ -1,19 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:read_stats/domain/chart_descriptions.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
-import 'package:read_stats/ui/widgets/chart_semantics.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
-import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// One bucket of the strip: what it's called and the total behind it.
 class HabitBar {
   final String label;
   final int value;
 
-  /// [label] in full, for screen readers: "Sunday" for "Sun".
-  final String? name;
-
-  const HabitBar(this.label, this.value, {this.name});
+  const HabitBar(this.label, this.value);
 }
 
 /// A short strip of bars for the "when do you read" charts.
@@ -34,14 +26,6 @@ class HabitBarChart extends StatelessWidget {
   /// weekday column is about forty pixels wide.
   final String Function(int) valueFormatter;
 
-  /// A total in words, for screen readers.
-  final String Function(int) spokenFormatter;
-
-  /// What the bars are, for screen readers: "By day of the week", and one of
-  /// them: "day".
-  final String lead;
-  final String unit;
-
   /// Shown in place of the bars when every bucket is empty.
   final String emptyMessage;
 
@@ -51,9 +35,6 @@ class HabitBarChart extends StatelessWidget {
     required this.bars,
     required this.color,
     required this.valueFormatter,
-    required this.spokenFormatter,
-    required this.lead,
-    required this.unit,
     required this.emptyMessage,
   });
 
@@ -91,32 +72,20 @@ class HabitBarChart extends StatelessWidget {
                   child: Text(
                     emptyMessage,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.mutedText,
+                      color: theme.colorScheme.onSurface.withAlpha(120),
                     ),
                   ),
                 ),
               )
             else
-              ChartSemantics(
-                label: describeChart(
-                  [for (final b in bars) ChartPoint(b.name ?? b.label, b.value)],
-                  lead: lead,
-                  unit: unit,
-                  amount: spokenFormatter,
-                ),
-                steps: [
-                  for (final b in bars)
-                    '${b.name ?? b.label}, ${spokenFormatter(b.value)}',
-                ],
-                child: Row(
+              Row(
                 // Bottom-aligned so the bars share a baseline and the labels
                 // under them line up whatever height the bars come out at.
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   for (final bar in bars)
-                    Expanded(child: _buildBar(context, theme, bar, maxValue)),
+                    Expanded(child: _buildBar(theme, bar, maxValue)),
                 ],
-              ),
               ),
           ],
         ),
@@ -124,9 +93,9 @@ class HabitBarChart extends StatelessWidget {
     );
   }
 
-  Widget _buildBar(BuildContext context, ThemeData theme, HabitBar bar, int maxValue) {
+  Widget _buildBar(ThemeData theme, HabitBar bar, int maxValue) {
     final isPeak = bar.value == maxValue;
-    final muted = theme.colorScheme.mutedText;
+    final muted = theme.colorScheme.onSurface.withAlpha(120);
     // An empty bucket keeps a sliver of track so the row still reads as seven
     // days; anything logged gets at least 4px, or a ten-minute Tuesday beside
     // a six-hour Sunday would round away to nothing.
@@ -144,7 +113,7 @@ class HabitBarChart extends StatelessWidget {
           // below — nothing in the column changes height while the bars are
           // animating, so the card can't breathe as the year filter swaps.
           SizedBox(
-            height: growWithText(context, 16),
+            height: 16,
             child: bar.value == 0
                 ? const SizedBox.shrink()
                 : FittedBox(
@@ -165,7 +134,7 @@ class HabitBarChart extends StatelessWidget {
             child: Align(
               alignment: Alignment.bottomCenter,
               child: AnimatedContainer(
-                duration: motionDuration(context, _animationDuration),
+                duration: _animationDuration,
                 curve: _animationCurve,
                 height: height,
                 width: double.infinity,
@@ -179,21 +148,14 @@ class HabitBarChart extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          // A column is as wide as it can be, so a name too long for it is
-          // drawn smaller rather than cut short.
-          SizedBox(
-            height: growWithText(context, 16),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                bar.label,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: isPeak ? theme.colorScheme.onSurface : muted,
-                  fontWeight: isPeak ? FontWeight.bold : null,
-                ),
-                maxLines: 1,
-              ),
+          Text(
+            bar.label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: isPeak ? theme.colorScheme.onSurface : muted,
+              fontWeight: isPeak ? FontWeight.bold : null,
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),

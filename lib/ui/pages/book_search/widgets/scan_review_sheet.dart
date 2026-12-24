@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:read_stats/data/models/tag.dart';
 import 'package:read_stats/data/repositories/book_repository.dart';
 import 'package:read_stats/data/repositories/tag_repository.dart';
@@ -11,7 +10,6 @@ import 'package:read_stats/ui/pages/book/book_tag_editor_page.dart';
 import 'package:read_stats/ui/pages/book_search/widgets/scan_queue.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
-import 'package:read_stats/ui/widgets/tap_area.dart';
 
 /// Review list shown after tapping "Review". Lets the user pick which scans
 /// to keep, tap a book to edit it in the full form (or fill in one Open
@@ -217,11 +215,7 @@ class _ScanReviewSheetState extends State<ScanReviewSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Semantics(
-                  container: true,
-                  header: true,
-                  child: Text('Add to Library', style: theme.textTheme.titleLarge),
-                ),
+                Text('Add to Library', style: theme.textTheme.titleLarge),
                 Text(
                   '$scanned scanned · $adding selected',
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -295,35 +289,30 @@ class _ScanReviewSheetState extends State<ScanReviewSheet> {
       ),
     );
 
-    final addChip = TapArea(
-      child: Semantics(
-      button: true,
-      child: InkWell(
-        onTap: _saving ? null : _editTags,
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          decoration: BoxDecoration(
-            border: Border.all(
-              color: theme.colorScheme.outline.withValues(alpha: 0.5),
-            ),
-            borderRadius: BorderRadius.circular(20),
+    final addChip = InkWell(
+      onTap: _saving ? null : _editTags,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: theme.colorScheme.outline.withValues(alpha: 0.5),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.add, size: 12, color: theme.colorScheme.onSurfaceVariant),
-              const SizedBox(width: 3),
-              Text(
-                names.isEmpty ? 'Tag all' : 'Edit',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
+          borderRadius: BorderRadius.circular(20),
         ),
-      ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.add, size: 12, color: theme.colorScheme.onSurfaceVariant),
+            const SizedBox(width: 3),
+            Text(
+              names.isEmpty ? 'Tag all' : 'Edit',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
       ),
     );
 
@@ -331,7 +320,7 @@ class _ScanReviewSheetState extends State<ScanReviewSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(top: 16, right: 6),
+          padding: const EdgeInsets.only(top: 4, right: 6),
           child: Icon(
             Icons.sell,
             size: 16,
@@ -341,7 +330,7 @@ class _ScanReviewSheetState extends State<ScanReviewSheet> {
         Expanded(
           child: Wrap(
             spacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
+            runSpacing: 6,
             children: [
               for (final name in names) tagChip(name),
               addChip,
@@ -406,73 +395,60 @@ class _ScanReviewSheetState extends State<ScanReviewSheet> {
         color: theme.colorScheme.errorContainer,
         child: Icon(Icons.delete, color: theme.colorScheme.onErrorContainer),
       ),
-      child: Semantics(
-        container: true,
-        button: true,
-        // The swipe, for screen readers.
-        customSemanticsActions: {
-          if (!_saving)
-            const CustomSemanticsAction(label: 'Remove'): () =>
-                _queue.remove(item),
-        },
-        child: InkWell(
-          onTap: _saving || item.retrying ? null : () => _openEditor(item),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(4, 8, 8, 8),
-            child: Row(
-              children: [
-                Checkbox(
-                  value: item.selected && !needsDetails,
-                semanticLabel: needsDetails
-                    ? 'ISBN ${item.isbn}'
-                    : 'Add ${item.title}',
-                  // Nothing to add until it has a title.
-                  onChanged: needsDetails || _saving
-                      ? null
-                      : (v) {
-                          item.selected = v ?? false;
-                          _queue.changed();
-                        },
-                ),
-                _cover(theme, item),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        needsDetails ? 'ISBN ${item.isbn}' : item.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyLarge,
-                      ),
-                      const SizedBox(height: 2),
-                      _buildSubtitle(theme, item),
-                    ],
-                  ),
-                ),
-                if (item.retrying)
-                  const Padding(
-                    padding: EdgeInsets.all(12),
-                    child: SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+      child: InkWell(
+        onTap: _saving || item.retrying ? null : () => _openEditor(item),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 8, 8),
+          child: Row(
+            children: [
+              Checkbox(
+                value: item.selected && !needsDetails,
+                // Nothing to add until it has a title.
+                onChanged: needsDetails || _saving
+                    ? null
+                    : (v) {
+                        item.selected = v ?? false;
+                        _queue.changed();
+                      },
+              ),
+              _cover(theme, item),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      needsDetails ? 'ISBN ${item.isbn}' : item.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyLarge,
                     ),
-                  )
-                else if (offline)
-                  IconButton(
-                    icon: const Icon(Icons.refresh),
-                    tooltip: 'Look up again',
-                    onPressed: _saving ? null : () => widget.onRetry(item),
-                  )
-                else
-                  Icon(
-                    Icons.chevron_right,
-                    color: theme.colorScheme.onSurfaceVariant,
+                    const SizedBox(height: 2),
+                    _buildSubtitle(theme, item),
+                  ],
+                ),
+              ),
+              if (item.retrying)
+                const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   ),
-              ],
-            ),
+                )
+              else if (offline)
+                IconButton(
+                  icon: const Icon(Icons.refresh),
+                  tooltip: 'Look up again',
+                  onPressed: _saving ? null : () => widget.onRetry(item),
+                )
+              else
+                Icon(
+                  Icons.chevron_right,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+            ],
           ),
         ),
       ),
@@ -488,7 +464,7 @@ class _ScanReviewSheetState extends State<ScanReviewSheet> {
         child: ValueListenableBuilder<File?>(
           valueListenable: item.cover,
           builder: (_, file, _) => file != null
-              ? Image.file(file, excludeFromSemantics: true, fit: BoxFit.cover)
+              ? Image.file(file, fit: BoxFit.cover)
               : Container(
                   color: theme.colorScheme.surfaceContainerHighest,
                   child: Icon(

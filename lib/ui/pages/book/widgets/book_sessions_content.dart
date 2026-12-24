@@ -7,9 +7,7 @@ import 'package:read_stats/data/repositories/session_repository.dart';
 import 'package:read_stats/domain/read_history.dart';
 import 'package:read_stats/ui/pages/sessions/session_form_page.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/read_text.dart';
-import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// List of every reading session logged for a single book. Tapping a session
 /// opens it for editing. A book-filtered version of the Sessions page list.
@@ -89,10 +87,7 @@ class _BookSessionsContentState extends State<BookSessionsContent> {
           sessionRepository: SessionRepository(),
           bookRepository: BookRepository(),
         ),
-        transitionsBuilder: (context, animation, _, child) {
-          if (reduceMotionOf(context)) {
-            return FadeTransition(opacity: animation, child: child);
-          }
+        transitionsBuilder: (_, animation, _, child) {
           final offsetAnimation = animation.drive(
             Tween(begin: const Offset(1.0, 0.0), end: Offset.zero)
                 .chain(CurveTween(curve: Curves.easeInOut)),
@@ -134,12 +129,9 @@ class _BookSessionsContentState extends State<BookSessionsContent> {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: Row(
                   children: [
-                    Semantics(
-                      header: true,
-                      child: Text('Sessions',
-                          style: t.textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700)),
-                    ),
+                    Text('Sessions',
+                        style: t.textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w700)),
                     const SizedBox(width: 8),
                     Text('${_sessions.length}',
                         style: t.textTheme.titleMedium?.copyWith(
@@ -210,13 +202,10 @@ class _BookSessionsContentState extends State<BookSessionsContent> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(
-            header: true,
-            child: Text(
-              'Read $number · ${ReadText.status(read)}',
-              style: theme.textTheme.titleSmall
-                  ?.copyWith(fontWeight: FontWeight.w700),
-            ),
+          Text(
+            'Read $number · ${ReadText.status(read)}',
+            style: theme.textTheme.titleSmall
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 2),
           Text(
@@ -250,56 +239,53 @@ class _BookSessionsContentState extends State<BookSessionsContent> {
         color: theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
-        child: Semantics(
-          button: true,
-          child: InkWell(
-            onTap: () => _editSession(s),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Left: date + note
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _formatDate(s['date'] as String? ?? ''),
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        if (notes.isNotEmpty) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            notes,
-                            style: theme.textTheme.bodySmall
-                                ?.copyWith(color: theme.colorScheme.onSurface),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  // Right: data cluster (duration headline, pages/pace beneath)
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    mainAxisSize: MainAxisSize.min,
+        child: InkWell(
+          onTap: () => _editSession(s),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Left: date + note
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (duration.isNotEmpty)
-                        Text(duration,
-                            style: theme.textTheme.bodyMedium
-                                ?.copyWith(fontWeight: FontWeight.w700)),
-                      if (secondary.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(secondary,
-                            style: theme.textTheme.labelSmall?.copyWith(color: onVariant)),
+                      Text(
+                        _formatDate(s['date'] as String? ?? ''),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (notes.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          notes,
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: theme.colorScheme.onSurface),
+                        ),
                       ],
                     ],
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 12),
+                // Right: data cluster (duration headline, pages/pace beneath)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (duration.isNotEmpty)
+                      Text(duration,
+                          style: theme.textTheme.bodyMedium
+                              ?.copyWith(fontWeight: FontWeight.w700)),
+                    if (secondary.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(secondary,
+                          style: theme.textTheme.labelSmall?.copyWith(color: onVariant)),
+                    ],
+                  ],
+                ),
+              ],
             ),
           ),
         ),
@@ -330,7 +316,7 @@ class _BookSessionsContentState extends State<BookSessionsContent> {
               const SizedBox(height: 4),
               Text('Log a session to see it here.',
                   style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.mutedText)),
+                      color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7))),
             ],
           ),
         ),
@@ -357,7 +343,7 @@ class _BookSessionsContentState extends State<BookSessionsContent> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 4, 0),
+          padding: const EdgeInsets.fromLTRB(16, 6, 8, 0),
           child: Row(
             children: [
               Text(
@@ -373,6 +359,7 @@ class _BookSessionsContentState extends State<BookSessionsContent> {
                 icon: const Icon(Icons.open_in_full),
                 iconSize: 18,
                 color: theme.colorScheme.onSurfaceVariant,
+                visualDensity: VisualDensity.compact,
                 tooltip: 'Expand',
               ),
             ],

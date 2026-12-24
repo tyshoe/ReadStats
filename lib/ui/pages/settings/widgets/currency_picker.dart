@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/utils/money.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// "USD · $" — a currency as Settings names it.
 String currencyLabel(String code) {
@@ -16,6 +15,7 @@ void showCurrencyPicker(
   final theme = Theme.of(context);
   final textColor = theme.textTheme.bodyMedium?.color ?? Colors.black;
   final current = settingsViewModel.currencyNotifier.value;
+  final accentColor = settingsViewModel.accentColorNotifier.value;
 
   showDialog(
     context: context,
@@ -28,14 +28,10 @@ void showCurrencyPicker(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Semantics(
-              container: true,
-              header: true,
-              child: Text(
-                'Currency',
-                style: theme.textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.bold),
-              ),
+            Text(
+              'Currency',
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 4),
             Text(
@@ -56,13 +52,13 @@ void showCurrencyPicker(
                       },
                       contentPadding: EdgeInsets.zero,
                       leading: code == current
-                          ? Icon(Icons.check, color: theme.colorScheme.accentText)
+                          ? Icon(Icons.check, color: accentColor)
                           : const SizedBox(width: 24),
                       title: Text(
                         currencyLabel(code),
                         style: TextStyle(
                           fontSize: 16,
-                          color: code == current ? theme.colorScheme.accentText : textColor,
+                          color: code == current ? accentColor : textColor,
                         ),
                       ),
                     ),

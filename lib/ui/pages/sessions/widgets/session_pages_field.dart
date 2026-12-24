@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:read_stats/ui/pages/sessions/widgets/session_progress_bar.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// The pages a session covered, as the session form and the post-timer page
 /// edit them.
@@ -164,7 +163,6 @@ class SessionPagesField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final large = hasLargeText(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -198,20 +196,13 @@ class SessionPagesField extends StatelessWidget {
         else
           _field(theme, pages.count, 'Pages read', onChanged: onChanged),
         const SizedBox(height: 4),
-        Flex(
-          direction: large ? Axis.vertical : Axis.horizontal,
-          mainAxisSize: large ? MainAxisSize.min : MainAxisSize.max,
-          crossAxisAlignment:
-              large ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+        Row(
           children: [
-            if (large)
-              _buildNote(theme)
-            else
-              Expanded(child: _buildNote(theme)),
+            Expanded(child: _buildNote(theme)),
             TextButton(
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                minimumSize: const Size(56, 32),
+                visualDensity: VisualDensity.compact,
               ),
               onPressed: () {
                 pages.byRange = !pages.byRange;

@@ -1,8 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:read_stats/data/utils/contrast.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
-import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 class PieChartWidget extends StatelessWidget {
   /// Each entry must have 'name' (String) and 'book_count' (int).
@@ -33,7 +30,6 @@ class PieChartWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final large = hasLargeText(context);
 
     final displayData = sortByCount
         ? ([...data]..sort((a, b) =>
@@ -76,17 +72,10 @@ class PieChartWidget extends StatelessWidget {
                 ),
               ],
             )
-          // With large text the pie goes under its legend.
-          : Flex(
-              direction: large ? Axis.vertical : Axis.horizontal,
-              mainAxisSize: large ? MainAxisSize.min : MainAxisSize.max,
-              crossAxisAlignment: large
-                  ? CrossAxisAlignment.center
-                  : CrossAxisAlignment.start,
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Flexible(
-                  flex: large ? 0 : 1,
-                  fit: large ? FlexFit.loose : FlexFit.tight,
+                Expanded(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -132,17 +121,11 @@ class PieChartWidget extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 20, height: 20),
-                // The legend has every slice in words.
-                ExcludeSemantics(
-                  child: SizedBox(
+                const SizedBox(width: 20),
+                SizedBox(
                   width: 120,
                   height: 120,
                   child: PieChart(
-                    duration: motionDuration(
-                      context,
-                      const Duration(milliseconds: 150),
-                    ),
                     PieChartData(
                       sectionsSpace: 2,
                       centerSpaceRadius: 0,
@@ -157,22 +140,15 @@ class PieChartWidget extends StatelessWidget {
                             titlePositionPercentageOffset: 0.75,
                             showTitle: (displayData[sectionIndices[i]]['book_count'] as int) * 100 / total >= 10,
                             title: '${((displayData[sectionIndices[i]]['book_count'] as int) * 100 / total).round()}%',
-                            titleStyle: TextStyle(
+                            titleStyle: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
-                              // Some slices are see-through, over the card.
-                              color: inkOn(
-                                Color.alphaBlend(
-                                  colorFor(sectionIndices[i]),
-                                  theme.colorScheme.surfaceContainerLow,
-                                ),
-                              ),
+                              color: Colors.white,
                             ),
                           ),
                       ],
                     ),
                   ),
-                ),
                 ),
               ],
             ),

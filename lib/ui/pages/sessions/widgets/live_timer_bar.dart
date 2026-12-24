@@ -8,7 +8,6 @@ import 'package:read_stats/ui/pages/sessions/widgets/live_timer_routes.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/mini_timer_bar.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
-import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// Opens the fullscreen timer for the running session, as Sessions's timer
 /// card does, and offers the rating and what's next if the session finished
@@ -67,7 +66,7 @@ class LiveTimerBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedSize(
-      duration: motionDuration(context, const Duration(milliseconds: 220)),
+      duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
       alignment: Alignment.topCenter,
       child: visible

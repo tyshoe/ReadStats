@@ -4,8 +4,6 @@ import 'package:read_stats/domain/reading_activity.dart';
 import 'package:read_stats/domain/reading_stats.dart';
 import 'package:read_stats/domain/seasons.dart';
 import 'package:read_stats/ui/pages/profile/activity_page.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/season_mark.dart';
 
 /// Profile's Achievements section: the medals most recently earned, lifetime
@@ -69,42 +67,33 @@ class AchievementsCard extends StatelessWidget {
     final next = upcoming.take(recent.isEmpty ? _recentMedalCount : 1);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(
-            container: true,
-            button: true,
-            header: true,
-            child: GestureDetector(
-              onTap: onOpen,
-              behavior: HitTestBehavior.opaque,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: kMinInteractiveDimension,
+          GestureDetector(
+            onTap: onOpen,
+            behavior: HitTestBehavior.opaque,
+            child: Row(
+              children: [
+                Text(
+                  'Achievements',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-              child: Row(
-                children: [
-                  Text(
-                    'Achievements',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                const Spacer(),
+                Text(
+                  'See all',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: accent,
+                    fontWeight: FontWeight.w600,
                   ),
-                  const Spacer(),
-                  Text(
-                    'See all',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.accentText,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-              ),
+                ),
+              ],
             ),
           ),
+          const SizedBox(height: 12),
           Card(
             margin: EdgeInsets.zero,
             clipBehavior: Clip.antiAlias,
@@ -116,41 +105,35 @@ class AchievementsCard extends StatelessWidget {
               children: [
                 // The two walls side by side, each its count and how full it
                 // is — read like the stats row above, not as one long line.
-                Semantics(
-                  container: true,
-                  button: true,
-                  child: InkWell(
-                    onTap: onOpen,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 8, 12),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: ShareRow(
-                              spacing: 16,
-                              children: [
-                                _wallTally(
-                                  theme,
-                                  icon: season.icon,
-                                  color: season.color,
-                                  label: season.name,
-                                  earned: earnedSeasonMilestones(inSeason),
-                                  total: totalSeasonMilestones,
-                                ),
-                                _wallTally(
-                                  theme,
-                                  icon: Icons.workspace_premium_rounded,
-                                  color: accent,
-                                  label: 'Lifetime',
-                                  earned: earnedMilestones(stats),
-                                  total: totalMilestones,
-                                ),
-                              ],
-                            ),
+                InkWell(
+                  onTap: onOpen,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 8, 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _wallTally(
+                            theme,
+                            icon: season.icon,
+                            color: season.color,
+                            label: season.name,
+                            earned: earnedSeasonMilestones(inSeason),
+                            total: totalSeasonMilestones,
                           ),
-                          Icon(Icons.chevron_right, size: 20, color: muted),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: _wallTally(
+                            theme,
+                            icon: Icons.workspace_premium_rounded,
+                            color: accent,
+                            label: 'Lifetime',
+                            earned: earnedMilestones(stats),
+                            total: totalMilestones,
+                          ),
+                        ),
+                        Icon(Icons.chevron_right, size: 20, color: muted),
+                      ],
                     ),
                   ),
                 ),
@@ -177,7 +160,7 @@ class AchievementsCard extends StatelessWidget {
                     onTap: () => onMedalTap(e.badge!, e.season),
                   ),
                 for (final (share, goal, tier, stats, of) in next)
-                  _nextMedal(context, theme, share, goal, tier, stats, of),
+                  _nextMedal(theme, share, goal, tier, stats, of),
                 const SizedBox(height: 4),
               ],
             ),
@@ -235,14 +218,11 @@ class AchievementsCard extends StatelessWidget {
         const SizedBox(height: 6),
         ClipRRect(
           borderRadius: BorderRadius.circular(2),
-          // Its figures are in the line above.
-          child: ExcludeSemantics(
-            child: LinearProgressIndicator(
-              value: total == 0 ? 0 : earned / total,
-              minHeight: 4,
-              backgroundColor: theme.colorScheme.surfaceContainerHighest,
-              valueColor: AlwaysStoppedAnimation(color),
-            ),
+          child: LinearProgressIndicator(
+            value: total == 0 ? 0 : earned / total,
+            minHeight: 4,
+            backgroundColor: theme.colorScheme.surfaceContainerHighest,
+            valueColor: AlwaysStoppedAnimation(color),
           ),
         ),
       ],
@@ -252,7 +232,6 @@ class AchievementsCard extends StatelessWidget {
   /// A medal not yet earned and how far along it is: "Next: Half Dozen",
   /// "Fall 2026 · 5 of 6 books", and a bar.
   Widget _nextMedal(
-    BuildContext context,
     ThemeData theme,
     double share,
     ReadingGoal goal,
@@ -261,87 +240,81 @@ class AchievementsCard extends StatelessWidget {
     Season? season,
   ) {
     final muted = theme.colorScheme.onSurfaceVariant;
-    return Semantics(
-      container: true,
-      button: true,
-      child: InkWell(
-        onTap: () => onMedalTap(goal, season),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: Row(
-            children: [
-              // Matches the medal rows above it, but unearned: no tier colour.
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(goal.icon, size: 18, color: muted),
+    return InkWell(
+      onTap: () => onMedalTap(goal, season),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            // Matches the medal rows above it, but unearned: no tier colour.
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    shape: BoxShape.circle,
                   ),
-                  if (season != null)
-                    Positioned(
-                      right: -4,
-                      bottom: -4,
-                      child: SeasonMark(
-                        season: season,
-                        size: 18,
-                        cutout: theme.cardTheme.color ??
-                            theme.colorScheme.surfaceContainerLow,
-                      ),
+                  child: Icon(goal.icon, size: 18, color: muted),
+                ),
+                if (season != null)
+                  Positioned(
+                    right: -4,
+                    bottom: -4,
+                    child: SeasonMark(
+                      season: season,
+                      size: 18,
+                      cutout: theme.cardTheme.color ??
+                          theme.colorScheme.surfaceContainerLow,
                     ),
+                  ),
+              ],
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text.rich(
+                    TextSpan(
+                      style: theme.textTheme.bodyMedium,
+                      children: [
+                        const TextSpan(text: 'Next: '),
+                        TextSpan(
+                          text: tier.title,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${season?.name ?? 'Lifetime'} · '
+                    '${goal.formatShortValue(goal.measure(stats))} of '
+                    '${goal.formatValue(tier.threshold)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(2),
+                    child: LinearProgressIndicator(
+                      value: share.clamp(0, 1).toDouble(),
+                      minHeight: 4,
+                      backgroundColor:
+                          theme.colorScheme.surfaceContainerHighest,
+                      valueColor: AlwaysStoppedAnimation(accent),
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text.rich(
-                      TextSpan(
-                        style: theme.textTheme.bodyMedium,
-                        children: [
-                          const TextSpan(text: 'Next: '),
-                          TextSpan(
-                            text: tier.title,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
-                      maxLines: linesOf(context),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${season?.name ?? 'Lifetime'} · '
-                      '${goal.formatShortValue(goal.measure(stats))} of '
-                      '${goal.formatValue(tier.threshold)}',
-                      maxLines: linesOf(context),
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                    ),
-                    const SizedBox(height: 6),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(2),
-                      child: ExcludeSemantics(
-                        child: LinearProgressIndicator(
-                          value: share.clamp(0, 1).toDouble(),
-                          minHeight: 4,
-                          backgroundColor:
-                              theme.colorScheme.surfaceContainerHighest,
-                          valueColor: AlwaysStoppedAnimation(accent),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

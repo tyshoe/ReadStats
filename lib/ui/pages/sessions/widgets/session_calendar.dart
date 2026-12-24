@@ -2,10 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:read_stats/domain/reading_stats.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
-import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// One month of reading as a habit calendar, weeks starting on Sunday. The
 /// weekday letters over it are [SessionsCalendarWeekdays], kept apart so they
@@ -138,34 +135,9 @@ class SessionsCalendar extends StatelessWidget {
             month.month,
             1 - leading + 7 * index,
           );
-          final first = math.max(dayAt(0), 1);
-          final last = math.min(
-            dayAt(6),
-            DateUtils.getDaysInMonth(month.year, month.month),
-          );
-          final read = _runs([
-            for (var d = first; d <= last; d++)
-              if (readDays.contains(d)) d,
-          ]);
-          // A week at a time for screen readers: which days were read is told
-          // by the marks behind them. A week still to come has nothing to say.
-          final ahead = DateTime(
-            month.year,
-            month.month,
-            first,
-          ).isAfter(DateTime.now());
-          return Semantics(
-            container: true,
-            label: ahead
-                ? null
-                : [
-                    '${DateFormat('MMMM').format(month)} '
-                        '${_runs([for (var d = first; d <= last; d++) d])}',
-                    if (read.isNotEmpty) 'read $read',
-                  ].join(', '),
-            child: Row(
+          return Row(
             children: [
-              ExcludeSemantics(child: days),
+              days,
               const SizedBox(width: _trackGap),
               SizedBox(
                 width: _trackWidth,
@@ -180,7 +152,6 @@ class SessionsCalendar extends StatelessWidget {
                 ),
               ),
             ],
-            ),
           );
         }
 
@@ -222,14 +193,13 @@ class SessionsCalendar extends StatelessWidget {
       // At the run's end — or the month's last row, for a run that goes on
       // into the next: the count there is the run so far.
       final labelled = !joinsBelow || isLastRow;
-      final foreground = live ? scheme.accentText : scheme.onSurfaceVariant;
+      final foreground = live ? scheme.primary : scheme.onSurfaceVariant;
       const cap = Radius.circular(_pillWidth / 2);
 
       return Semantics(
         label: labelled
             ? '$weeksSoFar ${weeksSoFar == 1 ? 'week' : 'weeks'} in a row'
             : null,
-        excludeSemantics: true,
         child: Padding(
           padding: EdgeInsets.only(
             top: joinsAbove ? 0 : inset,
@@ -248,10 +218,7 @@ class SessionsCalendar extends StatelessWidget {
               ),
             ),
             child: labelled
-                // The pill is as wide as its column and a week tall, so a
-                // count too large for it is drawn smaller.
-                ? FittedBox(
-                    fit: BoxFit.scaleDown,
+                ? Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -314,21 +281,6 @@ class SessionsCalendar extends StatelessWidget {
     );
   }
 
-  /// Days in a row as one: "1 to 5, 8".
-  static String _runs(List<int> days) {
-    final runs = <(int, int)>[];
-    for (final d in days) {
-      if (runs.isNotEmpty && runs.last.$2 == d - 1) {
-        runs.last = (runs.last.$1, d);
-      } else {
-        runs.add((d, d));
-      }
-    }
-    return [
-      for (final (from, to) in runs) from == to ? '$from' : '$from to $to',
-    ].join(', ');
-  }
-
   Widget _day(ThemeData theme, int day, Set<int> readDays, double mark) {
     final scheme = theme.colorScheme;
     final daysInMonth = DateUtils.getDaysInMonth(month.year, month.month);
@@ -342,7 +294,7 @@ class SessionsCalendar extends StatelessWidget {
 
     final Color color;
     if (isRead || isToday) {
-      color = scheme.accentText;
+      color = scheme.primary;
     } else if (isFuture) {
       color = scheme.onSurface.withValues(alpha: 0.3);
     } else {
@@ -360,15 +312,12 @@ class SessionsCalendar extends StatelessWidget {
                 border: Border.all(color: scheme.primary, width: 2),
               )
             : null,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            '$day',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: color,
-              fontWeight: isRead || isToday ? FontWeight.w700 : FontWeight.w400,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
+        child: Text(
+          '$day',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: color,
+            fontWeight: isRead || isToday ? FontWeight.w700 : FontWeight.w400,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ),
@@ -489,15 +438,14 @@ class _SessionsCalendarPagerState extends State<SessionsCalendarPager> {
   }
 
   /// Brings the page round to [SessionsCalendarPager.month]: a slide to a
-  /// month nearby, a jump further, with reduced motion, or when the pages
-  /// themselves shifted.
+  /// month nearby, a jump further, or when the pages themselves shifted.
   void _follow(bool jump) {
     if (!mounted || !_controller.hasClients) return;
     final page = _controller.page;
     if (page == null) return;
     final target = _indexOf(widget.month).clamp(0, _count - 1);
     if (target == page.round()) return;
-    if (jump || (target - page).abs() > 2 || reduceMotionOf(context)) {
+    if (jump || (target - page).abs() > 2) {
       _controller.jumpToPage(target);
     } else {
       _controller.animateToPage(

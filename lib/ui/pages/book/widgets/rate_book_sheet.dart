@@ -7,9 +7,7 @@ import 'package:read_stats/ui/pages/book/book_review_page.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_share_cards.dart';
 import 'package:read_stats/ui/pages/book/widgets/rating_favorite_row.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// Rates [book]: stars (or a number) and the favorite heart, quickly, with
 /// the way into writing a review. Waits until the reader is done — through
@@ -188,16 +186,13 @@ class _RateBookSheetState extends State<_RateBookSheet> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        switch ((finished, widget.again)) {
-                          (true, true) => 'Finished again!',
-                          (true, false) => 'Finished!',
-                          _ => 'Rate this book',
-                        },
-                        style: theme.textTheme.titleLarge,
-                      ),
+                    child: Text(
+                      switch ((finished, widget.again)) {
+                        (true, true) => 'Finished again!',
+                        (true, false) => 'Finished!',
+                        _ => 'Rate this book',
+                      },
+                      style: theme.textTheme.titleLarge,
                     ),
                   ),
                   // Just finished, Share below is the way out that matters;
@@ -211,7 +206,7 @@ class _RateBookSheetState extends State<_RateBookSheet> {
                     FilledButton(
                       onPressed: () => Navigator.pop(context),
                       style: FilledButton.styleFrom(
-                        backgroundColor: theme.colorScheme.accentFill,
+                        backgroundColor: theme.primaryColor,
                       ),
                       child: const Text('Done'),
                     ),
@@ -226,7 +221,6 @@ class _RateBookSheetState extends State<_RateBookSheet> {
                   if (cover != null && cover.isNotEmpty) ...[
                     BookCover(
                       path: cover,
-                      semanticLabel: null,
                       shape: book['cover_shape'] as int?,
                       width: 56,
                       borderRadius: 6,
@@ -251,7 +245,7 @@ class _RateBookSheetState extends State<_RateBookSheet> {
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: cs.onSurfaceVariant,
                             ),
-                            maxLines: linesOf(context),
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                       ],
@@ -304,7 +298,7 @@ class _RateBookSheetState extends State<_RateBookSheet> {
                   : Text(
                       'Edit',
                       style: theme.textTheme.labelLarge?.copyWith(
-                        color: cs.accentText,
+                        color: cs.primary,
                       ),
                     ),
               onTap: () => Navigator.pop(context, _Next.review),

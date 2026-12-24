@@ -37,9 +37,7 @@ import 'package:read_stats/ui/pages/sessions/session_form_page.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/delete_books_with_undo.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
-import 'package:read_stats/ui/widgets/reduced_motion.dart';
 import 'package:read_stats/ui/widgets/row_pair.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -180,7 +178,7 @@ class _LibraryPageState extends State<LibraryPage> {
     final ctx = _selectedShelfChipKey.currentContext;
     if (ctx != null) {
       Scrollable.ensureVisible(ctx,
-          alignment: 0.5, duration: motionDuration(context, const Duration(milliseconds: 300)));
+          alignment: 0.5, duration: const Duration(milliseconds: 300));
     }
   }
 
@@ -936,7 +934,6 @@ class _LibraryPageState extends State<LibraryPage> {
         leading: _selectionMode
             ? IconButton(
           icon: const Icon(Icons.close),
-          tooltip: 'Cancel selection',
           onPressed: _clearSelection,
         )
             : null,
@@ -946,7 +943,7 @@ class _LibraryPageState extends State<LibraryPage> {
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 0,
-        toolbarHeight: kMinInteractiveDimension,
+        toolbarHeight: 40,
         actions: _selectionMode
             ? null
             : [
@@ -987,6 +984,7 @@ class _LibraryPageState extends State<LibraryPage> {
                   child: Column(
                     children: [
                       // Shelf filter chips
+                      const SizedBox(height: 4),
                       // Lined up with the rows, which scroll from the
                       // margins either side of them.
                       Padding(
@@ -1006,6 +1004,7 @@ class _LibraryPageState extends State<LibraryPage> {
                         },
                       ),
                       ),
+                      const SizedBox(height: 4),
                       // The filters in force sit beside the count they
                       // explain, so a shorter list is never a mystery.
                       Padding(
@@ -1112,10 +1111,7 @@ class _LibraryPageState extends State<LibraryPage> {
                               }
                               final book = item as Map<String, dynamic>;
                               final isSelected = _selectedBookIds.contains(book['id']);
-                              // Merged, so the long press belongs to the row
-                              // a screen reader reads, not to a box round it.
-                              return MergeSemantics(
-                                child: GestureDetector(
+                              return GestureDetector(
                                 onLongPress: () => _startSelection(book['id']),
                                 child: BookRow(
                                   book: book,
@@ -1133,7 +1129,6 @@ class _LibraryPageState extends State<LibraryPage> {
                                       _openBookPage(context, book);
                                     }
                                   },
-                                ),
                                 ),
                               );
                           }
@@ -1153,9 +1148,7 @@ class _LibraryPageState extends State<LibraryPage> {
                             sliver: SliverGrid.builder(
                             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: math.max(
-                                  hasLargeText(context) ? 2 : 3,
-                                  (box.maxWidth - 8 + gap) ~/
-                                      (growWithText(context, 124) + gap)),
+                                  3, (box.maxWidth - 8 + gap) ~/ (124 + gap)),
                               childAspectRatio: 2 / 3,
                               crossAxisSpacing: gap,
                               mainAxisSpacing: gap,
@@ -1178,8 +1171,7 @@ class _LibraryPageState extends State<LibraryPage> {
                                 );
                               }
                               final book = item as Map<String, dynamic>;
-                              return MergeSemantics(
-                                child: GestureDetector(
+                              return GestureDetector(
                                 onLongPress: () => _startSelection(book['id']),
                                 child: BookGridItem(
                                   book: book,
@@ -1194,7 +1186,6 @@ class _LibraryPageState extends State<LibraryPage> {
                                   isSelected: _selectedBookIds.contains(book['id']),
                                   selectionMode: _selectionMode,
                                   selectionColor: theme.colorScheme.primary,
-                                ),
                                 ),
                               );
                             },
@@ -1247,7 +1238,6 @@ class _LibraryPageState extends State<LibraryPage> {
         heroTag: 'add',
         backgroundColor: accentColor,
         onPressed: _navigateToAddBookPage,
-        tooltip: 'Add book',
         child: Icon(
           Icons.add,
           color: Theme.of(context).colorScheme.onPrimary,

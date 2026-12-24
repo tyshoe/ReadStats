@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:read_stats/data/models/cover_shape.dart';
 import 'package:read_stats/data/services/image_files.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Full-screen crop editor. The user pans, pinch-zooms and rotates the image
@@ -191,37 +190,6 @@ class _ImageEditorPageState extends State<ImageEditorPage> {
     setState(() => _matrix = _clampToCover(delta.multiplied(_startMatrix)));
   }
 
-  static const _zoomStep = 1.1;
-
-  /// What a screen reader can move the picture by, in shares of the frame.
-  static const _moves = [
-    ('Move left', Offset(-0.05, 0)),
-    ('Move right', Offset(0.05, 0)),
-    ('Move up', Offset(0, -0.05)),
-    ('Move down', Offset(0, 0.05)),
-  ];
-
-  static String _percent(double zoom) =>
-      '${(math.max(zoom, 1) * 100).round()}%';
-
-  /// A pinch or a drag in one step, about the middle of the frame.
-  void _adjust({double zoom = 1, Offset move = Offset.zero}) {
-    final cx = _frameSize.width / 2, cy = _frameSize.height / 2;
-    final delta = Matrix4.identity()
-      ..translateByDouble(
-        cx + move.dx * _frameSize.width,
-        cy + move.dy * _frameSize.height,
-        0,
-        1,
-      )
-      ..scaleByDouble(zoom, zoom, 1, 1)
-      ..translateByDouble(-cx, -cy, 0, 1);
-    setState(() {
-      _showHint = false;
-      _matrix = _clampToCover(delta.multiplied(_clampToCover(_matrix)));
-    });
-  }
-
   /// Keep the image filling the frame, at any rotation: never zoomed out or
   /// panned far enough to show a gap. [m] carries only uniform scale and
   /// translation (rotation is applied separately), so it decomposes directly.
@@ -329,7 +297,6 @@ class _ImageEditorPageState extends State<ImageEditorPage> {
         scrolledUnderElevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          tooltip: 'Back',
           onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
         ),
         title: Text(widget.title),
@@ -381,92 +348,68 @@ class _ImageEditorPageState extends State<ImageEditorPage> {
                         Size(img.width * coverScale, img.height * coverScale);
                   }
 
-                  final zoom = _clampToCover(_matrix).storage[0];
                   return Center(
                     child: SizedBox(
                       width: frameW,
                       height: frameH,
-                      child: Semantics(
-                        // Pinching and dragging, for screen readers: up and down
-                        // zooms, and the moves are actions.
-                        container: true,
-                        image: true,
-                        label: widget.circleMask ? 'Your picture' : 'Your cover',
-                        value: 'Zoom ${_percent(zoom)}',
-                        increasedValue: 'Zoom ${_percent(zoom * _zoomStep)}',
-                        decreasedValue: zoom <= 1
-                            ? null
-                            : 'Zoom ${_percent(zoom / _zoomStep)}',
-                        onIncrease: () => _adjust(zoom: _zoomStep),
-                        onDecrease: zoom <= 1
-                            ? null
-                            : () => _adjust(zoom: 1 / _zoomStep),
-                        customSemanticsActions: {
-                          for (final (name, move) in _moves)
-                            CustomSemanticsAction(label: name): () => _adjust(
-                              move: move,
-                            ),
-                        },
-                        child: GestureDetector(
-                          onScaleStart: _onScaleStart,
-                          onScaleUpdate: _onScaleUpdate,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              // Captured region — clipped to the frame.
-                              RepaintBoundary(
-                                key: _boundaryKey,
-                                child: ClipRect(
-                                  child: Stack(
-                                    fit: StackFit.expand,
-                                    children: [
-                                      Container(color: cs.surfaceContainerHighest),
-                                      if (!_displaySize.isEmpty)
-                                        Transform(
-                                          transform: _renderTransform,
-                                          // OverflowBox centres the oversized
-                                          // image and lifts the frame's tight
-                                          // constraints; the enclosing ClipRect
-                                          // is what trims it to the crop.
-                                          child: OverflowBox(
-                                            maxWidth: double.infinity,
-                                            maxHeight: double.infinity,
-                                            child: SizedBox(
-                                              width: _displaySize.width,
-                                              height: _displaySize.height,
-                                              child: Image.file(
-                                                widget.imageFile,
-                                                excludeFromSemantics: true,
-                                                fit: BoxFit.fill,
-                                              ),
+                      child: GestureDetector(
+                        onScaleStart: _onScaleStart,
+                        onScaleUpdate: _onScaleUpdate,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            // Captured region — clipped to the frame.
+                            RepaintBoundary(
+                              key: _boundaryKey,
+                              child: ClipRect(
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    Container(color: cs.surfaceContainerHighest),
+                                    if (!_displaySize.isEmpty)
+                                      Transform(
+                                        transform: _renderTransform,
+                                        // OverflowBox centres the oversized
+                                        // image and lifts the frame's tight
+                                        // constraints; the enclosing ClipRect
+                                        // is what trims it to the crop.
+                                        child: OverflowBox(
+                                          maxWidth: double.infinity,
+                                          maxHeight: double.infinity,
+                                          child: SizedBox(
+                                            width: _displaySize.width,
+                                            height: _displaySize.height,
+                                            child: Image.file(
+                                              widget.imageFile,
+                                              fit: BoxFit.fill,
                                             ),
                                           ),
                                         ),
-                                    ],
-                                  ),
+                                      ),
+                                  ],
                                 ),
                               ),
-                              // Framing guides, drawn on top and excluded from
-                              // the capture.
-                              IgnorePointer(
-                                child: CustomPaint(
-                                  painter: widget.circleMask
-                                      ? _CircleMaskPainter()
-                                      : _GridPainter(),
-                                  size: Size(frameW, frameH),
+                            ),
+                            // Framing guides, drawn on top and excluded from
+                            // the capture.
+                            IgnorePointer(
+                              child: CustomPaint(
+                                painter: widget.circleMask
+                                    ? _CircleMaskPainter()
+                                    : _GridPainter(),
+                                size: Size(frameW, frameH),
+                              ),
+                            ),
+                            if (_imageSize == null)
+                              const Center(
+                                child: SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2),
                                 ),
                               ),
-                              if (_imageSize == null)
-                                const Center(
-                                  child: SizedBox(
-                                    width: 24,
-                                    height: 24,
-                                    child:
-                                        CircularProgressIndicator(strokeWidth: 2),
-                                  ),
-                                ),
-                            ],
-                          ),
+                          ],
                         ),
                       ),
                     ),
@@ -547,47 +490,40 @@ class _ImageEditorPageState extends State<ImageEditorPage> {
               ),
             ])
               Expanded(
-                child: Semantics(
-                  container: true,
-                  button: true,
-                  selected: _shape == option.shape,
-                  child: GestureDetector(
-                    onTap: () => _setShape(option.shape),
-                    child: Container(
-                      constraints: const BoxConstraints(
-                        minHeight: kMinInteractiveDimension,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _shape == option.shape
-                            ? cs.accentFill
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            option.icon,
-                            size: 18,
+                child: GestureDetector(
+                  onTap: () => _setShape(option.shape),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    decoration: BoxDecoration(
+                      color: _shape == option.shape
+                          ? cs.primary
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          option.icon,
+                          size: 18,
+                          color: _shape == option.shape
+                              ? cs.onPrimary
+                              : cs.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          option.label,
+                          style: TextStyle(
+                            fontSize: 13,
                             color: _shape == option.shape
                                 ? cs.onPrimary
                                 : cs.onSurfaceVariant,
+                            fontWeight: _shape == option.shape
+                                ? FontWeight.w600
+                                : FontWeight.normal,
                           ),
-                          const SizedBox(width: 6),
-                          Text(
-                            option.label,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: _shape == option.shape
-                                  ? cs.onPrimary
-                                  : cs.onSurfaceVariant,
-                              fontWeight: _shape == option.shape
-                                  ? FontWeight.w600
-                                  : FontWeight.normal,
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -667,34 +603,31 @@ class _ImageEditorPageState extends State<ImageEditorPage> {
           // Balances the trailing × so the number sits centred in the box.
           const SizedBox(width: 24),
           Expanded(
-            child: Semantics(
-              label: 'Tilt in degrees',
-              child: TextField(
-                controller: _degController,
-                focusNode: _degFocus,
-                enabled: !_isSaving,
-                textAlign: TextAlign.center,
-                textAlignVertical: TextAlignVertical.center,
-                keyboardType: const TextInputType.numberWithOptions(
-                  signed: true,
-                  decimal: true,
-                ),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.\-]')),
-                ],
-                style: TextStyle(
-                  color: tiltColor,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ),
-                decoration: const InputDecoration(
-                  isCollapsed: true,
-                  border: InputBorder.none,
-                  contentPadding: EdgeInsets.zero,
-                ),
-                onChanged: _onDegInput,
-                onSubmitted: (_) => _degFocus.unfocus(),
+            child: TextField(
+              controller: _degController,
+              focusNode: _degFocus,
+              enabled: !_isSaving,
+              textAlign: TextAlign.center,
+              textAlignVertical: TextAlignVertical.center,
+              keyboardType: const TextInputType.numberWithOptions(
+                signed: true,
+                decimal: true,
               ),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9.\-]')),
+              ],
+              style: TextStyle(
+                color: tiltColor,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+              decoration: const InputDecoration(
+                isCollapsed: true,
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.zero,
+              ),
+              onChanged: _onDegInput,
+              onSubmitted: (_) => _degFocus.unfocus(),
             ),
           ),
           SizedBox(
@@ -746,11 +679,6 @@ class _RotationRulerState extends State<_RotationRuler> {
   static const double _dragPxPerDeg = 6;
   int _lastTick = 0;
 
-  static String _spoken(double deg) {
-    final text = deg.toStringAsFixed(1).replaceFirst(RegExp(r'\.0$'), '');
-    return text == '-0' ? '0 degrees' : '$text ${text == '1' ? 'degree' : 'degrees'}';
-  }
-
   void _onStart(DragStartDetails d) => _lastTick = widget.valueDeg.round();
 
   void _onUpdate(DragUpdateDetails d) {
@@ -771,35 +699,19 @@ class _RotationRulerState extends State<_RotationRuler> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final enabled = widget.onChangedDeg != null;
-    final now = widget.valueDeg, range = widget.rangeDeg;
-    final up = enabled && now < range ? math.min(now + 1, range) : null;
-    final down = enabled && now > -range ? math.max(now - 1, -range) : null;
-    return Semantics(
-      // The drag, for screen readers: a degree at a time.
-      container: true,
-      slider: true,
-      enabled: enabled,
-      label: 'Tilt',
-      value: _spoken(widget.valueDeg),
-      increasedValue: up == null ? null : _spoken(up),
-      decreasedValue: down == null ? null : _spoken(down),
-      onIncrease: up == null ? null : () => widget.onChangedDeg!(up),
-      onDecrease: down == null ? null : () => widget.onChangedDeg!(down),
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onHorizontalDragStart: enabled ? _onStart : null,
-        onHorizontalDragUpdate: enabled ? _onUpdate : null,
-        child: SizedBox(
-          height: 64,
-          child: CustomPaint(
-            painter: _RulerPainter(
-              valueDeg: widget.valueDeg,
-              rangeDeg: widget.rangeDeg,
-              pxPerDeg: _pxPerDeg,
-              tickColor: cs.onSurfaceVariant,
-              needleColor: cs.primary,
-            ),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onHorizontalDragStart: enabled ? _onStart : null,
+      onHorizontalDragUpdate: enabled ? _onUpdate : null,
+      child: SizedBox(
+        height: 64,
+        child: CustomPaint(
+          painter: _RulerPainter(
+            valueDeg: widget.valueDeg,
+            rangeDeg: widget.rangeDeg,
+            pxPerDeg: _pxPerDeg,
+            tickColor: cs.onSurfaceVariant,
+            needleColor: cs.primary,
           ),
         ),
       ),

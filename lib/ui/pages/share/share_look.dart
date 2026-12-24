@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:read_stats/data/utils/contrast.dart';
 import 'package:read_stats/ui/pages/share/share_blur.dart';
 
 /// What a card is drawn in: its background and the colors that read on it.
@@ -80,7 +79,7 @@ class ShareLook {
   /// The app's star yellow, or the lightest amber that stands out where the
   /// background is too close to it. [ink] where none does.
   Color get star => _stars.firstWhere(
-    (color) => contrastRatio(color, base) >= 3.5,
+    (color) => contrast(color, base) >= 3.5,
     orElse: () => ink,
   );
 
@@ -192,10 +191,10 @@ class ShareLook {
     hsl = hsl
         .withSaturation(vivid)
         .withLightness(hsl.lightness.clamp(0.16, 0.78));
-    final light = contrastRatio(_white, hsl.toColor()) >= 2.6;
+    final light = contrast(_white, hsl.toColor()) >= 2.6;
     final ink = light ? _white : _black;
     for (var i = 0; i < 40; i++) {
-      if (contrastRatio(ink, hsl.toColor()) >= (light ? 7 : 8.5)) break;
+      if (contrast(ink, hsl.toColor()) >= (light ? 7 : 8.5)) break;
       hsl = hsl.withLightness(
         (hsl.lightness + (light ? -0.015 : 0.015)).clamp(0.0, 1.0),
       );
@@ -218,10 +217,15 @@ class ShareLook {
     hsl = hsl
         .withSaturation((hsl.saturation * 1.6).clamp(0.45, 0.85))
         .withLightness(math.max(hsl.lightness, 0.62));
-    while (hsl.lightness < 0.86 && contrastRatio(hsl.toColor(), base) < 4.5) {
+    while (hsl.lightness < 0.86 && contrast(hsl.toColor(), base) < 4.5) {
       hsl = hsl.withLightness(hsl.lightness + 0.02);
     }
     return hsl.toColor();
+  }
+
+  static double contrast(Color a, Color b) {
+    final la = a.computeLuminance(), lb = b.computeLuminance();
+    return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
   }
 
   // ── Colors from a cover ───────────────────────────────────────────────────

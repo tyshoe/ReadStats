@@ -6,9 +6,7 @@ import 'package:read_stats/data/models/book_type.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
 import 'package:read_stats/ui/pages/book_search/barcode_scanner_page.dart';
-import 'package:read_stats/ui/themes/app_theme.dart';
 import 'package:read_stats/ui/widgets/edition_completeness.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -395,7 +393,6 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
           if (hasText)
             IconButton(
               icon: const Icon(Icons.close),
-              tooltip: 'Clear search',
               onPressed: () {
                 _filterController.clear();
                 _onFilterChanged();
@@ -467,17 +464,17 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
     const languageLabel = BookEdition.languageNameOf;
     final language = _activeLanguage;
 
-    return SizedBox(
-        height: kMinInteractiveDimension,
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 4),
+      child: SizedBox(
+        height: 32,
         child: ListView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           children: [
             // First, where it's seen: the other chips run off the screen.
             if (languages.length > 1)
-              // One stop: the menu's name with the language chosen.
-              MergeSemantics(
-                child: PopupMenuButton<String>(
+              PopupMenuButton<String>(
                 tooltip: 'Language',
                 // '' is every language: a null value would read as dismissal.
                 onSelected: _chooseLanguage,
@@ -490,18 +487,13 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
                     ),
                 ],
                 // The chip is only the menu's face; the menu takes the tap.
-                child: Semantics(
-                  // A popup menu around its own label says no role.
-                  button: true,
-                  child: IgnorePointer(
-                    child: chip(
-                      language == null ? 'Any language' : languageLabel(language),
-                      language != null,
-                      () {},
-                      menu: true,
-                    ),
+                child: IgnorePointer(
+                  child: chip(
+                    language == null ? 'Any language' : languageLabel(language),
+                    language != null,
+                    () {},
+                    menu: true,
                   ),
-                ),
                 ),
               ),
             chip(
@@ -517,7 +509,8 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
               ),
           ],
         ),
-      );
+      ),
+    );
   }
 
   Widget _buildBody(ThemeData theme) {
@@ -544,7 +537,6 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               FilledButton.tonal(
-                style: AppTheme.tonalButton(context),
                 onPressed: _start,
                 child: const Text('Try Again'),
               ),
@@ -563,7 +555,6 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
         action: _skip == null
             ? null
             : FilledButton.tonal(
-              style: AppTheme.tonalButton(context),
                 onPressed: _skip,
                 child: const Text('Continue without an edition'),
               ),
@@ -741,106 +732,103 @@ class _EditionTile extends StatelessWidget {
     final isbn = edition.isbn;
     final url = edition.thumbnailUrl;
 
-    return Semantics(
-      container: true,
-      button: true,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: 56,
-                height: 84,
-                child: url != null
-                    ? ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: Image.network(
-                          url,
-                          excludeFromSemantics: true,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => _placeholder(theme),
-                        ),
-                      )
-                    : _placeholder(theme),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 56,
+              height: 84,
+              child: url != null
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: Image.network(
+                        url,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => _placeholder(theme),
+                      ),
+                    )
+                  : _placeholder(theme),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    edition.title.isEmpty ? 'Untitled edition' : edition.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  if (published.isNotEmpty) ...[
+                    const SizedBox(height: 2),
                     Text(
-                      edition.title.isEmpty ? 'Untitled edition' : edition.title,
-                      maxLines: 2,
+                      published.join(' · '),
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium
-                          ?.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                    if (published.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        published.join(' · '),
-                        maxLines: linesOf(context),
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: secondary),
-                      ),
-                    ],
-                    if (details.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        details.join(' · '),
-                        maxLines: linesOf(context),
-                        overflow: TextOverflow.ellipsis,
-                        style: small,
-                      ),
-                    ],
-                    if (edition.narrator != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        'Read by ${edition.narrator}',
-                        maxLines: linesOf(context),
-                        overflow: TextOverflow.ellipsis,
-                        style: small,
-                      ),
-                    ],
-                    if (isbn != null) ...[
-                      const SizedBox(height: 4),
-                      Text('ISBN $isbn', style: small),
-                    ],
-                    Wrap(
-                      spacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        // How much of the book this edition would fill in;
-                        // tapping it explains, and can pick it from there.
-                        EditionCompletenessBadge(edition: edition, onUse: onTap),
-                        if (isCurrent)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 1,
-                            ),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.tertiaryContainer,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              'Current ISBN',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onTertiaryContainer,
-                              ),
-                            ),
-                          ),
-                      ],
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: secondary),
                     ),
                   ],
-                ),
+                  if (details.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      details.join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: small,
+                    ),
+                  ],
+                  if (edition.narrator != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Read by ${edition.narrator}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: small,
+                    ),
+                  ],
+                  if (isbn != null) ...[
+                    const SizedBox(height: 4),
+                    Text('ISBN $isbn', style: small),
+                  ],
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      // How much of the book this edition would fill in;
+                      // tapping it explains, and can pick it from there.
+                      EditionCompletenessBadge(edition: edition, onUse: onTap),
+                      if (isCurrent)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.tertiaryContainer,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            'Current ISBN',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onTertiaryContainer,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -886,60 +874,55 @@ class _GeneralTile extends StatelessWidget {
       ),
     );
 
-    return Semantics(
-      container: true,
-      button: true,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 56,
-                height: 84,
-                child: url != null
-                    ? ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: Image.network(
-                          url,
-                          excludeFromSemantics: true,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => placeholder,
-                        ),
-                      )
-                    : placeholder,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Any edition',
-                      style: theme.textTheme.bodyMedium
-                          ?.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      "Skip this and use the book's general cover",
-                      style:
-                          theme.textTheme.bodySmall?.copyWith(color: secondary),
-                    ),
-                    if (book.pageCount != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        '${book.pageCount} pages, typical of its editions',
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: secondary, fontSize: 11),
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 56,
+              height: 84,
+              child: url != null
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: Image.network(
+                        url,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => placeholder,
                       ),
-                    ],
+                    )
+                  : placeholder,
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Any edition',
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    "Skip this and use the book's general cover",
+                    style:
+                        theme.textTheme.bodySmall?.copyWith(color: secondary),
+                  ),
+                  if (book.pageCount != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      '${book.pageCount} pages, typical of its editions',
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: secondary, fontSize: 11),
+                    ),
                   ],
-                ),
+                ],
               ),
-              Icon(Icons.chevron_right, color: secondary),
-            ],
-          ),
+            ),
+            Icon(Icons.chevron_right, color: secondary),
+          ],
         ),
       ),
     );

@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
-import 'package:read_stats/ui/pages/book/widgets/rating_favorite_row.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 class BookRow extends StatelessWidget {
   final Map<String, dynamic> book;
@@ -35,7 +32,7 @@ class BookRow extends StatelessWidget {
     final rating = (book['rating'] as num?)?.toDouble();
     final hasRating = rating != null && rating > 0;
     final coverPath = book['cover_path'] as String?;
-    final mutedColor = theme.colorScheme.mutedText;
+    final mutedColor = theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.6);
 
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 4),
@@ -46,10 +43,7 @@ class BookRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
-        child: Semantics(
-          button: true,
-          selected: isSelected,
-          child: Padding(
+        child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,7 +56,6 @@ class BookRow extends StatelessWidget {
                   bookId: book['id'] as int?,
                   child: BookCover(
                     path: coverPath,
-                    semanticLabel: null,
                     shape: book['cover_shape'] as int?,
                     width: _coverWidth,
                   ),
@@ -91,16 +84,13 @@ class BookRow extends StatelessWidget {
                             padding: const EdgeInsets.only(left: 8),
                             child: Icon(Icons.push_pin,
                                 size: 16,
-                                semanticLabel: 'pinned',
                                 color: theme.colorScheme.onSurfaceVariant),
                           ),
                         if (book['is_favorite'] == 1)
                           const Padding(
                             padding: EdgeInsets.only(left: 8),
-                            child: Icon(Icons.favorite,
-                                size: 16,
-                                semanticLabel: 'favorite',
-                                color: Colors.red),
+                            child:
+                                Icon(Icons.favorite, size: 16, color: Colors.red),
                           ),
                       ],
                     ),
@@ -113,17 +103,6 @@ class BookRow extends StatelessWidget {
                     // [Expanded], as the title above uses, so the badge holds
                     // the right edge under the pin and the heart instead of
                     // trailing the author's name to wherever it happens to end.
-                    if (hasLargeText(context)) ...[
-                      Text(
-                        book['author'],
-                        style: theme.textTheme.bodyMedium
-                            ?.copyWith(color: mutedColor),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 4),
-                      BookTypeBadge(bookTypeId: book['book_type_id'] as int?),
-                    ] else
                     Row(
                       children: [
                         Expanded(
@@ -155,7 +134,6 @@ class BookRow extends StatelessWidget {
               ),
             ],
           ),
-          ),
         ),
       ),
     );
@@ -167,23 +145,18 @@ class BookRow extends StatelessWidget {
       children: [
         Text(
           rating.toStringAsFixed(1),
-          semanticsLabel: RatingFavoriteRow.describe(rating),
           style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w800),
         ),
         SizedBox(width: showStars ? 6 : 4),
         // Star preference → 5 stars; numeric → single star
         if (showStars)
-          // The number beside them says it; the stars scroll inside, which
-          // would split the row in two for a screen reader.
-          ExcludeSemantics(
-            child: RatingBarIndicator(
-              rating: rating,
-              itemCount: 5,
-              itemSize: 18,
-              physics: const NeverScrollableScrollPhysics(),
-              itemBuilder: (context, _) =>
-                  const Icon(Icons.star_rounded, color: _starColor),
-            ),
+          RatingBarIndicator(
+            rating: rating,
+            itemCount: 5,
+            itemSize: 18,
+            physics: const NeverScrollableScrollPhysics(),
+            itemBuilder: (context, _) =>
+                const Icon(Icons.star_rounded, color: _starColor),
           )
         else
           const Icon(Icons.star_rounded, size: 14, color: _starColor),
@@ -209,9 +182,7 @@ class BookRow extends StatelessWidget {
             runSpacing: 6,
             children: [
               for (final tag in shown) _tagChip(theme, tag),
-              if (extra > 0)
-                _tagChip(theme, '+$extra',
-                    spoken: '$extra more ${extra == 1 ? 'tag' : 'tags'}'),
+              if (extra > 0) _tagChip(theme, '+$extra'),
             ],
           ),
         ),
@@ -219,7 +190,7 @@ class BookRow extends StatelessWidget {
     );
   }
 
-  Widget _tagChip(ThemeData theme, String label, {String? spoken}) {
+  Widget _tagChip(ThemeData theme, String label) {
     return Container(
       decoration: BoxDecoration(
         color: theme.colorScheme.secondaryContainer,
@@ -228,7 +199,6 @@ class BookRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       child: Text(
         label,
-        semanticsLabel: spoken,
         style: theme.textTheme.bodySmall
             ?.copyWith(color: theme.colorScheme.onSecondaryContainer),
       ),

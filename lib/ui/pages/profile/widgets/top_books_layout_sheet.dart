@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/top_books_layout.dart';
 import 'package:read_stats/data/services/top_books_store.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// How the Top books card is laid out for [listKey]'s kind of list — the
 /// years share one layout, all time has its own: Featured (the top five as a
@@ -70,13 +69,9 @@ class _LayoutSheet extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Semantics(
-                          container: true,
-                          header: true,
-                          child: Text(
-                            'Top books layout',
-                            style: theme.textTheme.titleLarge,
-                          ),
+                        Text(
+                          'Top books layout',
+                          style: theme.textTheme.titleLarge,
                         ),
                         Text(
                           allTime ? 'All time' : 'Every year',
@@ -89,7 +84,7 @@ class _LayoutSheet extends StatelessWidget {
                   ),
                   FilledButton(
                     onPressed: () => Navigator.pop(context),
-                    style: FilledButton.styleFrom(backgroundColor: theme.colorScheme.accentFill),
+                    style: FilledButton.styleFrom(backgroundColor: accent),
                     child: const Text('Done'),
                   ),
                 ],
@@ -128,9 +123,10 @@ class _LayoutSheet extends StatelessWidget {
                 ),
               ),
               if (layout.highlightTop3) ...[
-                const SizedBox(height: 4),
+                const SizedBox(height: 12),
                 Wrap(
                   spacing: 6,
+                  runSpacing: 6,
                   children: [
                     for (final n in TopBooksLayout.counts)
                       _chip(
@@ -209,6 +205,7 @@ class _LayoutSheet extends StatelessWidget {
     pressElevation: 0,
     side: BorderSide.none,
     shape: const StadiumBorder(),
+    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
   );
 
   /// A number with − and + either side, on the filled grey.
@@ -223,7 +220,7 @@ class _LayoutSheet extends StatelessWidget {
     final colors = theme.colorScheme;
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.only(left: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         decoration: BoxDecoration(
           color: colors.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(12),
@@ -234,6 +231,7 @@ class _LayoutSheet extends StatelessWidget {
             IconButton(
               icon: const Icon(Icons.remove, size: 18),
               tooltip: 'Less',
+              visualDensity: VisualDensity.compact,
               onPressed: less,
             ),
             SizedBox(
@@ -247,6 +245,7 @@ class _LayoutSheet extends StatelessWidget {
             IconButton(
               icon: const Icon(Icons.add, size: 18),
               tooltip: 'More',
+              visualDensity: VisualDensity.compact,
               onPressed: more,
             ),
           ],

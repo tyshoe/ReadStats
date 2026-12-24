@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 
 final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey =
     GlobalKey<ScaffoldMessengerState>();
@@ -29,7 +28,7 @@ class AppSnackbar {
         action: hasAction
             ? SnackBarAction(
                 label: actionLabel,
-                textColor: colorScheme?.accentText,
+                textColor: colorScheme?.primary,
                 onPressed: onAction,
               )
             : null,

@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
-import 'package:read_stats/ui/widgets/tap_area.dart';
 
 /// A section title on the book page, with an optional link at the end
 /// ("Edit", "All 12").
@@ -17,52 +15,38 @@ class DetailHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      // Room to tap the link, and the same height without one.
-      constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
-      padding: const EdgeInsets.only(left: 4),
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 6),
       child: Row(
         children: [
-          Semantics(
-            header: true,
-            child: Text(
-              title,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+          Text(
+            title,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
             ),
           ),
           const Spacer(),
           if (trailing != null)
-            TapArea(
-              alignment: Alignment.centerRight,
-              child: Semantics(
-                button: onTrailing != null,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: onTrailing,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 2,
+            InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: onTrailing,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      trailing!,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: theme.colorScheme.primary,
+                      ),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          trailing!,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: theme.colorScheme.accentText,
-                          ),
-                        ),
-                        Icon(
-                          Icons.chevron_right,
-                          size: 18,
-                          color: theme.colorScheme.accentText,
-                        ),
-                      ],
+                    Icon(
+                      Icons.chevron_right,
+                      size: 18,
+                      color: theme.colorScheme.primary,
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),
@@ -91,13 +75,9 @@ class DetailCard extends StatelessWidget {
       color: Theme.of(context).colorScheme.surfaceContainerHigh,
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
-      child: Semantics(
-        container: true,
-        button: onTap != null,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(padding: padding, child: child),
-        ),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(padding: padding, child: child),
       ),
     );
   }

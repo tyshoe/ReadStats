@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
-import 'package:read_stats/ui/themes/app_theme.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// The book's links to Open Library — the work (the book in every edition)
@@ -73,7 +72,6 @@ class BookOpenLibrarySection extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
                         child: FilledButton.tonalIcon(
-                          style: AppTheme.tonalButton(context),
                           onPressed: onUpdate,
                           icon: const Icon(Icons.sync, size: 18),
                           label: const Text('Update from Open Library'),
@@ -133,7 +131,6 @@ class _NotLinked extends StatelessWidget {
           if (onLink != null) ...[
             const SizedBox(height: 12),
             FilledButton.tonalIcon(
-              style: AppTheme.tonalButton(context),
               onPressed: onLink,
               icon: const Icon(Icons.link, size: 18),
               label: const Text('Link to Open Library'),
@@ -173,37 +170,34 @@ class _LinkRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
-    return Semantics(
-      link: true,
-      child: InkWell(
-        onTap: _open,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: Row(
-            children: [
-              Icon(icon, size: 20, color: muted),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '$label · $hint',
-                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
+    return InkWell(
+      onTap: _open,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: muted),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$label · $hint',
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    value,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
                     ),
-                    const SizedBox(height: 1),
-                    Text(
-                      value,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              Icon(Icons.open_in_new, size: 18, color: theme.colorScheme.primary),
-            ],
-          ),
+            ),
+            Icon(Icons.open_in_new, size: 18, color: theme.colorScheme.primary),
+          ],
         ),
       ),
     );

@@ -3,17 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/utils/money.dart';
-import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/domain/spending_summary.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
-import 'package:read_stats/ui/widgets/chart_semantics.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
-import 'package:read_stats/ui/widgets/reduced_motion.dart';
-import 'package:read_stats/ui/widgets/tap_area.dart';
 
 /// What the reader's books have cost: the total, how it built up, and where
 /// it went — by year, by format, and into books read or still waiting.
@@ -106,7 +100,7 @@ class _SpendingPageState extends State<SpendingPage> {
                       }(),
                   ]),
                 ],
-                const SizedBox(height: 8),
+                const SizedBox(height: 20),
                 _buildMostExpensive(theme, accent, s),
                 if (s.unpriced > 0) ...[
                   const SizedBox(height: 16),
@@ -124,15 +118,11 @@ class _SpendingPageState extends State<SpendingPage> {
     );
   }
 
-  Widget _heading(ThemeData theme, String text) => Semantics(
-    container: true,
-    header: true,
-    child: Text(
-          text,
-          style:
-              theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-        ),
-  );
+  Widget _heading(ThemeData theme, String text) => Text(
+        text,
+        style:
+            theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+      );
 
   Widget _card({required Widget child, EdgeInsets? padding}) => Card(
         margin: EdgeInsets.zero,
@@ -286,23 +276,9 @@ class _SpendingPageState extends State<SpendingPage> {
                 ?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 16),
-          ChartSemantics(
-            label: describeSpending(
-              s.books,
-              amount: (paid) => Money.format(paid, _currency, whole: true),
-            ),
-            steps: [
-              for (final p in points)
-                '${DateFormat('MMMM d, y').format(p.date)}, '
-                    '${Money.format(p.spent, _currency, whole: true)}',
-            ],
-            child: SizedBox(
+          SizedBox(
             height: 160,
             child: LineChart(
-              duration: motionDuration(
-                context,
-                const Duration(milliseconds: 150),
-              ),
               LineChartData(
                 minX: 0,
                 maxX: x(points.last),
@@ -346,7 +322,6 @@ class _SpendingPageState extends State<SpendingPage> {
                 ),
               ),
             ),
-          ),
           ),
           const SizedBox(height: 6),
           Row(
@@ -404,10 +379,7 @@ class _SpendingPageState extends State<SpendingPage> {
               ],
             ),
             const SizedBox(height: 6),
-            // Its share of the largest, which would be read as a percentage
-            // of nothing.
-            ExcludeSemantics(
-              child: ClipRRect(
+            ClipRRect(
               borderRadius: BorderRadius.circular(3),
               child: LinearProgressIndicator(
                 value: most <= 0 ? 0 : spent / most,
@@ -415,7 +387,6 @@ class _SpendingPageState extends State<SpendingPage> {
                 backgroundColor: theme.colorScheme.surfaceContainerHighest,
                 valueColor: AlwaysStoppedAnimation(accent),
               ),
-            ),
             ),
           ],
         ],
@@ -432,36 +403,25 @@ class _SpendingPageState extends State<SpendingPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: kMinInteractiveDimension,
-          ),
-          child: Row(
+        Row(
           children: [
             _heading(theme, _showAll ? 'All books' : 'Most expensive'),
             const Spacer(),
             if (s.books.length > _preview)
-              TapArea(
-                alignment: Alignment.centerRight,
-                child: Semantics(
-                button: true,
-                expanded: _showAll,
-                child: GestureDetector(
-                  onTap: () => setState(() => _showAll = !_showAll),
-                  behavior: HitTestBehavior.opaque,
-                  child: Text(
-                    _showAll ? 'Show less' : 'Show all',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.accentText,
-                      fontWeight: FontWeight.w600,
-                    ),
+              GestureDetector(
+                onTap: () => setState(() => _showAll = !_showAll),
+                behavior: HitTestBehavior.opaque,
+                child: Text(
+                  _showAll ? 'Show less' : 'Show all',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: accent,
+                    fontWeight: FontWeight.w600,
                   ),
-                ),
                 ),
               ),
           ],
         ),
-        ),
+        const SizedBox(height: 12),
         _card(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           child: Column(
@@ -493,7 +453,6 @@ class _SpendingPageState extends State<SpendingPage> {
             child: b.coverPath != null
                 ? BookCover(
                     path: b.coverPath!,
-                    semanticLabel: null,
                     shape: b.coverShape,
                     width: 34,
                     borderRadius: 4,
@@ -514,7 +473,7 @@ class _SpendingPageState extends State<SpendingPage> {
               children: [
                 Text(
                   b.title,
-                  maxLines: linesOf(context),
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodyMedium
                       ?.copyWith(fontWeight: FontWeight.w600),
@@ -522,7 +481,7 @@ class _SpendingPageState extends State<SpendingPage> {
                 const SizedBox(height: 2),
                 Text(
                   '${b.author} · $format',
-                  maxLines: linesOf(context),
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(color: muted),
                 ),

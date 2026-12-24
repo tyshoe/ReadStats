@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// A book as one bar: what was logged before this session, what this session
 /// adds, and what is left — in pages for a paper book, minutes for an
@@ -51,40 +50,43 @@ class SessionProgressBar extends StatelessWidget {
     Widget figure(String label, int value, int share, Color dot,
         {bool strong = false}) {
       final muted = theme.colorScheme.onSurfaceVariant;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall?.copyWith(color: muted),
+      return Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration:
+                      BoxDecoration(color: dot, shape: BoxShape.circle),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 2),
-          Text(
-            '${format(value)} · $share%',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: strong ? theme.colorScheme.onSurface : muted,
-              fontWeight: strong ? FontWeight.w600 : null,
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(color: muted),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
+            const SizedBox(height: 2),
+            Text(
+              '${format(value)} · $share%',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: strong ? theme.colorScheme.onSurface : muted,
+                fontWeight: strong ? FontWeight.w600 : null,
+              ),
+            ),
+          ],
+        ),
       );
     }
 
@@ -110,12 +112,14 @@ class SessionProgressBar extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            ShareRow(
-              alignment: CrossAxisAlignment.start,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 figure(beforeLabel, before + after, shares[0], earlier),
+                const SizedBox(width: 8),
                 figure('This session', session, shares[1], color,
                     strong: true),
+                const SizedBox(width: 8),
                 figure('Left', left, shares[2],
                     theme.colorScheme.outlineVariant),
               ],

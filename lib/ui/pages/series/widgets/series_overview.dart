@@ -4,10 +4,7 @@ import 'package:read_stats/data/models/book_type.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/domain/series_progress.dart';
 import 'package:read_stats/ui/pages/series/widgets/series_strip.dart';
-import 'package:read_stats/ui/themes/app_theme.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 // The top of the series page: who and what it is, how far along the reader
 // is, what's next and the series' numbers. The book list follows.
@@ -43,14 +40,10 @@ class SeriesHeader extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              Semantics(
-                container: true,
-                header: true,
-                child: Text(
-                  p.name,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+              Text(
+                p.name,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               if (p.author != null) ...[
@@ -175,27 +168,23 @@ class SeriesUpNextCard extends StatelessWidget {
     final Widget action;
     if (next.isMissing) {
       action = FilledButton.tonalIcon(
-        style: AppTheme.tonalButton(context),
         onPressed: onFind,
         icon: const Icon(Icons.search, size: 18),
         label: const Text('Find'),
       );
     } else if (reading) {
       action = FilledButton.tonal(
-        style: AppTheme.tonalButton(context),
         onPressed: () => onOpenBook(book!),
         child: const Text('Open'),
       );
     } else if (inPlanner) {
       action = FilledButton.tonalIcon(
-        style: AppTheme.tonalButton(context),
         onPressed: null,
         icon: const Icon(Icons.check, size: 18),
         label: const Text('Planned'),
       );
     } else {
       action = FilledButton.tonalIcon(
-        style: AppTheme.tonalButton(context),
         onPressed: () => onPlan(book!),
         icon: const Icon(Icons.playlist_add, size: 18),
         label: const Text('Plan'),
@@ -215,63 +204,58 @@ class SeriesUpNextCard extends StatelessWidget {
       color: theme.colorScheme.surfaceContainerHigh,
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
-      child: Semantics(
-        container: true,
-        button: true,
-        child: InkWell(
-          onTap: book == null ? onAdd : () => onOpenBook(book),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                if (next.isMissing)
-                  MissingCover(
-                    width: 44,
-                    icon: next.isPlanned ? Icons.schedule : Icons.search,
-                  )
-                else if (cover != null && cover.isNotEmpty)
-                  BookCover(
-                    path: cover,
-                    semanticLabel: null,
-                    shape: book!['cover_shape'] as int?,
-                    width: 44,
-                    borderRadius: 4,
-                  )
-                else
-                  const MissingCover(width: 44, icon: Icons.menu_book_rounded),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${reading ? 'READING NOW' : 'UP NEXT'} · '
-                        '${SeriesProgress.label(next.position).toUpperCase()}',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.accentText,
-                          letterSpacing: 0.8,
-                          fontWeight: FontWeight.w700,
-                        ),
+      child: InkWell(
+        onTap: book == null ? onAdd : () => onOpenBook(book),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              if (next.isMissing)
+                MissingCover(
+                  width: 44,
+                  icon: next.isPlanned ? Icons.schedule : Icons.search,
+                )
+              else if (cover != null && cover.isNotEmpty)
+                BookCover(
+                  path: cover,
+                  shape: book!['cover_shape'] as int?,
+                  width: 44,
+                  borderRadius: 4,
+                )
+              else
+                const MissingCover(width: 44, icon: Icons.menu_book_rounded),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${reading ? 'READING NOW' : 'UP NEXT'} · '
+                      '${SeriesProgress.label(next.position).toUpperCase()}',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.primary,
+                        letterSpacing: 0.8,
+                        fontWeight: FontWeight.w700,
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        title,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: book == null && next.plannedTitle == null
-                              ? muted
-                              : null,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      title,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: book == null && next.plannedTitle == null
+                            ? muted
+                            : null,
                       ),
-                    ],
-                  ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                action,
-              ],
-            ),
+              ),
+              const SizedBox(width: 12),
+              action,
+            ],
           ),
         ),
       ),
@@ -359,7 +343,7 @@ class SeriesStatsRow extends StatelessWidget {
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
-                    maxLines: linesOf(context),
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(

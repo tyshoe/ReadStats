@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 
 void showThemeModePicker(
   BuildContext context,
@@ -83,13 +82,13 @@ class _ThemeModeOption extends StatelessWidget {
       onTap: onTap,
       contentPadding: EdgeInsets.zero,
       leading: isSelected
-          ? Icon(Icons.check, color: Theme.of(context).colorScheme.accentText)
+          ? Icon(Icons.check, color: accentColor)
           : const SizedBox(width: 24), // keep alignment
       title: Text(
         label,
         style: TextStyle(
           fontSize: 16,
-          color: isSelected ? Theme.of(context).colorScheme.accentText : textColor,
+          color: isSelected ? accentColor : textColor,
         ),
       ),
     );

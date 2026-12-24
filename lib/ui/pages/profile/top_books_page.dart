@@ -7,7 +7,6 @@ import 'package:read_stats/data/services/top_books_store.dart';
 import 'package:read_stats/ui/pages/profile/widgets/top_books_grid.dart';
 import 'package:read_stats/ui/pages/profile/widgets/top_books_share_cards.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_picker_sheet.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
@@ -216,15 +215,11 @@ class _TopBooksPageState extends State<TopBooksPage> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-              child: Semantics(
-                container: true,
-                header: true,
-                child: Text(
-                  '#${i + 1} · ${book['title'] ?? ''}',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleMedium,
-                ),
+              child: Text(
+                '#${i + 1} · ${book['title'] ?? ''}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium,
               ),
             ),
             if (i > 0)
@@ -300,7 +295,7 @@ class _TopBooksPageState extends State<TopBooksPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SizedBox(
-                  height: kMinInteractiveDimension,
+                  height: 40,
                   child: ListView(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -315,7 +310,7 @@ class _TopBooksPageState extends State<TopBooksPage> {
                 ),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -355,7 +350,7 @@ class _TopBooksPageState extends State<TopBooksPage> {
                           ? 'List full · ${TopBooksLayout.maxCount} books'
                           : 'Add books'),
                       style: FilledButton.styleFrom(
-                        backgroundColor: theme.colorScheme.accentFill,
+                        backgroundColor: accent,
                         minimumSize: const Size.fromHeight(48),
                       ),
                     ),

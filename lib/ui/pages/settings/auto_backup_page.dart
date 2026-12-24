@@ -11,12 +11,10 @@ import 'package:read_stats/ui/pages/settings/widgets/backup_numbers.dart';
 import 'package:read_stats/ui/pages/settings/widgets/backup_result.dart';
 import 'package:read_stats/ui/pages/settings/widgets/progress_steps.dart';
 import 'package:read_stats/ui/pages/settings/widgets/restore_sheet.dart';
-import 'package:read_stats/ui/themes/app_theme.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/drive_logo.dart';
 import 'package:read_stats/ui/widgets/import_progress_dialog.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
-import 'package:read_stats/ui/widgets/reduced_motion.dart';
 import 'package:read_stats/ui/widgets/top_notice.dart';
 
 /// Backup & Restore: where automatic backups go (Google Drive or a folder),
@@ -380,15 +378,11 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
           ),
         ),
         const SizedBox(height: 20),
-        Semantics(
-          container: true,
-          header: true,
-          child: Text(
-            'Keep your library safe',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
+        Text(
+          'Keep your library safe',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.bold,
           ),
         ),
         const SizedBox(height: 8),
@@ -587,7 +581,7 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: AnimatedSize(
-        duration: motionDuration(context, const Duration(milliseconds: 200)),
+        duration: const Duration(milliseconds: 200),
         curve: Curves.easeOut,
         alignment: Alignment.topCenter,
         child: Column(
@@ -620,27 +614,7 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
                     ),
                   const SizedBox(width: 16),
                   Expanded(
-                    // The account shows in full on a tap, so a screen shown
-                    // to someone doesn't give it away.
-                    child: Semantics(
-                      container: true,
-                      button: drive,
-                      hint: !drive
-                          ? null
-                          : _showEmail
-                          ? 'Hides the address'
-                          : 'Shows the full address',
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: drive
-                            ? () => setState(() => _showEmail = !_showEmail)
-                            : null,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            minHeight: kMinInteractiveDimension,
-                          ),
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
@@ -650,18 +624,22 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        Text(
-                          where,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colors.onSurfaceVariant,
+                        // The account shows in full on a tap, so a screen
+                        // shown to someone doesn't give it away.
+                        GestureDetector(
+                          onTap: drive
+                              ? () => setState(() => _showEmail = !_showEmail)
+                              : null,
+                          child: Text(
+                            where,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
                           ),
                         ),
                       ],
-                    ),
-                        ),
-                      ),
                     ),
                   ),
                   TextButton(
@@ -792,12 +770,12 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
           ),
           trailing: AnimatedRotation(
             turns: open ? 0.5 : 0,
-            duration: motionDuration(context, const Duration(milliseconds: 200)),
+            duration: const Duration(milliseconds: 200),
             child: Icon(Icons.expand_more, color: colors.onSurfaceVariant),
           ),
         ),
         AnimatedSize(
-          duration: motionDuration(context, const Duration(milliseconds: 200)),
+          duration: const Duration(milliseconds: 200),
           curve: Curves.easeOut,
           alignment: Alignment.topCenter,
           child: !open
@@ -832,7 +810,6 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
                       const SizedBox(height: 12),
                       // Asks first, beside the library it would replace.
                       FilledButton.tonalIcon(
-                        style: AppTheme.tonalButton(context),
                         onPressed:
                             status.running ? null : () => _restore(backup),
                         icon: const Icon(Icons.settings_backup_restore),
@@ -924,15 +901,11 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
         children: [
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Semantics(
-              container: true,
-              header: true,
-              child: Text(
-                header,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-              ),
+            child: Text(
+              header,
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
           ),
           Card(
@@ -940,7 +913,7 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
             clipBehavior: Clip.antiAlias,
             // Grows and shrinks smoothly as the list or steps open and close.
             child: AnimatedSize(
-              duration: motionDuration(context, const Duration(milliseconds: 200)),
+              duration: const Duration(milliseconds: 200),
               curve: Curves.easeOut,
               alignment: Alignment.topCenter,
               child: Column(children: children),

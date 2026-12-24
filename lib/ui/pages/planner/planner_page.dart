@@ -176,7 +176,6 @@ class _PlannerPageState extends State<PlannerPage> {
           leading: _selectionMode
               ? IconButton(
                   icon: const Icon(Icons.close_rounded),
-                  tooltip: 'Cancel selection',
                   onPressed: _clearSelection,
                 )
               : null,
@@ -229,7 +228,6 @@ class _PlannerPageState extends State<PlannerPage> {
         floatingActionButton: _selectionMode
             ? FloatingActionButton(
                 onPressed: _deleteSelected,
-                tooltip: 'Remove from planner',
                 backgroundColor: theme.colorScheme.error,
                 child: Icon(Icons.delete, color: theme.colorScheme.onError),
               )

@@ -15,7 +15,6 @@ import 'package:read_stats/ui/pages/book_search/book_search_sheet.dart';
 import 'package:read_stats/ui/pages/profile/milestone_celebration_page.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/reading_dates_row.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
@@ -272,11 +271,7 @@ class _NextInSeriesSheet extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Semantics(
-                  container: true,
-                  header: true,
-                  child: Text(title, style: theme.textTheme.titleLarge),
-                ),
+                Text(title, style: theme.textTheme.titleLarge),
                 Text(
                   subtitle,
                   style: theme.textTheme.bodySmall?.copyWith(color: muted),
@@ -343,7 +338,6 @@ class _NextInSeriesSheet extends StatelessWidget {
             if (cover != null && cover.isNotEmpty) ...[
               BookCover(
                 path: cover,
-                semanticLabel: null,
                 shape: book['cover_shape'] as int?,
                 width: 56,
                 borderRadius: 6,
@@ -358,7 +352,7 @@ class _NextInSeriesSheet extends StatelessWidget {
                     Text(
                       '#${SeriesTitle.formatPosition(position)}',
                       style: theme.textTheme.labelLarge?.copyWith(
-                        color: theme.colorScheme.accentText,
+                        color: theme.colorScheme.primary,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

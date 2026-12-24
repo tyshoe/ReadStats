@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/domain/library_completeness.dart';
 import 'package:read_stats/ui/pages/library/widgets/link_states.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// What the reader chose at one step of "Link one by one".
 enum LinkStep { link, skip, stop }
@@ -64,12 +63,9 @@ Future<LinkStep> showLinkStepSheet({
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          'Link ${index + 1} of $of',
-                          style: theme.textTheme.titleLarge,
-                        ),
+                      Text(
+                        'Link ${index + 1} of $of',
+                        style: theme.textTheme.titleLarge,
                       ),
                       Text(
                         'Choose the edition you have, then what to take',
@@ -108,7 +104,6 @@ Future<LinkStep> showLinkStepSheet({
                 if (cover != null && cover.isNotEmpty) ...[
                   BookCover(
                     path: cover,
-                    semanticLabel: null,
                     shape: row['cover_shape'] as int?,
                     width: 48,
                     borderRadius: 4,
@@ -129,7 +124,7 @@ Future<LinkStep> showLinkStepSheet({
                       ),
                       Text(
                         row['author'] as String? ?? '',
-                        maxLines: linesOf(context),
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: muted,

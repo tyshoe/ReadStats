@@ -6,9 +6,7 @@ import 'package:read_stats/domain/reading_stats.dart';
 import 'package:read_stats/domain/seasons.dart';
 import 'package:read_stats/ui/pages/profile/seasons_page.dart';
 import 'package:read_stats/ui/pages/profile/widgets/goal_medals.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
-import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// Opens a medal's ladder, measured the way that medal is: a seasonal one
 /// against its own [season], captioned with it, and a lifetime one against
@@ -107,7 +105,6 @@ class AchievementsPage extends StatelessWidget {
     final oneOffsEarned = oneOffs.where((g) => g.measure(stats) > 0).length;
 
     return DefaultTabController(
-      animationDuration: reduceMotionOf(context) ? Duration.zero : null,
       length: 2,
       child: Scaffold(
         appBar: GutteredAppBar(
@@ -116,10 +113,10 @@ class AchievementsPage extends StatelessWidget {
           title: const Text('Achievements'),
           bottom: TabBar(
             indicatorColor: accent,
-            labelColor: theme.colorScheme.accentText,
+            labelColor: accent,
             dividerColor: theme.dividerColor.withAlpha(128),
             dividerHeight: .25,
-            unselectedLabelColor: theme.colorScheme.mutedText,
+            unselectedLabelColor: theme.colorScheme.onSurface.withAlpha(160),
             tabs: const [
               Tab(height: 40, text: 'Seasons'),
               Tab(height: 40, text: 'Lifetime'),
@@ -144,14 +141,10 @@ class AchievementsPage extends StatelessWidget {
                 const SizedBox(height: 28),
                 Row(
                   children: [
-                    Semantics(
-                      container: true,
-                      header: true,
-                      child: Text(
-                        'Just for fun',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                    Text(
+                      'Just for fun',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                     const Spacer(),

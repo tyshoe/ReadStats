@@ -8,7 +8,6 @@ import 'package:read_stats/domain/series_progress.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// The book being reviewed, as a card: its cover over a blur of itself, with
 /// the title, author, and a few lines of context — its place in a series,
@@ -36,7 +35,7 @@ class ReviewBookHeader extends StatelessWidget {
     // Over the darkened art the text is white; without art, the theme's.
     final strong = onArt ? Colors.white : cs.onSurface;
     final muted = onArt
-        ? Colors.white.withValues(alpha: 0.85)
+        ? Colors.white.withValues(alpha: 0.8)
         : cs.onSurfaceVariant;
     final author = (book['author'] as String? ?? '').trim();
     final (typeIcon, _) = bookTypeDetails(book['book_type_id'] as int?);
@@ -50,7 +49,7 @@ class ReviewBookHeader extends StatelessWidget {
           Flexible(
             child: Text(
               text,
-              maxLines: linesOf(context),
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall?.copyWith(color: muted),
             ),
@@ -80,14 +79,12 @@ class ReviewBookHeader extends StatelessWidget {
                         ),
                         child: Image.file(
                           File(cover),
-                          excludeFromSemantics: true,
                           fit: BoxFit.cover,
                           errorBuilder: (_, _, _) =>
                               ColoredBox(color: cs.surfaceContainerHighest),
                         ),
                       ),
-                      // Enough that the text reads over a white cover.
-                      ColoredBox(color: Colors.black.withValues(alpha: 0.6)),
+                      ColoredBox(color: Colors.black.withValues(alpha: 0.45)),
                     ],
                   )
                 : DecoratedBox(
@@ -121,7 +118,6 @@ class ReviewBookHeader extends StatelessWidget {
                   child: onArt
                       ? BookCover(
                           path: cover,
-                          semanticLabel: null,
                           shape: book['cover_shape'] as int?,
                           width: _coverWidth,
                           borderRadius: 8,
@@ -159,7 +155,7 @@ class ReviewBookHeader extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           author,
-                          maxLines: linesOf(context),
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: muted,

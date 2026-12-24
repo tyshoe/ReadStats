@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// The month in three big figures, set straight on the page with hairlines
 /// between them — no cards, so they read as the cover's subtitle rather than
@@ -70,14 +68,20 @@ class RecapNumbers extends StatelessWidget {
 
     return Column(
       children: [
-        ShareRow(
-          runSpacing: 12,
-          divider: Container(
-            width: 1,
-            margin: const EdgeInsets.symmetric(vertical: 6),
-            color: cs.outlineVariant,
+        IntrinsicHeight(
+          child: Row(
+            children: [
+              for (var i = 0; i < figures.length; i++) ...[
+                if (i > 0)
+                  Container(
+                    width: 1,
+                    margin: const EdgeInsets.symmetric(vertical: 6),
+                    color: cs.outlineVariant,
+                  ),
+                Expanded(child: _buildFigure(theme, figures[i])),
+              ],
+            ],
           ),
-          children: [for (final f in figures) _buildFigure(theme, f)],
         ),
         if (through != null) ...[
           const SizedBox(height: 12),
@@ -136,18 +140,14 @@ class RecapNumbers extends StatelessWidget {
                           ? Icons.arrow_upward_rounded
                           : Icons.arrow_downward_rounded,
                       size: 12,
-                      color: delta > 0
-                          ? cs.readable(_rise)
-                          : cs.onSurfaceVariant,
+                      color: delta > 0 ? _rise : cs.onSurfaceVariant,
                     ),
                   Text(
                     delta == 0
                         ? 'Same as ${recap.previousMonthName}'
                         : '${delta.abs()}% vs ${recap.previousMonthName}',
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: delta > 0
-                          ? cs.readable(_rise)
-                          : cs.onSurfaceVariant,
+                      color: delta > 0 ? _rise : cs.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

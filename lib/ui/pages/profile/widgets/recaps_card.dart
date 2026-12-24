@@ -7,10 +7,7 @@ import 'package:read_stats/ui/pages/profile/widgets/recap_entry_card.dart';
 import 'package:read_stats/ui/pages/statistics/monthly_recap_page.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_page.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_style.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
-import 'package:read_stats/ui/widgets/tap_area.dart';
 
 /// The way into the recaps on Profile: the newest yearly one beside last
 /// month's. Earlier years are under Past years; earlier months are in the
@@ -123,46 +120,41 @@ class _RecapsCardState extends State<RecapsCard> {
 
     return Padding(
       // First under the header, which has its own room below.
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ConstrainedBox(
-            // As tall with one year as with the link to the others.
-            constraints: const BoxConstraints(
-              minHeight: kMinInteractiveDimension,
-            ),
-            child: Row(
-              children: [
-                Semantics(
-                  container: true,
-                  header: true,
-                  child: Text(
-                    'Recaps',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+          Row(
+            children: [
+              Text(
+                'Recaps',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
                 ),
-                const Spacer(),
-                if (_years.length > 1)
-                  TapArea(
-                    alignment: Alignment.centerRight,
-                    child: _pastYears(theme),
-                  ),
-              ],
-            ),
+              ),
+              const Spacer(),
+              if (_years.length > 1) _pastYears(theme),
+            ],
           ),
+          const SizedBox(height: 12),
           if (year == null)
             _monthCard(theme, compact: false)
           else
-            ShareRow(
-              equalHeights: true,
-              children: [
-                if (yearLeads) _yearCard(theme, year),
-                _monthCard(theme, compact: true),
-                if (!yearLeads) _yearCard(theme, year),
-              ],
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (yearLeads) ...[
+                    Expanded(child: _yearCard(theme, year)),
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(child: _monthCard(theme, compact: true)),
+                  if (!yearLeads) ...[
+                    const SizedBox(width: 8),
+                    Expanded(child: _yearCard(theme, year)),
+                  ],
+                ],
+              ),
             ),
         ],
       ),
@@ -177,15 +169,11 @@ class _RecapsCardState extends State<RecapsCard> {
       for (final year in _years.skip(1))
         PopupMenuItem(value: year, child: Text('$year recap')),
     ],
-    child: Semantics(
-      // A popup menu around its own label says no role.
-      button: true,
-      child: Text(
-        'Past years',
-        style: theme.textTheme.bodyMedium?.copyWith(
-          color: theme.colorScheme.accentText,
-          fontWeight: FontWeight.w600,
-        ),
+    child: Text(
+      'Past years',
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: widget.accent,
+        fontWeight: FontWeight.w600,
       ),
     ),
   );

@@ -3,7 +3,6 @@ import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/open_library_update_service.dart';
 import 'package:read_stats/domain/library_completeness.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// One book's part of the review: the book, what it was checked against,
@@ -224,58 +223,53 @@ class _BookReview extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // ── The book ────────────────────────────────────────────────
-            Semantics(
-              checked: all,
-              mixed: some && !all,
-              child: InkWell(
-                onTap: enabled ? onToggleBook : null,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-                  child: Row(
-                    children: [
-                      if (cover != null && cover.isNotEmpty) ...[
-                        BookCover(
-                          path: cover,
-                          semanticLabel: null,
-                          shape: row['cover_shape'] as int?,
-                          width: 32,
-                          borderRadius: 4,
-                        ),
-                        const SizedBox(width: 12),
-                      ],
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              row['title'] as String? ?? '',
-                              maxLines: linesOf(context),
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodyLarge?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              '${review.changes.length} '
-                              '${review.changes.length == 1 ? 'detail' : 'details'}'
-                              ' to add',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: muted,
-                              ),
-                            ),
-                          ],
-                        ),
+            InkWell(
+              onTap: enabled ? onToggleBook : null,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                child: Row(
+                  children: [
+                    if (cover != null && cover.isNotEmpty) ...[
+                      BookCover(
+                        path: cover,
+                        shape: row['cover_shape'] as int?,
+                        width: 32,
+                        borderRadius: 4,
                       ),
-                      Icon(
-                        all
-                            ? Icons.check_box
-                            : some
-                            ? Icons.indeterminate_check_box
-                            : Icons.check_box_outline_blank,
-                        color: some ? cs.primary : muted,
-                      ),
+                      const SizedBox(width: 12),
                     ],
-                  ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            row['title'] as String? ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            '${review.changes.length} '
+                            '${review.changes.length == 1 ? 'detail' : 'details'}'
+                            ' to add',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      all
+                          ? Icons.check_box
+                          : some
+                          ? Icons.indeterminate_check_box
+                          : Icons.check_box_outline_blank,
+                      color: some ? cs.primary : muted,
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -343,7 +337,6 @@ class _DetailLine extends StatelessWidget {
                             borderRadius: BorderRadius.circular(4),
                             child: Image.network(
                               change.value as String,
-                              excludeFromSemantics: true,
                               width: 48,
                               height: 72,
                               fit: BoxFit.cover,

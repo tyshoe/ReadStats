@@ -6,7 +6,6 @@ import 'package:read_stats/data/utils/money.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// The facts about the copy, two to a row.
 class BookDetailsSection extends StatelessWidget {
@@ -75,7 +74,6 @@ class BookDetailsSection extends StatelessWidget {
       if (added != null) ('Added', f.format(added), copy: false),
       if (paid != null) ('Paid', paid, copy: false),
     ];
-    final columns = hasLargeText(context) ? 1 : 2;
     final label = theme.textTheme.bodySmall?.copyWith(
       color: cs.onSurfaceVariant,
     );
@@ -90,11 +88,12 @@ class BookDetailsSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (var r = 0; r < cells.length; r += columns) ...[
+              for (var r = 0; r < cells.length; r += 2) ...[
+                if (r > 0) const SizedBox(height: 12),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (var i = r; i < r + columns; i++)
+                    for (var i = r; i < r + 2; i++)
                       Expanded(
                         child: i < cells.length
                             ? _cell(cells[i], label, value, cs)
@@ -118,45 +117,35 @@ class BookDetailsSection extends StatelessWidget {
   ) {
     final (name, text, :copy) = cell;
     final isIsbn = name == 'ISBN';
-    final content = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(name, style: label),
-          const SizedBox(height: 1),
-          Row(
-            children: [
-              Flexible(
-                child: Text(
-                  text,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: value,
-                ),
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(name, style: label),
+        const SizedBox(height: 1),
+        Row(
+          children: [
+            Flexible(
+              child: Text(
+                text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: value,
               ),
-              if (isIsbn) ...[
-                const SizedBox(width: 6),
-                Icon(Icons.content_copy, size: 14, color: cs.onSurfaceVariant),
-              ],
+            ),
+            if (isIsbn) ...[
+              const SizedBox(width: 6),
+              Icon(Icons.content_copy, size: 14, color: cs.onSurfaceVariant),
             ],
-          ),
-        ],
-      ),
+          ],
+        ),
+      ],
     );
-    // Each detail read by itself, or the ISBN's tap would claim them all.
-    if (!copy) return Semantics(container: true, child: content);
-    return Semantics(
-      container: true,
-      button: isIsbn,
-      hint: isIsbn ? 'Copies it' : null,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(6),
-        onTap: isIsbn ? () => copyDetail(name, text) : null,
-        onLongPress: () => copyDetail(name, text),
-        child: content,
-      ),
+    if (!copy) return content;
+    return InkWell(
+      borderRadius: BorderRadius.circular(6),
+      onTap: isIsbn ? () => copyDetail(name, text) : null,
+      onLongPress: () => copyDetail(name, text),
+      child: content,
     );
   }
 }

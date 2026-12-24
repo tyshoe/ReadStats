@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// One Open Library result: cover, title and author, then what helps pick
 /// the right one — first published, length, how many editions there are to
@@ -42,85 +41,80 @@ class SearchResultTile extends StatelessWidget {
             if (edition.year != null) '${edition.year}',
           ].join(' · ');
 
-    return Semantics(
-      container: true,
-      button: true,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: 64,
-                height: 96,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: result.thumbnailUrl != null
-                      ? Image.network(
-                          result.thumbnailUrl!,
-                          excludeFromSemantics: true,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => _placeholder(theme),
-                        )
-                      : _placeholder(theme),
-                ),
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 64,
+              height: 96,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: result.thumbnailUrl != null
+                    ? Image.network(
+                        result.thumbnailUrl!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => _placeholder(theme),
+                      )
+                    : _placeholder(theme),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    result.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      height: 1.25,
+                    ),
+                  ),
+                  if (result.author.isNotEmpty) ...[
+                    const SizedBox(height: 2),
                     Text(
-                      result.title,
-                      maxLines: 2,
+                      result.author,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        height: 1.25,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: secondary,
                       ),
                     ),
-                    if (result.author.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        result.author,
-                        maxLines: linesOf(context),
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: secondary,
-                        ),
-                      ),
-                    ],
-                    if (meta.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(meta.join(' · '), style: small),
-                    ],
-                    if (editionLine != null && editionLine.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        'This edition: $editionLine',
-                        maxLines: linesOf(context),
-                        overflow: TextOverflow.ellipsis,
-                        style: small,
-                      ),
-                    ],
-                    if (result.ratingsAverage != null) ...[
-                      const SizedBox(height: 4),
-                      _Rating(
-                        average: result.ratingsAverage!,
-                        count: result.ratingsCount,
-                      ),
-                    ],
-                    if (shelfName != null) ...[
-                      const SizedBox(height: 6),
-                      _InLibraryBadge(shelfName: shelfName!),
-                    ],
                   ],
-                ),
+                  if (meta.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(meta.join(' · '), style: small),
+                  ],
+                  if (editionLine != null && editionLine.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      'This edition: $editionLine',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: small,
+                    ),
+                  ],
+                  if (result.ratingsAverage != null) ...[
+                    const SizedBox(height: 4),
+                    _Rating(
+                      average: result.ratingsAverage!,
+                      count: result.ratingsCount,
+                    ),
+                  ],
+                  if (shelfName != null) ...[
+                    const SizedBox(height: 6),
+                    _InLibraryBadge(shelfName: shelfName!),
+                  ],
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

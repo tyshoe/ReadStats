@@ -12,14 +12,10 @@ import 'package:read_stats/data/services/reading_timer_service.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/reading_dates_row.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/session_pages_field.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/session_position_field.dart';
-import 'package:read_stats/ui/pages/sessions/widgets/session_shelf_picker.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/field_decoration.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
-import 'package:read_stats/ui/widgets/tap_area.dart';
 
 class PostSessionPage extends StatefulWidget {
   final Map<String, dynamic> book;
@@ -406,7 +402,6 @@ class _PostSessionPageState extends State<PostSessionPage> {
     final accent = widget.settingsViewModel.accentColorNotifier.value;
     final isAudiobook = widget.book['book_type_id'] == BookType.audiobook;
     final elapsed = widget.timerService.elapsed;
-    final large = hasLargeText(context);
 
     return PopScope(
       canPop: false,
@@ -423,7 +418,6 @@ class _PostSessionPageState extends State<PostSessionPage> {
           scrolledUnderElevation: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
-            tooltip: 'Back',
             onPressed: _goBack,
           ),
         ),
@@ -450,7 +444,6 @@ class _PostSessionPageState extends State<PostSessionPage> {
                           if ((widget.book['cover_path'] as String?) != null) ...[
                             BookCover(
                               path: widget.book['cover_path'] as String,
-                              semanticLabel: null,
                               shape: widget.book['cover_shape'] as int?,
                               width: 72,
                             ),
@@ -472,9 +465,10 @@ class _PostSessionPageState extends State<PostSessionPage> {
                                   Text(
                                     widget.book['author'] as String,
                                     style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme.colorScheme.mutedText,
+                                      color: theme.colorScheme.onSurface.withAlpha(140),
                                     ),
                                   ),
+                                const SizedBox(height: 6),
                                 Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -488,30 +482,24 @@ class _PostSessionPageState extends State<PostSessionPage> {
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
-                                    TapArea(
-                                      alignment: const Alignment(-0.6, 0),
-                                      child: Semantics(
-                                      button: true,
-                                      label: _isEditingDuration ? 'Done' : 'Edit duration',
-                                      child: InkWell(
-                                        onTap: _isSaving
-                                            ? null
-                                            : _toggleDurationEditor,
-                                        borderRadius: BorderRadius.circular(20),
-                                        child: Padding(
-                                          padding: const EdgeInsets.all(6),
-                                          child: Icon(
-                                            _isEditingDuration
-                                                ? Icons.check
-                                                : Icons.edit_outlined,
-                                            size: 16,
-                                            color: _isEditingDuration
-                                                ? accent
-                                                : theme
-                                                    .colorScheme.onSurfaceVariant,
-                                          ),
+                                    const SizedBox(width: 4),
+                                    InkWell(
+                                      onTap: _isSaving
+                                          ? null
+                                          : _toggleDurationEditor,
+                                      borderRadius: BorderRadius.circular(20),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(6),
+                                        child: Icon(
+                                          _isEditingDuration
+                                              ? Icons.check
+                                              : Icons.edit_outlined,
+                                          size: 16,
+                                          color: _isEditingDuration
+                                              ? accent
+                                              : theme
+                                                  .colorScheme.onSurfaceVariant,
                                         ),
-                                      ),
                                       ),
                                     ),
                                   ],
@@ -534,12 +522,7 @@ class _PostSessionPageState extends State<PostSessionPage> {
                       const Divider(height: 32),
 
                       if (_isEditingDuration) ...[
-                        ConstrainedBox(
-                          // Room for Reset, so it moves nothing by appearing.
-                          constraints: const BoxConstraints(
-                            minHeight: kMinInteractiveDimension,
-                          ),
-                          child: Row(
+                        Row(
                           children: [
                             Expanded(
                               child: Text('Duration',
@@ -554,6 +537,8 @@ class _PostSessionPageState extends State<PostSessionPage> {
                                   padding:
                                       const EdgeInsets.symmetric(horizontal: 8),
                                   minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
                                 ),
                                 child: Text(
                                   'Reset to ${_formatElapsed(elapsed)}',
@@ -562,7 +547,7 @@ class _PostSessionPageState extends State<PostSessionPage> {
                               ),
                           ],
                         ),
-                        ),
+                        const SizedBox(height: 8),
                         Row(
                           children: [
                             Expanded(
@@ -616,7 +601,6 @@ class _PostSessionPageState extends State<PostSessionPage> {
                           suffixIcon: _notesController.text.isNotEmpty
                               ? IconButton(
                                   icon: const Icon(Icons.clear),
-                                  tooltip: 'Clear notes',
                                   onPressed: () => setState(() => _notesController.clear()),
                                 )
                               : null,
@@ -626,9 +610,60 @@ class _PostSessionPageState extends State<PostSessionPage> {
 
                       Text('Move to shelf', style: theme.textTheme.bodyMedium),
                       const SizedBox(height: 8),
-                      SessionShelfPicker(
-                        selectedShelfId: _targetShelfId,
-                        onSelected: _selectShelf,
+                      Container(
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            for (final shelf in [
+                              (id: Shelf.wantToRead, label: 'To Read', icon: Icons.bookmark),
+                              (id: Shelf.currentlyReading, label: 'Reading', icon: Icons.menu_book_rounded),
+                              (id: Shelf.finished, label: 'Finished', icon: Icons.check),
+                              (id: Shelf.unfinished, label: 'Unfinished', icon: Icons.do_not_disturb_on),
+                            ])
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () => _selectShelf(shelf.id),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 10),
+                                    decoration: BoxDecoration(
+                                      color: _targetShelfId == shelf.id
+                                          ? theme.colorScheme.primary
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          shelf.icon,
+                                          size: 18,
+                                          color: _targetShelfId == shelf.id
+                                              ? theme.colorScheme.onPrimary
+                                              : theme.colorScheme.onSurfaceVariant,
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          shelf.label,
+                                          textAlign: TextAlign.center,
+                                          style: theme.textTheme.labelSmall?.copyWith(
+                                            color: _targetShelfId == shelf.id
+                                                ? theme.colorScheme.onPrimary
+                                                : theme.colorScheme.onSurfaceVariant,
+                                            fontWeight: _targetShelfId == shelf.id
+                                                ? FontWeight.w600
+                                                : FontWeight.normal,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 16),
                       ReadingDatesRow(
@@ -649,17 +684,9 @@ class _PostSessionPageState extends State<PostSessionPage> {
             SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: Flex(
-                  // With large text, Save over Discard.
-                  direction: large ? Axis.vertical : Axis.horizontal,
-                  verticalDirection: large
-                      ? VerticalDirection.up
-                      : VerticalDirection.down,
-                  mainAxisSize: large ? MainAxisSize.min : MainAxisSize.max,
+                child: Row(
                   children: [
-                    Flexible(
-                      flex: large ? 0 : 1,
-                      fit: large ? FlexFit.loose : FlexFit.tight,
+                    Expanded(
                       child: OutlinedButton(
                         onPressed: _isSaving ? null : () async {
                           if (await _confirmDiscard()) {
@@ -675,14 +702,13 @@ class _PostSessionPageState extends State<PostSessionPage> {
                         child: const Text('Discard'),
                       ),
                     ),
-                    const SizedBox(width: 12, height: 8),
-                    Flexible(
-                      flex: large ? 0 : 2,
-                      fit: large ? FlexFit.loose : FlexFit.tight,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
                       child: FilledButton(
                         onPressed: _isSaving ? null : _save,
                         style: FilledButton.styleFrom(
-                          backgroundColor: theme.colorScheme.accentFill,
+                          backgroundColor: accent,
                           minimumSize: const Size.fromHeight(48),
                         ),
                         child: _isSaving

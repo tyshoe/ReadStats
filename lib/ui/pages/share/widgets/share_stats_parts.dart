@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:read_stats/ui/pages/share/share_look.dart';
 import 'package:read_stats/ui/pages/share/widgets/share_parts.dart';
-import 'package:read_stats/ui/widgets/chart_semantics.dart';
 
 // What cards about reading are built from, whether it is a book's or a
 // month's: the figures, their panel, the days as bars.
@@ -248,29 +247,22 @@ class ShareDayBars extends StatelessWidget {
   final ShareLook look;
   final double height;
 
-  /// The days in words, for screen readers.
-  final String semanticLabel;
-
   const ShareDayBars({
     super.key,
-    required this.semanticLabel,
     required this.bars,
     required this.look,
     required this.height,
   });
 
   @override
-  Widget build(BuildContext context) => ChartSemantics(
-    label: semanticLabel,
-    child: SizedBox(
-      height: height,
-      width: double.infinity,
-      child: CustomPaint(
-        painter: _DayBarsPainter(
-          bars: bars,
-          color: look.highlight,
-          empty: look.faint,
-        ),
+  Widget build(BuildContext context) => SizedBox(
+    height: height,
+    width: double.infinity,
+    child: CustomPaint(
+      painter: _DayBarsPainter(
+        bars: bars,
+        color: look.highlight,
+        empty: look.faint,
       ),
     ),
   );

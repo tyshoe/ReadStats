@@ -6,9 +6,6 @@ import 'package:read_stats/data/services/reading_timer_service.dart';
 import 'package:read_stats/domain/time_left.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
 import 'package:read_stats/ui/pages/book/widgets/time_left_sheet.dart';
-import 'package:read_stats/ui/pages/sessions/widgets/spoken_elapsed.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/progress_on_return.dart';
 
 /// One card for the read itself: progress while reading (or when it was
@@ -97,7 +94,7 @@ class BookReadingCard extends StatelessWidget {
                             children: [
                               Text(
                                 cells[i].$1,
-                                maxLines: linesOf(context),
+                                maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.w800,
@@ -156,7 +153,7 @@ class BookReadingCard extends StatelessWidget {
                 '${(v * 100).round()}%',
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w800,
-                  color: cs.accentText,
+                  color: cs.primary,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
@@ -165,7 +162,7 @@ class BookReadingCard extends StatelessWidget {
             Expanded(
               child: Text(
                 where,
-                maxLines: linesOf(context),
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: cs.onSurfaceVariant,
@@ -189,12 +186,10 @@ class BookReadingCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(6),
           child: ProgressOnReturn(
             value: fraction,
-            builder: (context, v) => ExcludeSemantics(
-              child: LinearProgressIndicator(
-                value: v,
-                minHeight: 8,
-                backgroundColor: cs.surfaceContainerHighest,
-              ),
+            builder: (context, v) => LinearProgressIndicator(
+              value: v,
+              minHeight: 8,
+              backgroundColor: cs.surfaceContainerHighest,
             ),
           ),
         ),
@@ -207,7 +202,6 @@ class BookReadingCard extends StatelessWidget {
     // Wrapped either way, so a first estimate arriving doesn't change the
     // tree around the bar and reset its fill.
     return Semantics(
-      container: true,
       button: estimate != null,
       hint: estimate != null ? 'Shows how the time left is worked out' : null,
       child: InkWell(
@@ -309,49 +303,44 @@ class _SessionUnderway extends StatelessWidget {
     return Material(
       color: cs.primary.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(12),
-      child: Semantics(
-        container: true,
-        button: true,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
-            // Rebuilds on the timer's tick alone, not the whole card.
-            child: ListenableBuilder(
-              listenable: timer,
-              builder: (context, _) {
-                final paused = timer.state == TimerState.paused;
-                return Row(
-                  children: [
-                    Icon(
-                      paused ? Icons.pause_circle : Icons.timer,
-                      size: 20,
-                      color: cs.primary,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        paused ? 'Session paused' : 'Session underway',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      _clock(timer.elapsed),
-                      semanticsLabel: spokenElapsed(timer.elapsed),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+          // Rebuilds on the timer's tick alone, not the whole card.
+          child: ListenableBuilder(
+            listenable: timer,
+            builder: (context, _) {
+              final paused = timer.state == TimerState.paused;
+              return Row(
+                children: [
+                  Icon(
+                    paused ? Icons.pause_circle : Icons.timer,
+                    size: 20,
+                    color: cs.primary,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      paused ? 'Session paused' : 'Session underway',
                       style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: cs.accentText,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    Icon(Icons.chevron_right, size: 20, color: cs.accentText),
-                  ],
-                );
-              },
-            ),
+                  ),
+                  Text(
+                    _clock(timer.elapsed),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: cs.primary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right, size: 20, color: cs.primary),
+                ],
+              );
+            },
           ),
         ),
       ),

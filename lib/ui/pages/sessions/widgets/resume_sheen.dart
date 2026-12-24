@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// While [active], a band of light sweeps across [child] every couple of
 /// seconds — a nudge that a paused session is waiting on Resume. Shared by
@@ -32,7 +31,7 @@ class _ResumeSheenState extends State<ResumeSheen>
   );
 
   bool get _animate =>
-      widget.active && !reduceMotionOf(context);
+      widget.active && !MediaQuery.disableAnimationsOf(context);
 
   @override
   void didChangeDependencies() {

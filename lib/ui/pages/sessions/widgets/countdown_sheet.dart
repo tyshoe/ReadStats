@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:read_stats/data/services/reading_timer_service.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// A countdown as chosen in the sheet: how long it runs, and what it does when
 /// it gets there. A [duration] of [Duration.zero] clears an existing countdown.
@@ -113,13 +112,10 @@ class _CountdownSheetState extends State<_CountdownSheet> {
           child: Row(
             children: [
               Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    isSleep ? 'Sleep timer' : 'Countdown',
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w600),
-                  ),
+                child: Text(
+                  isSleep ? 'Sleep timer' : 'Countdown',
+                  style: theme.textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
               if (widget.current != null)
@@ -264,7 +260,7 @@ class _CountdownSheetState extends State<_CountdownSheet> {
               child: FilledButton(
                 onPressed: () => _pop(Duration(minutes: _minutes)),
                 style: FilledButton.styleFrom(
-                  backgroundColor: theme.colorScheme.accentFill,
+                  backgroundColor: widget.accent,
                   minimumSize: const Size.fromHeight(52),
                   textStyle: theme.textTheme.titleSmall
                       ?.copyWith(fontWeight: FontWeight.w600),
@@ -306,7 +302,7 @@ class _NudgeButton extends StatelessWidget {
       icon: Icon(icon, size: 20),
       tooltip: tooltip,
       onPressed: onPressed,
-      style: IconButton.styleFrom(minimumSize: const Size.square(36)),
+      visualDensity: VisualDensity.compact,
     );
   }
 }
@@ -346,27 +342,23 @@ class _ChoiceTile extends StatelessWidget {
     );
 
     return Material(
-      color: selected ? theme.colorScheme.accentFill : cs.surfaceContainerHighest,
+      color: selected ? accent : cs.surfaceContainerHighest,
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
-      child: Semantics(
-        button: true,
-        selected: selected,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-            child: icon == null
-                ? text
-                : Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(icon, size: 18, color: foreground),
-                      const SizedBox(width: 8),
-                      Flexible(child: text),
-                    ],
-                  ),
-          ),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          child: icon == null
+              ? text
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icon, size: 18, color: foreground),
+                    const SizedBox(width: 8),
+                    Flexible(child: text),
+                  ],
+                ),
         ),
       ),
     );

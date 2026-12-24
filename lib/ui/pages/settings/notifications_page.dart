@@ -4,10 +4,8 @@ import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/notification_prefs_store.dart';
 import 'package:read_stats/data/services/notification_service.dart';
 import 'package:read_stats/ui/themes/app_theme.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
-import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// Lists every reminder the app can send, each with its own switch and
 /// schedule. Reminders are entirely local — nothing here reaches a server.
@@ -232,7 +230,7 @@ class _ReminderTileState extends State<_ReminderTile> {
                     const SizedBox(width: 4),
                     AnimatedRotation(
                       turns: _expanded ? 0.5 : 0,
-                      duration: motionDuration(context, const Duration(milliseconds: 150)),
+                      duration: const Duration(milliseconds: 150),
                       child: Icon(Icons.expand_more,
                           size: 20, color: colors.onSurfaceVariant),
                     ),
@@ -241,7 +239,7 @@ class _ReminderTileState extends State<_ReminderTile> {
                 onTap: () => setState(() => _expanded = !_expanded),
               ),
               AnimatedSize(
-                duration: motionDuration(context, const Duration(milliseconds: 150)),
+                duration: const Duration(milliseconds: 150),
                 curve: Curves.easeOut,
                 alignment: Alignment.topCenter,
                 child: _expanded
@@ -358,18 +356,14 @@ class _ScheduleEditor extends StatelessWidget {
                       child: Text(type.thresholdDisplay(days)),
                     ),
                 ],
-                child: Semantics(
-                  // A popup menu around its own label says no role.
-                  button: true,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(type.thresholdDisplay(pref.thresholdDays),
-                          style: theme.textTheme.bodyMedium),
-                      Icon(Icons.arrow_drop_down,
-                          size: 20, color: colors.onSurfaceVariant),
-                    ],
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(type.thresholdDisplay(pref.thresholdDays),
+                        style: theme.textTheme.bodyMedium),
+                    Icon(Icons.arrow_drop_down,
+                        size: 20, color: colors.onSurfaceVariant),
+                  ],
                 ),
               ),
             ),
@@ -399,7 +393,7 @@ class _ScheduleEditor extends StatelessWidget {
           ),
           if (type.usesWeekdaySchedule) ...[
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 3),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: Row(
                 children: [
                   Icon(Icons.event_repeat, size: 20,
@@ -410,18 +404,15 @@ class _ScheduleEditor extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  // A seventh of the width each, gaps included: 48 wide on
-                  // most phones, a little less on the narrowest.
                   for (final weekday in kAllWeekdays)
-                    Expanded(
-                      child: _DayToggle(
-                      name: _dayNames[weekday - 1],
+                    _DayToggle(
+                      label: _dayInitial(weekday),
                       selected: pref.weekdays.contains(weekday),
                       onTap: () => onToggleDay(weekday),
-                    ),
                     ),
                 ],
               ),
@@ -432,28 +423,20 @@ class _ScheduleEditor extends StatelessWidget {
     );
   }
 
-  /// In the order of `DateTime.monday`..`DateTime.sunday`.
-  static const _dayNames = [
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday',
-    'Sunday',
-  ];
+  /// Single-letter labels, indexed by `DateTime.monday`..`DateTime.sunday`.
+  static String _dayInitial(int weekday) =>
+      const ['M', 'T', 'W', 'T', 'F', 'S', 'S'][weekday - 1];
 }
 
 /// One circular day button. Reads as selected/unselected by fill, so the row
 /// scans as a week at a glance rather than as seven separate controls.
 class _DayToggle extends StatelessWidget {
-  /// Shown as its first letter.
-  final String name;
+  final String label;
   final bool selected;
   final VoidCallback onTap;
 
   const _DayToggle({
-    required this.name,
+    required this.label,
     required this.selected,
     required this.onTap,
   });
@@ -461,41 +444,28 @@ class _DayToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Semantics(
-      container: true,
-      button: true,
-      selected: selected,
-      label: name,
+    return InkWell(
       onTap: onTap,
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const CircleBorder(),
-        child: SizedBox(
-          height: kMinInteractiveDimension,
-          child: Center(
-          child: Container(
-          width: 38,
-          height: 38,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: selected ? Theme.of(context).colorScheme.accentFill : null,
-            border: Border.all(
-              color: selected
-                  ? Theme.of(context).colorScheme.accentFill
-                  : colors.outlineVariant,
-            ),
-          ),
-          child: Text(
-            name[0],
-            style: TextStyle(
-              color: selected ? colors.onPrimary : colors.onSurfaceVariant,
-              fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-            ),
+      customBorder: const CircleBorder(),
+      child: Container(
+        width: 38,
+        height: 38,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: selected ? Theme.of(context).primaryColor : null,
+          border: Border.all(
+            color: selected
+                ? Theme.of(context).primaryColor
+                : colors.outlineVariant,
           ),
         ),
-        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? colors.onPrimary : colors.onSurfaceVariant,
+            fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+          ),
         ),
       ),
     );

@@ -7,7 +7,6 @@ import 'package:read_stats/ui/pages/share/share_look.dart';
 import 'package:read_stats/ui/pages/share/share_models.dart';
 import 'package:read_stats/ui/pages/share/widgets/share_parts.dart';
 import 'package:read_stats/ui/pages/share/widgets/share_stats_parts.dart';
-import 'package:read_stats/ui/widgets/book_cover.dart';
 
 /// Everything about the read on one card: the book and its rating, then a
 /// panel led by the time it took, with the sessions, days and dates in words
@@ -90,18 +89,15 @@ class BookPosterCard extends StatelessWidget {
           right: 0,
           top: 0,
           height: artHeight,
-          child: CoverSemantics(
-            label: env.shows(ShareDetail.posterTitle) ? null : book.title,
-            child: Image.file(
-              File(book.coverPath!),
-              fit: BoxFit.cover,
-              // What is cut comes off the foot, under the text.
-              alignment: Alignment.topCenter,
-              filterQuality: FilterQuality.medium,
-              cacheWidth: (frame.width * MediaQuery.devicePixelRatioOf(context))
-                  .round(),
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
-            ),
+          child: Image.file(
+            File(book.coverPath!),
+            fit: BoxFit.cover,
+            // What is cut comes off the foot, under the text.
+            alignment: Alignment.topCenter,
+            filterQuality: FilterQuality.medium,
+            cacheWidth: (frame.width * MediaQuery.devicePixelRatioOf(context))
+                .round(),
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
           ),
         ),
         if (whole)

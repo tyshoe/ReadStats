@@ -177,10 +177,7 @@ class _NoteBodyState extends State<NoteBody> {
       NoteAction(:final button) => (
         16,
         FilledButton.tonalIcon(
-          style: FilledButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-            minimumSize: const Size.fromHeight(48),
-          ),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
           iconAlignment: IconAlignment.end,
           icon: const Icon(Icons.open_in_new, size: 18),
           label: Text(button.label),

@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/data/models/read_state.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// The headline numbers for the year the Stats page is showing — books,
 /// time, pages and sessions — each with how it compares to the year before.
@@ -31,7 +29,7 @@ class YearSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.colorScheme.mutedText;
+    final muted = theme.colorScheme.onSurface.withAlpha(153);
     final now = DateTime.now();
     final inProgress = year == now.year;
 
@@ -61,34 +59,34 @@ class YearSummary extends StatelessWidget {
           ].join(' · ');
 
     Widget cell(String label, String value, String? change, int direction) =>
-        Column(
-          children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                value,
-                style: theme.textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.bold),
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(label,
-                style: theme.textTheme.bodySmall?.copyWith(color: muted)),
-            if (compare) ...[
-              const SizedBox(height: 4),
-              Text(
-                change ?? '—',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: direction > 0
-                      ? theme.colorScheme.readable(_up)
-                      : (direction < 0
-                          ? theme.colorScheme.readable(_down)
-                          : muted),
+        Expanded(
+          child: Column(
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  value,
+                  style: theme.textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.bold),
                 ),
               ),
+              const SizedBox(height: 2),
+              Text(label,
+                  style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+              if (compare) ...[
+                const SizedBox(height: 4),
+                Text(
+                  change ?? '—',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: direction > 0
+                        ? _up
+                        : (direction < 0 ? _down : muted),
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         );
 
     // Books move in ones and twos, where a percentage says little: "+3".
@@ -128,11 +126,8 @@ class YearSummary extends StatelessWidget {
             Text(caption,
                 style: theme.textTheme.bodySmall?.copyWith(color: muted)),
             const SizedBox(height: 12),
-            ShareRow(
-              alignment: CrossAxisAlignment.start,
-              spacing: 0,
-              runSpacing: 12,
-              largeColumns: 2,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 count('Books', current.books, compare ? previous.books : null),
                 share(

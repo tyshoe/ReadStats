@@ -1,9 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:read_stats/domain/chart_descriptions.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
-import 'package:read_stats/ui/widgets/chart_semantics.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// A year of reading at a glance: one square per day, darker the more sessions
 /// were logged that day.
@@ -187,18 +183,14 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
           const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-            child: _described(
-              strips,
-              child: LayoutBuilder(
+            child: LayoutBuilder(
               builder: (context, constraints) {
                 // Both strips are sized off the longer one, so their columns
                 // line up underneath each other.
                 final weeks = strips
                     .map((s) => s.weeks)
                     .fold(1, (a, b) => a > b ? a : b);
-                final step =
-                    (constraints.maxWidth - growWithText(context, _labelWidth)) /
-                    weeks;
+                final step = (constraints.maxWidth - _labelWidth) / weeks;
                 final gap = (step * 0.18).clamp(1.0, 3.0);
                 final metrics = _Metrics(step - gap, gap);
                 return Column(
@@ -212,39 +204,13 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
                 );
               },
             ),
-            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            // Shades of a color, for the eye only.
-            child: ExcludeSemantics(child: _buildLegend(theme)),
+            child: _buildLegend(theme),
           ),
         ],
       ),
-    );
-  }
-
-  /// The squares as a screen reader has them: the months in a sentence, and
-  /// each day with reading to step through, as a tap would pick it.
-  Widget _described(List<_Strip> strips, {required Widget child}) {
-    if (strips.isEmpty) return child;
-    final from = strips.first.start, to = strips.last.end;
-    final days = [
-      for (final MapEntry(key: day, value: count) in widget.dailyCounts.entries)
-        if (count > 0 && !day.isBefore(from) && !day.isAfter(to)) day,
-    ]..sort();
-    final name = DateFormat('EEEE, MMMM d');
-    final selected = days.indexWhere((d) => d == _selectedDay);
-    return ChartSemantics(
-      label: describeReadingDays(days, from: from, to: to),
-      steps: [
-        for (final day in days)
-          '${name.format(day)}, '
-              '${spokenCount(widget.dailyCounts[day]!, 'session')}',
-      ],
-      selected: selected < 0 ? null : selected,
-      onStep: (i) => setState(() => _selectedDay = days[i]),
-      child: child,
     );
   }
 
@@ -262,7 +228,7 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
           Text(
             DateFormat('EEEE, MMM d, y').format(selected),
             style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.mutedText,
+              color: theme.colorScheme.onSurface.withAlpha(120),
             ),
           ),
           Text(
@@ -276,39 +242,28 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
     }
 
     final (daysRead, longestStreak) = _summary(strips);
-    return Wrap(
-      spacing: 20,
-      crossAxisAlignment: WrapCrossAlignment.end,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         _summaryValue(theme, 'Days Read', daysRead.toString()),
-        _summaryValue(
-          theme,
-          'Longest Streak',
-          '$longestStreak d',
-          spoken: spokenCount(longestStreak, 'day'),
-        ),
+        const SizedBox(width: 20),
+        _summaryValue(theme, 'Longest Streak', '$longestStreak d'),
       ],
     );
   }
 
-  Widget _summaryValue(
-    ThemeData theme,
-    String label,
-    String value, {
-    String? spoken,
-  }) {
+  Widget _summaryValue(ThemeData theme, String label, String value) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
           style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.mutedText,
+            color: theme.colorScheme.onSurface.withAlpha(120),
           ),
         ),
         Text(
           value,
-          semanticsLabel: spoken,
           style: theme.textTheme.headlineMedium?.copyWith(
             fontWeight: FontWeight.w300,
           ),
@@ -322,7 +277,7 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: EdgeInsets.only(left: growWithText(context, _labelWidth)),
+          padding: const EdgeInsets.only(left: _labelWidth),
           child: _buildMonthLabels(theme, strip, metrics),
         ),
         const SizedBox(height: 3),
@@ -344,10 +299,10 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
     final style = theme.textTheme.labelSmall?.copyWith(
       fontSize: 8,
       height: 1,
-      color: theme.colorScheme.mutedText,
+      color: theme.colorScheme.onSurface.withAlpha(120),
     );
     return SizedBox(
-      width: growWithText(context, _labelWidth),
+      width: _labelWidth,
       child: Column(
         children: [
           for (var row = 0; row < 7; row++)
@@ -366,7 +321,7 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
   Widget _buildMonthLabels(ThemeData theme, _Strip strip, _Metrics metrics) {
     final style = theme.textTheme.labelSmall?.copyWith(
       fontSize: 9,
-      color: theme.colorScheme.mutedText,
+      color: theme.colorScheme.onSurface.withAlpha(120),
     );
 
     final labels = <Widget>[];
@@ -402,7 +357,7 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
 
       // Only where the label before it has room to be read.
       final x = week * metrics.step;
-      if (x - lastLabelX < growWithText(context, 26)) continue;
+      if (x - lastLabelX < 26) continue;
       labels.add(
         Positioned(
           left: x,
@@ -414,7 +369,7 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
 
     return SizedBox(
       width: strip.weeks * metrics.step,
-      height: growWithText(context, 11),
+      height: 11,
       child: Stack(clipBehavior: Clip.none, children: labels),
     );
   }
@@ -518,7 +473,7 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
   Widget _buildLegend(ThemeData theme) {
     final style = theme.textTheme.labelSmall?.copyWith(
       fontSize: 9,
-      color: theme.colorScheme.mutedText,
+      color: theme.colorScheme.onSurface.withAlpha(120),
     );
     return Row(
       mainAxisAlignment: MainAxisAlignment.end,

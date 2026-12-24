@@ -13,8 +13,6 @@ import 'package:read_stats/ui/pages/sessions/widgets/reading_timer_widget.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/session_calendar.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/session_day_group.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/month_picker_popup.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
@@ -289,7 +287,7 @@ class _SessionsPageState extends State<SessionsPage> {
     if (streak == 0) return const SizedBox.shrink();
     final scheme = theme.colorScheme;
     // Lit once this week counts; dimmed while it still has to be earned.
-    final color = readThisWeek ? scheme.accentText : scheme.onSurfaceVariant;
+    final color = readThisWeek ? scheme.primary : scheme.onSurfaceVariant;
     return Tooltip(
       triggerMode: TooltipTriggerMode.tap,
       message: readThisWeek
@@ -326,7 +324,7 @@ class _SessionsPageState extends State<SessionsPage> {
   /// ("24h 56m") shrinks to its quarter of the row rather than crowding the
   /// next one.
   Widget _buildStat(ThemeData theme, String value, String label) {
-    return MergeSemantics(
+    return Expanded(
       child: Column(
         children: [
           FittedBox(
@@ -392,47 +390,34 @@ class _SessionsPageState extends State<SessionsPage> {
             // The month, opening the month picker, and the steps either way:
             // the card's own heading, since everything in it is that month.
             Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 4, 0),
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
               child: Row(
                 children: [
-                  Expanded(
-                    child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Semantics(
-                    container: true,
-                    button: true,
-                    hint: 'Picks another month',
-                    child: InkWell(
-                      key: _monthLabelKey,
-                      onTap: _pickMonth,
-                      borderRadius: BorderRadius.circular(8),
-                      child: Container(
-                        constraints: const BoxConstraints(
-                          minHeight: kMinInteractiveDimension,
-                        ),
-                        padding: const EdgeInsets.only(left: 8, right: 2),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                DateFormat('MMMM yyyy').format(_selectedMonth),
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
+                  InkWell(
+                    key: _monthLabelKey,
+                    onTap: _pickMonth,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 8, 2, 8),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            DateFormat('MMMM yyyy').format(_selectedMonth),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
                             ),
-                            Icon(Icons.arrow_drop_down, color: chevronColor),
-                          ],
-                        ),
+                          ),
+                          Icon(Icons.arrow_drop_down, color: chevronColor),
+                        ],
                       ),
                     ),
                   ),
-                  ),
-                  ),
+                  const Spacer(),
                   IconButton(
                     tooltip: 'Previous month',
                     icon: const Icon(Icons.chevron_left),
+                    visualDensity: VisualDensity.compact,
                     color: chevronColor,
                     disabledColor: disabledChevron,
                     onPressed: _canGoBack ? () => _stepMonth(-1) : null,
@@ -440,6 +425,7 @@ class _SessionsPageState extends State<SessionsPage> {
                   IconButton(
                     tooltip: 'Next month',
                     icon: const Icon(Icons.chevron_right),
+                    visualDensity: VisualDensity.compact,
                     color: chevronColor,
                     disabledColor: disabledChevron,
                     onPressed: _canGoForward ? () => _stepMonth(1) : null,
@@ -448,11 +434,8 @@ class _SessionsPageState extends State<SessionsPage> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: ShareRow(
-                spacing: 0,
-                runSpacing: 12,
-                largeColumns: 2,
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+              child: Row(
                 children: [
                   _buildStat(
                     theme,
@@ -468,8 +451,7 @@ class _SessionsPageState extends State<SessionsPage> {
             // The weekday letters hold still while the months slide under.
             const Padding(
               padding: EdgeInsets.fromLTRB(12, 14, 12, 8),
-              // Each week below says its own dates.
-              child: ExcludeSemantics(child: SessionsCalendarWeekdays()),
+              child: SessionsCalendarWeekdays(),
             ),
             SessionsCalendarPager(
               month: _selectedMonth,
@@ -692,7 +674,7 @@ class _SessionsPageState extends State<SessionsPage> {
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 0,
-        toolbarHeight: kMinInteractiveDimension,
+        toolbarHeight: 40,
         actions: [_buildStreakChip(theme)],
       ),
       ),

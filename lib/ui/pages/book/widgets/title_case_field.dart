@@ -154,34 +154,30 @@ class TitleCaseField extends StatelessWidget {
         SizedBox(
           width: 56,
           height: 56,
-          child: Semantics(
-            label: 'Capitalize ${label.toLowerCase()}',
-            toggled: titleCase,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () {
-                final next = !titleCase;
-                if (controller.text.isNotEmpty) {
-                  controller.text = next
-                      ? toTitleCase(controller.text)
-                      : controller.text.toLowerCase();
-                }
-                onTitleCaseChanged(next);
-              },
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  color: titleCase
-                      ? theme.colorScheme.primaryContainer
-                      : theme.colorScheme.surfaceContainerHighest,
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  Icons.text_fields,
-                  color: titleCase
-                      ? theme.colorScheme.onPrimaryContainer
-                      : theme.colorScheme.onSurfaceVariant,
-                ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () {
+              final next = !titleCase;
+              if (controller.text.isNotEmpty) {
+                controller.text = next
+                    ? toTitleCase(controller.text)
+                    : controller.text.toLowerCase();
+              }
+              onTitleCaseChanged(next);
+            },
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                color: titleCase
+                    ? theme.colorScheme.primaryContainer
+                    : theme.colorScheme.surfaceContainerHighest,
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                Icons.text_fields,
+                color: titleCase
+                    ? theme.colorScheme.onPrimaryContainer
+                    : theme.colorScheme.onSurfaceVariant,
               ),
             ),
           ),

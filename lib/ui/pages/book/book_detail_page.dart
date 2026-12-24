@@ -39,7 +39,6 @@ import 'package:read_stats/ui/pages/book/widgets/book_share_cards.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_tags_row.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
 import 'package:read_stats/ui/pages/book/widgets/rate_book_sheet.dart';
-import 'package:read_stats/ui/pages/book/widgets/rating_favorite_row.dart';
 import 'package:read_stats/ui/pages/book/widgets/read_edit_sheet.dart';
 import 'package:read_stats/ui/pages/library/widgets/bulk_tag_sheet.dart';
 import 'package:read_stats/ui/pages/series/series_page.dart';
@@ -49,14 +48,11 @@ import 'package:read_stats/ui/pages/sessions/session_form_page.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/live_timer_routes.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/reading_dates_row.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
-import 'package:read_stats/ui/themes/app_theme.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/masonry.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
-import 'package:read_stats/ui/widgets/tap_area.dart';
 
 /// Opens a book's full page.
 void openBookDetail(
@@ -677,7 +673,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
     // Over the darkened art the text is white; without art, the theme's.
     final strong = onArt ? Colors.white : cs.onSurface;
     final muted = onArt
-        ? Colors.white.withValues(alpha: 0.85)
+        ? Colors.white.withValues(alpha: 0.75)
         : cs.onSurfaceVariant;
     final narrator = _isAudio
         ? (_book['narrator'] as String? ?? '').trim()
@@ -709,7 +705,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
                             sigmaY: 40,
                             tileMode: TileMode.clamp,
                           ),
-                          child: Image.file(File(cover), excludeFromSemantics: true, fit: BoxFit.cover),
+                          child: Image.file(File(cover), fit: BoxFit.cover),
                         ),
                       ),
                     ),
@@ -722,9 +718,8 @@ class _BookDetailPageState extends State<BookDetailPage> {
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            // Enough that the text reads over a white cover.
-                            Colors.black.withValues(alpha: 0.6),
-                            Colors.black.withValues(alpha: 0.6),
+                            Colors.black.withValues(alpha: 0.5),
+                            Colors.black.withValues(alpha: 0.4),
                             cs.surface,
                             cs.surface,
                           ],
@@ -770,7 +765,6 @@ class _BookDetailPageState extends State<BookDetailPage> {
                       child: onArt
                           ? BookCover(
                               path: cover,
-                              semanticLabel: null,
                               shape: _book['cover_shape'] as int?,
                               width: coverWidth,
                               borderRadius: 8,
@@ -783,22 +777,19 @@ class _BookDetailPageState extends State<BookDetailPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // A long press copies, to look the book up elsewhere.
-                        Semantics(
-                          header: true,
-                          child: GestureDetector(
-                            onLongPress: () => copyDetail(
-                              'Title',
-                              _book['title'] as String? ?? '',
-                            ),
-                            child: Text(
-                              _book['title'] as String? ?? '',
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                height: 1.2,
-                                color: strong,
-                              ),
+                        GestureDetector(
+                          onLongPress: () => copyDetail(
+                            'Title',
+                            _book['title'] as String? ?? '',
+                          ),
+                          child: Text(
+                            _book['title'] as String? ?? '',
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              height: 1.2,
+                              color: strong,
                             ),
                           ),
                         ),
@@ -843,6 +834,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
                             ),
                           ],
                         ),
+                        const SizedBox(height: 6),
                         _ratingRow(theme, strong),
                         if (twoColumns) ...[
                           const SizedBox(height: 16),
@@ -856,9 +848,9 @@ class _BookDetailPageState extends State<BookDetailPage> {
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 14),
               BookTagsRow(tags: _tags, onArt: onArt, onTap: _editTags),
-              if (!twoColumns) ...[const SizedBox(height: 4),
+              if (!twoColumns) ...[const SizedBox(height: 14),
               _actions(theme),
             ],
             ],
@@ -897,57 +889,46 @@ class _BookDetailPageState extends State<BookDetailPage> {
         widget.settingsViewModel.defaultRatingStyleNotifier.value == 0;
     const gold = Color(0xFFFBCB04);
     final empty = strong.withValues(alpha: 0.3);
-    return TapArea(
-      alignment: Alignment.centerLeft,
-      child: Semantics(
-      button: true,
-      label: rating == null
-          ? 'Rate this book'
-          : 'Rating, ${RatingFavoriteRow.describe(rating)}',
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
       onTap: _rate,
-      excludeSemantics: true,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: _rate,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (rating != null) ...[
-                Text(
-                  rating.toStringAsFixed(1),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: strong,
-                  ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (rating != null) ...[
+              Text(
+                rating.toStringAsFixed(1),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: strong,
                 ),
-                const SizedBox(width: 6),
-              ],
-              if (stars || rating == null)
-                RatingBarIndicator(
-                  rating: rating ?? 0,
-                  itemCount: 5,
-                  itemSize: 20,
-                  unratedColor: empty,
-                  itemBuilder: (_, _) =>
-                      const Icon(Icons.star_rounded, color: gold),
-                )
-              else
-                const Icon(Icons.star_rounded, size: 20, color: gold),
-              if (rating == null) ...[
-                const SizedBox(width: 6),
-                Text(
-                  'Rate',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: strong.withValues(alpha: 0.85),
-                  ),
-                ),
-              ],
+              ),
+              const SizedBox(width: 6),
             ],
-          ),
+            if (stars || rating == null)
+              RatingBarIndicator(
+                rating: rating ?? 0,
+                itemCount: 5,
+                itemSize: 20,
+                unratedColor: empty,
+                itemBuilder: (_, _) =>
+                    const Icon(Icons.star_rounded, color: gold),
+              )
+            else
+              const Icon(Icons.star_rounded, size: 20, color: gold),
+            if (rating == null) ...[
+              const SizedBox(width: 6),
+              Text(
+                'Rate',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: strong.withValues(alpha: 0.75),
+                ),
+              ),
+            ],
+          ],
         ),
-      ),
       ),
     );
   }
@@ -1025,7 +1006,6 @@ class _BookDetailPageState extends State<BookDetailPage> {
           onPressed: () =>
               controller.isOpen ? controller.close() : controller.open(),
           style: FilledButton.styleFrom(
-backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
             minimumSize: const Size.fromHeight(height),
             shape: shape,
           ),
@@ -1052,13 +1032,6 @@ backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
       ),
     );
 
-    // The shelf with the rest beside it, or under it with large text.
-    Widget row(List<Widget> rest, {double gap = 8}) => hasLargeText(context)
-        ? Column(
-            children: [shelf, const SizedBox(height: 8), Row(children: rest)],
-          )
-        : Row(children: [Expanded(child: shelf), SizedBox(width: gap), ...rest]);
-
     final primaryStyle = FilledButton.styleFrom(
       minimumSize: const Size.fromHeight(height),
       shape: shape,
@@ -1076,12 +1049,15 @@ backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
         shape: shape,
       );
       const shareIcon = Icon(FluentIcons.share_16_filled, size: 20);
-      return row([
+      return Row(
+        children: [
+          Expanded(child: shelf),
+          const SizedBox(width: 8),
           if (finished) ...[
             Expanded(
               child: FilledButton.tonalIcon(
                 onPressed: _readAgain,
-                style: primaryStyle.merge(AppTheme.tonalButton(context)),
+                style: primaryStyle,
                 icon: readAgainIcon,
                 label: readAgainLabel,
               ),
@@ -1110,35 +1086,44 @@ backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
               ),
             ),
           ],
-      ]);
+        ],
+      );
     }
 
     if (!Shelf.acceptsSessions(_shelfId)) {
-      return row([
-        Expanded(
-          child: FilledButton.icon(
-            onPressed: _share,
-            style: primaryStyle,
-            icon: const Icon(FluentIcons.share_16_filled, size: 18),
-            label: const Text('Share'),
+      return Row(
+        children: [
+          Expanded(child: shelf),
+          const SizedBox(width: 10),
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: _share,
+              style: primaryStyle,
+              icon: const Icon(FluentIcons.share_16_filled, size: 18),
+              label: const Text('Share'),
+            ),
           ),
-        ),
-      ], gap: 10);
+        ],
+      );
     }
 
     void logSession() => widget.navigateToAddSessionPage(_book);
 
     if (!canStart) {
-      return row([
-        Expanded(
-          child: FilledButton.icon(
-            onPressed: logSession,
-            style: primaryStyle,
-            icon: const Icon(FluentIcons.calendar_add_16_filled, size: 18),
-            label: const Text('Log session'),
+      return Row(
+        children: [
+          Expanded(child: shelf),
+          const SizedBox(width: 10),
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: logSession,
+              style: primaryStyle,
+              icon: const Icon(FluentIcons.calendar_add_16_filled, size: 18),
+              label: const Text('Log session'),
+            ),
           ),
-        ),
-      ], gap: 10);
+        ],
+      );
     }
 
     // Reading away from the app is logged afterwards; secondary to timing
@@ -1157,13 +1142,18 @@ backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
       onPressed: _startReading,
       style: primaryStyle,
       icon: const Icon(Icons.play_arrow, size: 18),
-      // "Continue reading" doesn't fit half a row.
-      label: Text(
-        _shelfId == Shelf.currentlyReading ? 'Continue' : 'Start reading',
-      ),
+      label: const Text('Start reading'),
     );
 
-    return row([logPast, const SizedBox(width: 8), Expanded(child: start)]);
+    return Row(
+      children: [
+        Expanded(child: shelf),
+        const SizedBox(width: 8),
+        logPast,
+        const SizedBox(width: 8),
+        Expanded(child: start),
+      ],
+    );
   }
 
   /// Looks the book up on Open Library and saves what the reader chooses
@@ -1283,12 +1273,11 @@ backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
     final shown = sections.nonNulls.toList();
     // Two columns on a tablet, each about a phone's width.
     if (PageFrame.twoColumns(context)) {
-      return [Masonry(spacing: 24, runSpacing: 8, children: shown)];
+      return [Masonry(spacing: 24, runSpacing: 20, children: shown)];
     }
     return [
       for (var i = 0; i < shown.length; i++) ...[
-        // The headings bring room of their own.
-        if (i > 0) const SizedBox(height: 8),
+        if (i > 0) const SizedBox(height: 20),
         shown[i],
       ],
     ];

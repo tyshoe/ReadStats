@@ -2,11 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
-import 'package:read_stats/ui/widgets/chart_semantics.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
-import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// What the recap's daily chart is measured in. Readers don't all log the
 /// same thing: a timer user's month can be empty in pages, and a page
@@ -90,9 +86,6 @@ class _RecapDailyChartState extends State<RecapDailyChart> {
     return '$text ${text == '1' ? 'session' : 'sessions'}';
   }
 
-  static String _spoken(RecapMetric metric, int value) =>
-      metric == RecapMetric.time ? spokenMinutes(value) : _amount(metric, value);
-
   String _dayName(int day) =>
       DateFormat('EEE d').format(DateTime(_recap.year, _recap.month, day));
 
@@ -141,7 +134,8 @@ class _RecapDailyChartState extends State<RecapDailyChart> {
       children: [
         if (available.length > 1) _buildMetricTabs(theme, available, metric),
         _buildReadout(theme, metric, byDay, bestDay, peak, average),
-        _buildChart(theme, metric, byDay, bestDay, peak, average),
+        const SizedBox(height: 8),
+        _buildChart(theme, byDay, bestDay, peak, average),
       ],
     );
   }
@@ -162,7 +156,7 @@ class _RecapDailyChartState extends State<RecapDailyChart> {
               onTap: () => widget.onMetricChanged(metric),
               borderRadius: BorderRadius.circular(6),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(0, 11, 20, 11),
+                padding: const EdgeInsets.fromLTRB(0, 8, 20, 8),
                 child: Container(
                   padding: const EdgeInsets.only(bottom: 4),
                   decoration: BoxDecoration(
@@ -226,33 +220,27 @@ class _RecapDailyChartState extends State<RecapDailyChart> {
         open != null &&
         (_recap.calendar[day]?.books.isNotEmpty ?? false);
 
-    return Semantics(
-      container: true,
-      button: canOpen,
-      child: InkWell(
-        onTap: canOpen ? () => open(day) : null,
-        borderRadius: BorderRadius.circular(6),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: kMinInteractiveDimension,
-          ),
-          child: Row(
-            children: [
-              Flexible(
-                child: Text(
-                  text,
-                  maxLines: linesOf(context),
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: day == null ? cs.onSurfaceVariant : cs.onSurface,
-                  ),
+    return InkWell(
+      onTap: canOpen ? () => open(day) : null,
+      borderRadius: BorderRadius.circular(6),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 36),
+        child: Row(
+          children: [
+            Flexible(
+              child: Text(
+                text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: day == null ? cs.onSurfaceVariant : cs.onSurface,
                 ),
               ),
-              if (canOpen)
-                Icon(Icons.chevron_right, size: 18, color: cs.onSurfaceVariant),
-            ],
-          ),
+            ),
+            if (canOpen)
+              Icon(Icons.chevron_right, size: 18, color: cs.onSurfaceVariant),
+          ],
         ),
       ),
     );
@@ -260,7 +248,6 @@ class _RecapDailyChartState extends State<RecapDailyChart> {
 
   Widget _buildChart(
     ThemeData theme,
-    RecapMetric metric,
     Map<int, int> byDay,
     int bestDay,
     int peak,
@@ -274,7 +261,7 @@ class _RecapDailyChartState extends State<RecapDailyChart> {
     Widget bar(int day) {
       final value = byDay[day] ?? 0;
       return AnimatedContainer(
-        duration: motionDuration(context, const Duration(milliseconds: 250)),
+        duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
         margin: const EdgeInsets.symmetric(horizontal: 1),
         height: day > lastDay
@@ -291,24 +278,14 @@ class _RecapDailyChartState extends State<RecapDailyChart> {
       );
     }
 
-    final spokenDay = DateFormat('EEEE, MMMM d');
-    return ChartSemantics(
-      // The best day and the average are in the line above.
-      label: '${_name(metric)} by day.',
-      steps: [
-        for (var day = 1; day <= lastDay; day++)
-          '${spokenDay.format(DateTime(_recap.year, _recap.month, day))}, '
-              '${(byDay[day] ?? 0) > 0 ? _spoken(metric, byDay[day]!) : 'none'}',
-      ],
-      selected: _selectedDay == null ? null : _selectedDay! - 1,
-      onStep: (i) => setState(() => _selectedDay = i + 1),
-      child: LayoutBuilder(
+    return LayoutBuilder(
       builder: (context, constraints) => GestureDetector(
         behavior: HitTestBehavior.opaque,
         // The whole column of a day answers, not just its bar. Taps only: a
         // drag across the chart changes the month, as it does anywhere else.
         onTapUp: (details) =>
             _onChartTap(details.localPosition.dx, constraints.maxWidth, lastDay),
+        child: ExcludeSemantics(
           child: Column(
             children: [
               SizedBox(
@@ -342,7 +319,7 @@ class _RecapDailyChartState extends State<RecapDailyChart> {
               _buildAxis(theme, days),
             ],
           ),
-      ),
+        ),
       ),
     );
   }

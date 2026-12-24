@@ -22,9 +22,7 @@ import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/edition_completeness.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
-import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// Library health: the one place to sync the library with Open Library
 /// and see how well it's set up. A healthy library is linked and filled in:
@@ -94,7 +92,7 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
       if (target == null || !target.mounted) return;
       Scrollable.ensureVisible(
         target,
-        duration: motionDuration(context, const Duration(milliseconds: 300)),
+        duration: const Duration(milliseconds: 300),
         curve: Curves.easeOutCubic,
       );
     });
@@ -430,21 +428,34 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
             notLinked > 0 ||
             noEdition > 0 ||
             library.mostMissing.isNotEmpty)
-          SizedBox(
-            height: chipStripHeight(context),
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                if (addableBooks > 0)
-                  _chip(theme, 'Open Library has more', addableBooks, _addable),
-                if (notLinked > 0)
-                  _chip(theme, 'Not linked', notLinked, _notLinked),
-                if (noEdition > 0)
-                  _chip(theme, 'No edition', noEdition, _noEdition),
-                for (final m in library.mostMissing)
-                  _chip(theme, 'No ${m.label.toLowerCase()}', m.books, m.label),
-              ],
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 4),
+            child: SizedBox(
+              height: 32,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  if (addableBooks > 0)
+                    _chip(
+                      theme,
+                      'Open Library has more',
+                      addableBooks,
+                      _addable,
+                    ),
+                  if (notLinked > 0)
+                    _chip(theme, 'Not linked', notLinked, _notLinked),
+                  if (noEdition > 0)
+                    _chip(theme, 'No edition', noEdition, _noEdition),
+                  for (final m in library.mostMissing)
+                    _chip(
+                      theme,
+                      'No ${m.label.toLowerCase()}',
+                      m.books,
+                      m.label,
+                    ),
+                ],
+              ),
             ),
           ),
         Expanded(
@@ -523,38 +534,32 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
         (_filter != null || section != OpenLibraryLink.edition || onlySection);
     return [
       SliverToBoxAdapter(
-        child: Semantics(
-          container: true,
-          button: true,
-          header: true,
-          expanded: open,
-          child: InkWell(
-            onTap: () => setState(() => _open[section] = !open),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 16, 10),
-              child: Row(
-                children: [
-                  Icon(style.icon, size: 18, color: style.color),
-                  const SizedBox(width: 8),
-                  Text(
-                    style.label,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+        child: InkWell(
+          onTap: () => setState(() => _open[section] = !open),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 16, 6),
+            child: Row(
+              children: [
+                Icon(style.icon, size: 18, color: style.color),
+                const SizedBox(width: 8),
+                Text(
+                  style.label,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
                   ),
-                  const SizedBox(width: 6),
-                  Text(
-                    '${books.length}',
-                    style: theme.textTheme.titleSmall?.copyWith(color: muted),
-                  ),
-                  const Spacer(),
-                  Icon(
-                    open ? Icons.expand_less : Icons.expand_more,
-                    size: 20,
-                    color: muted,
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  '${books.length}',
+                  style: theme.textTheme.titleSmall?.copyWith(color: muted),
+                ),
+                const Spacer(),
+                Icon(
+                  open ? Icons.expand_less : Icons.expand_more,
+                  size: 20,
+                  color: muted,
+                ),
+              ],
             ),
           ),
         ),
@@ -640,104 +645,93 @@ class _BookLine extends StatelessWidget {
     final cover = book.book['cover_path'] as String?;
     final link = linkStyle(cs, book.link);
 
-    return Semantics(
-      container: true,
-      button: true,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          child: Row(
-            children: [
-              SizedBox(
-                width: _coverWidth,
-                child: cover != null && cover.isNotEmpty
-                    ? BookCover(
-                        path: cover,
-                        semanticLabel: null,
-                        shape: book.book['cover_shape'] as int?,
-                        width: _coverWidth,
-                        borderRadius: 4,
-                      )
-                    : Container(
-                        height: _coverWidth * 1.5,
-                        decoration: BoxDecoration(
-                          color: cs.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Icon(Icons.book, size: 18, color: muted),
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        child: Row(
+          children: [
+            SizedBox(
+              width: _coverWidth,
+              child: cover != null && cover.isNotEmpty
+                  ? BookCover(
+                      path: cover,
+                      shape: book.book['cover_shape'] as int?,
+                      width: _coverWidth,
+                      borderRadius: 4,
+                    )
+                  : Container(
+                      height: _coverWidth * 1.5,
+                      decoration: BoxDecoration(
+                        color: cs.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(4),
                       ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      book.book['title'] as String? ?? '',
-                      maxLines: linesOf(context),
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                      child: Icon(Icons.book, size: 18, color: muted),
                     ),
-                    Text(
-                      book.book['author'] as String? ?? '',
-                      maxLines: linesOf(context),
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    book.book['title'] as String? ?? '',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
                     ),
-                    const SizedBox(height: 4),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        CompletenessPill(of: book.of, missing: book.missing),
-                        if (addable > 0)
-                          Text(
-                            '+$addable from Open Library',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: linkStyle(
-                                cs,
-                                OpenLibraryLink.edition,
-                              ).color,
-                              fontWeight: FontWeight.w700,
-                            ),
+                  ),
+                  Text(
+                    book.book['author'] as String? ?? '',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      CompletenessPill(of: book.of, missing: book.missing),
+                      if (addable > 0)
+                        Text(
+                          '+$addable from Open Library',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: linkStyle(cs, OpenLibraryLink.edition).color,
+                            fontWeight: FontWeight.w700,
                           ),
-                      ],
-                    ),
-                  ],
-                ),
+                        ),
+                    ],
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              if (book.link == OpenLibraryLink.edition)
-                Tooltip(
-                  message: link.label,
-                  child: Icon(link.icon, size: 20, color: link.color),
-                )
-              else
-                // Not fully linked: the way to fix it, right on the row.
-                FilledButton.tonalIcon(
-                  onPressed: onLink,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Theme.of(
-                      context,
-                    ).colorScheme.secondaryContainer,
-                    minimumSize: const Size(56, 32),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                  ),
-                  icon: Icon(
-                    book.link == OpenLibraryLink.work
-                        ? Icons.add_link
-                        : Icons.link,
-                    size: 18,
-                  ),
-                  label: const Text('Link'),
+            ),
+            const SizedBox(width: 8),
+            if (book.link == OpenLibraryLink.edition)
+              Tooltip(
+                message: link.label,
+                child: Icon(link.icon, size: 20, color: link.color),
+              )
+            else
+              // Not fully linked: the way to fix it, right on the row.
+              FilledButton.tonalIcon(
+                onPressed: onLink,
+                style: FilledButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                 ),
-            ],
-          ),
+                icon: Icon(
+                  book.link == OpenLibraryLink.work
+                      ? Icons.add_link
+                      : Icons.link,
+                  size: 18,
+                ),
+                label: const Text('Link'),
+              ),
+          ],
         ),
       ),
     );

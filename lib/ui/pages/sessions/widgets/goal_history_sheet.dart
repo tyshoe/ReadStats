@@ -1,11 +1,7 @@
 import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/data/models/goal.dart';
-import 'package:read_stats/domain/chart_descriptions.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
-import 'package:read_stats/ui/widgets/chart_semantics.dart';
 import 'package:read_stats/ui/widgets/goals_summary.dart';
 
 class GoalHistoryChart extends StatefulWidget {
@@ -69,19 +65,6 @@ class _GoalHistoryChartState extends State<GoalHistoryChart> {
         GoalPeriod.yearly => p.periodStart.year.toString(),
       };
 
-  String _spoken(PeriodProgress p) {
-    String amount(int value) => widget.goalMetric == GoalMetric.timeReading
-        ? spokenMinutes(value)
-        : NumberFormat('#,###').format(value);
-    return [
-      _fullLabel(p),
-      p.hasGoal
-          ? '${amount(p.actual)} of ${amount(p.target)}'
-          : amount(p.actual),
-      if (p.met) 'met',
-    ].join(', ');
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -94,16 +77,6 @@ class _GoalHistoryChartState extends State<GoalHistoryChart> {
       children: [
         _buildDetail(theme),
         const SizedBox(height: 8),
-        ChartSemantics(
-          label:
-              'Goal history. Met ${periods.where((p) => p.met).length} of '
-              '${periods.where((p) => p.hasGoal).length} times.',
-          steps: [for (final p in periods) _spoken(p)],
-          selected: _selectedIndex,
-          onStep: (i) => setState(() => _selectedIndex = i),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
         Container(
           height: GoalHistoryChart.chartHeight,
           decoration: BoxDecoration(
@@ -155,7 +128,7 @@ class _GoalHistoryChartState extends State<GoalHistoryChart> {
                         ? accent.withValues(alpha: 0.85)
                         : i == periods.length - 1
                             ? theme.colorScheme.onSurface.withValues(alpha: 0.8)
-                            : theme.colorScheme.mutedText,
+                            : theme.colorScheme.onSurface.withValues(alpha: 0.45),
                   ),
                 ),
               ),
@@ -168,14 +141,14 @@ class _GoalHistoryChartState extends State<GoalHistoryChart> {
             const SizedBox(width: 4),
             Text('Met',
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.mutedText,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                 )),
             const SizedBox(width: 10),
             _LegendDot(filled: true, color: accent.withValues(alpha: 0.55)),
             const SizedBox(width: 4),
             Text('Below',
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.mutedText,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                 )),
             const SizedBox(width: 10),
             _LegendDot(
@@ -184,12 +157,9 @@ class _GoalHistoryChartState extends State<GoalHistoryChart> {
             const SizedBox(width: 4),
             Text('Target',
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.mutedText,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                 )),
           ],
-        ),
-            ],
-          ),
         ),
       ],
     );
@@ -225,7 +195,7 @@ class _GoalHistoryChartState extends State<GoalHistoryChart> {
                 Text(
                   '/ ${widget.goalMetric.cardDisplay(p.target)}',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.mutedText,
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
                   ),
                 ),
               ],
@@ -234,7 +204,7 @@ class _GoalHistoryChartState extends State<GoalHistoryChart> {
           Text(
             _fullLabel(p),
             style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.mutedText,
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
             ),
           ),
         ],

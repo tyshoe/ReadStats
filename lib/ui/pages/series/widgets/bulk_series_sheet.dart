@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import 'package:read_stats/data/repositories/series_repository.dart';
 import 'package:read_stats/data/utils/series_title.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// Puts the selected books into one series, numbered in the order they were
 /// selected — drag to change it. For books whose titles don't say their
@@ -155,11 +154,7 @@ class _BulkSeriesSheetState extends State<_BulkSeriesSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Semantics(
-                        container: true,
-                        header: true,
-                        child: Text('Add to Series', style: theme.textTheme.titleLarge),
-                      ),
+                      Text('Add to Series', style: theme.textTheme.titleLarge),
                       Text(
                         '$count ${count == 1 ? 'book' : 'books'} selected',
                         style: theme.textTheme.bodySmall?.copyWith(color: muted),
@@ -170,7 +165,7 @@ class _BulkSeriesSheetState extends State<_BulkSeriesSheet> {
                 FilledButton(
                   onPressed: _saving || _name.isEmpty ? null : _save,
                   style: FilledButton.styleFrom(
-                    backgroundColor: theme.colorScheme.accentFill,
+                    backgroundColor: theme.primaryColor,
                   ),
                   child: const Text('Save'),
                 ),
@@ -210,10 +205,10 @@ class _BulkSeriesSheetState extends State<_BulkSeriesSheet> {
           if (suggestions.isNotEmpty &&
               !suggestions.any((s) => s.toLowerCase() == _name.toLowerCase()))
             SizedBox(
-              height: kMinInteractiveDimension,
+              height: 44,
               child: ListView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 children: [
                   for (final s in suggestions)
                     Padding(
@@ -280,7 +275,7 @@ class _BulkSeriesSheetState extends State<_BulkSeriesSheet> {
                   ),
                   title: Text(
                     b['title'] as String? ?? '',
-                    maxLines: linesOf(context),
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   subtitle: Text(

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// One chip per shelf, in a horizontal strip. Tapping the selected shelf
 /// clears the filter (null).
@@ -23,8 +22,7 @@ class ShelfChips extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return SizedBox(
-      // The chips are 32 tall; the rest is room to tap them.
-      height: chipStripHeight(context),
+      height: 32,
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [for (final shelf in shelves) _chip(theme, shelf)],

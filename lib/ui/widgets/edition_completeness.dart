@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/book_type.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
 import 'package:read_stats/ui/pages/series/widgets/series_strip.dart';
-import 'package:read_stats/ui/themes/readable_colors.dart';
-import 'package:read_stats/ui/widgets/tap_area.dart';
 
 /// How many of the details the app fills in an edition has, as a small
 /// badge in the row's text rather than a column beside it: a ring that
@@ -93,11 +91,10 @@ class CompletenessPill extends StatelessWidget {
     final has = of - missing.length;
     final color = EditionCompletenessBadge.colorFor(cs, has, of);
     final radius = BorderRadius.circular(12);
-    final pill = Semantics(
+    return Semantics(
       button: onTap != null,
       label: has == of ? 'All $of details' : '$has of $of details',
       hint: onTap == null ? null : 'Shows which ones',
-      onTap: onTap,
       excludeSemantics: true,
       child: Material(
         color: color.withValues(alpha: 0.14),
@@ -126,7 +123,7 @@ class CompletenessPill extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: cs.readable(color),
+                      color: color,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -137,7 +134,6 @@ class CompletenessPill extends StatelessWidget {
         ),
       ),
     );
-    return onTap == null ? pill : TapArea(child: pill);
   }
 }
 
@@ -196,14 +192,11 @@ Future<void> showEditionCompletenessSheet({
                             const SizedBox(width: 6),
                           ],
                           Flexible(
-                            child: Semantics(
-                              header: true,
-                              child: Text(
-                                complete
-                                    ? 'All ${checks.length} details'
-                                    : '$has of ${checks.length} details',
-                                style: theme.textTheme.titleLarge,
-                              ),
+                            child: Text(
+                              complete
+                                  ? 'All ${checks.length} details'
+                                  : '$has of ${checks.length} details',
+                              style: theme.textTheme.titleLarge,
                             ),
                           ),
                         ],
@@ -280,7 +273,6 @@ Future<void> showEditionCompletenessSheet({
                                     borderRadius: BorderRadius.circular(3),
                                     child: Image.network(
                                       edition.thumbnailUrl!,
-                                      semanticLabel: 'Included',
                                       width: 24,
                                       height: 36,
                                       fit: BoxFit.cover,
