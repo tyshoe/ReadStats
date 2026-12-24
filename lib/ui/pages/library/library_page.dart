@@ -1245,6 +1245,7 @@ class _LibraryPageState extends State<LibraryPage> {
         heroTag: 'add',
         backgroundColor: accentColor,
         onPressed: _navigateToAddBookPage,
+        tooltip: 'Add book',
         child: Icon(
           Icons.add,
           color: Theme.of(context).colorScheme.onPrimary,

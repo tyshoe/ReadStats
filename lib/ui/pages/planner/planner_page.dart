@@ -229,6 +229,7 @@ class _PlannerPageState extends State<PlannerPage> {
         floatingActionButton: _selectionMode
             ? FloatingActionButton(
                 onPressed: _deleteSelected,
+                tooltip: 'Remove from planner',
                 backgroundColor: theme.colorScheme.error,
                 child: Icon(Icons.delete, color: theme.colorScheme.onError),
               )
