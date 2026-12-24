@@ -393,6 +393,7 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
           if (hasText)
             IconButton(
               icon: const Icon(Icons.close),
+              tooltip: 'Clear search',
               onPressed: () {
                 _filterController.clear();
                 _onFilterChanged();

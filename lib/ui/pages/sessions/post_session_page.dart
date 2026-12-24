@@ -418,6 +418,7 @@ class _PostSessionPageState extends State<PostSessionPage> {
           scrolledUnderElevation: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
+            tooltip: 'Back',
             onPressed: _goBack,
           ),
         ),
@@ -601,6 +602,7 @@ class _PostSessionPageState extends State<PostSessionPage> {
                           suffixIcon: _notesController.text.isNotEmpty
                               ? IconButton(
                                   icon: const Icon(Icons.clear),
+                                  tooltip: 'Clear notes',
                                   onPressed: () => setState(() => _notesController.clear()),
                                 )
                               : null,

@@ -176,6 +176,7 @@ class _PlannerPageState extends State<PlannerPage> {
           leading: _selectionMode
               ? IconButton(
                   icon: const Icon(Icons.close_rounded),
+                  tooltip: 'Cancel selection',
                   onPressed: _clearSelection,
                 )
               : null,

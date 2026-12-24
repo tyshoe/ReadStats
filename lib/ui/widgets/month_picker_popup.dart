@@ -112,6 +112,7 @@ Future<DateTime?> showMonthPickerPopup({
                               children: [
                                 IconButton(
                                   icon: const Icon(Icons.chevron_left),
+                                  tooltip: 'Previous year',
                                   onPressed: displayYear > firstMonth.year
                                       ? () => setMenuState(() => displayYear--)
                                       : null,
@@ -128,6 +129,7 @@ Future<DateTime?> showMonthPickerPopup({
                                 ),
                                 IconButton(
                                   icon: const Icon(Icons.chevron_right),
+                                  tooltip: 'Next year',
                                   onPressed: displayYear < lastMonth.year
                                       ? () => setMenuState(() => displayYear++)
                                       : null,

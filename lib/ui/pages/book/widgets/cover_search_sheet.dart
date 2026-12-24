@@ -100,6 +100,7 @@ class _CoverSearchSheetState extends State<CoverSearchSheet> {
           if (hasText)
             IconButton(
               icon: const Icon(Icons.close),
+              tooltip: 'Clear search',
               onPressed: () => setState(() => _searchController.clear()),
             ),
         ],

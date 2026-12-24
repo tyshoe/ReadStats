@@ -58,6 +58,7 @@ class RatingFavoriteRow extends StatelessWidget {
             if (onFavoriteToggled case final toggle?) ...[
               const SizedBox(width: 16),
               IconButton(
+                tooltip: isFavorite ? 'Remove from favorites' : 'Favorite',
                 icon: Icon(
                   isFavorite ? Icons.favorite : Icons.favorite_border,
                   color: isFavorite

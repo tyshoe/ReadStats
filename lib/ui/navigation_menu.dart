@@ -274,7 +274,10 @@ class _NavigationMenuState extends State<NavigationMenu> {
                       maxWidth: PageFrame.maxPageWidth,
                     ),
                     child: StylishBottomBar(
-                      items: navBarItems(accent),
+                      items: navBarItems(
+                        accent,
+                        settings.navStyleNotifier.value,
+                      ),
                       currentIndex: _activeTabIndex,
                       onTap: onTap,
                       option: AnimatedBarOptions(

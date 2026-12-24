@@ -820,6 +820,7 @@ class _SessionFormPageState extends State<SessionFormPage> {
                         suffixIcon: _notesController.text.isNotEmpty
                             ? IconButton(
                                 icon: const Icon(Icons.clear),
+                                tooltip: 'Clear notes',
                                 onPressed: () =>
                                     setState(() => _notesController.clear()),
                               )

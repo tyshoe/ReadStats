@@ -43,6 +43,25 @@ class ShareAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // One item to a screen reader, named by the text under the circle. Live,
+    // so the spinner and the tick are heard as they come.
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: onTap != null,
+      liveRegion: isLoading || isSuccess,
+      label: isSuccess
+          ? doneLabel
+          : isLoading
+          ? '$label, working'
+          : label,
+      onTap: isSuccess ? null : onTap,
+      excludeSemantics: true,
+      child: _content(),
+    );
+  }
+
+  Widget _content() {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [

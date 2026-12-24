@@ -195,6 +195,7 @@ class BookCoverPicker extends StatelessWidget {
                 child: IconButton(
                   onPressed: onEdit,
                   icon: const Icon(Icons.crop, size: 22),
+                  tooltip: 'Crop cover',
                   color: Colors.white,
                   style: IconButton.styleFrom(
                     backgroundColor: Colors.black.withValues(alpha: 0.45),

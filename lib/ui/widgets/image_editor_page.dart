@@ -297,6 +297,7 @@ class _ImageEditorPageState extends State<ImageEditorPage> {
         scrolledUnderElevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
+          tooltip: 'Back',
           onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
         ),
         title: Text(widget.title),

@@ -236,6 +236,7 @@ class _TagSelectorSheetState extends State<TagSelectorSheet> {
             if (isEditing)
               IconButton(
                 icon: Icon(Icons.check, color: accentColor),
+                tooltip: 'Save tag',
                 iconSize: 20,
                 padding: EdgeInsets.zero,
                 visualDensity: VisualDensity.compact,
@@ -570,6 +571,7 @@ class _TagSelectorSheetState extends State<TagSelectorSheet> {
                       if (_searchQuery.isNotEmpty)
                         IconButton(
                           icon: const Icon(Icons.clear, size: 20),
+                          tooltip: 'Clear search',
                           onPressed: () {
                             _searchController.clear();
                             setState(() => _searchQuery = '');

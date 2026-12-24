@@ -94,6 +94,7 @@ class ReviewField extends StatelessWidget {
         suffixIcon: controller.text.isNotEmpty
             ? IconButton(
                 icon: const Icon(Icons.clear),
+                tooltip: 'Clear review',
                 onPressed: () {
                   controller.clear();
                   onChanged();
@@ -135,6 +136,7 @@ class DescriptionField extends StatelessWidget {
         suffixIcon: controller.text.isNotEmpty
             ? IconButton(
                 icon: const Icon(Icons.clear),
+                tooltip: 'Clear description',
                 onPressed: () {
                   controller.clear();
                   onChanged();

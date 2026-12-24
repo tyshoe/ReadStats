@@ -30,7 +30,11 @@ class FormDateField extends StatelessWidget {
       decoration: filledFieldDecoration(Theme.of(context)).copyWith(
         labelText: label,
         suffixIcon: date != null
-            ? IconButton(icon: const Icon(Icons.clear), onPressed: onClear)
+            ? IconButton(
+                icon: const Icon(Icons.clear),
+                tooltip: 'Clear ${label.toLowerCase()}',
+                onPressed: onClear,
+              )
             : const Icon(Icons.calendar_today),
       ),
       onTapOutside: (event) {

@@ -73,7 +73,7 @@ class NavPreview extends StatelessWidget {
               borderRadius:
                   const BorderRadius.vertical(bottom: Radius.circular(12)),
               child: StylishBottomBar(
-                items: navBarItems(accent),
+                items: navBarItems(accent, style),
                 currentIndex: startupTab,
                 onTap: (index) => settingsViewModel.setDefaultTab(index),
                 option: AnimatedBarOptions(

@@ -934,6 +934,7 @@ class _LibraryPageState extends State<LibraryPage> {
         leading: _selectionMode
             ? IconButton(
           icon: const Icon(Icons.close),
+          tooltip: 'Cancel selection',
           onPressed: _clearSelection,
         )
             : null,

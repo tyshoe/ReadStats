@@ -316,6 +316,7 @@ class PickerField extends StatelessWidget {
                     iconSize: 18,
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.clear),
+                    tooltip: 'Clear ${label.toLowerCase()} date',
                     color: theme.colorScheme.onSurfaceVariant,
                     onPressed: onClear,
                   ),

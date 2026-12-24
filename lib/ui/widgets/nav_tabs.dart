@@ -15,11 +15,21 @@ const List<(IconData, String)> navTabs = [
 /// is open on the way.
 final navTabRequest = ValueNotifier<int?>(null);
 
-List<BottomBarItem> navBarItems(Color accent) => [
+/// The tabs as [StylishBottomBar] takes them. It leaves a tab's title out in
+/// the Simple style, and out of the unselected tabs in Animated, so there the
+/// icon carries the name for screen readers.
+List<BottomBarItem> navBarItems(Color accent, IconStyle style) => [
   for (final (icon, label) in navTabs)
     BottomBarItem(
-      icon: Icon(icon),
-      selectedIcon: Icon(icon, color: accent),
+      icon: Icon(
+        icon,
+        semanticLabel: style == IconStyle.Default ? null : label,
+      ),
+      selectedIcon: Icon(
+        icon,
+        color: accent,
+        semanticLabel: style == IconStyle.simple ? label : null,
+      ),
       title: Text(label),
       unSelectedColor: Colors.grey,
       selectedColor: accent,
