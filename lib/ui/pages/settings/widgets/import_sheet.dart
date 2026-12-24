@@ -6,6 +6,7 @@ import 'package:read_stats/ui/pages/settings/widgets/progress_steps.dart';
 import 'package:read_stats/ui/pages/settings/widgets/restore_sheet.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// Imports another app's library in one sheet, on top of the one the reader
 /// has: the file is read first, writing nothing, and every book in it
@@ -464,11 +465,19 @@ class _ImportSheetState extends State<_ImportSheet> {
                 : _statusIcon(colors, status),
           ),
         ),
-        title: Text(c.book.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(
+          c.book.title,
+          maxLines: linesOf(context),
+          overflow: TextOverflow.ellipsis,
+        ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(details, maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(
+              details,
+              maxLines: linesOf(context),
+              overflow: TextOverflow.ellipsis,
+            ),
             if (flag != null)
               Text(
                 flag.$1,

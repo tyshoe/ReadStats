@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// One filter that is narrowing the Library, as a chip that removes it.
 class ActiveFilter {
@@ -52,7 +53,7 @@ class ActiveFilterChips extends StatelessWidget {
 
     return SizedBox(
       // The chips are 32 tall; the rest is room to tap them.
-      height: kMinInteractiveDimension,
+      height: chipStripHeight(context),
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [

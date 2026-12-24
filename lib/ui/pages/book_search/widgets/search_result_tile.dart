@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// One Open Library result: cover, title and author, then what helps pick
 /// the right one — first published, length, how many editions there are to
@@ -84,7 +85,7 @@ class SearchResultTile extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         result.author,
-                        maxLines: 1,
+                        maxLines: linesOf(context),
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: secondary,
@@ -99,7 +100,7 @@ class SearchResultTile extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         'This edition: $editionLine',
-                        maxLines: 1,
+                        maxLines: linesOf(context),
                         overflow: TextOverflow.ellipsis,
                         style: small,
                       ),

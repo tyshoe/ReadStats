@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/utils/contrast.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 class PieChartWidget extends StatelessWidget {
@@ -32,6 +33,7 @@ class PieChartWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final large = hasLargeText(context);
 
     final displayData = sortByCount
         ? ([...data]..sort((a, b) =>
@@ -74,10 +76,17 @@ class PieChartWidget extends StatelessWidget {
                 ),
               ],
             )
-          : Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          // With large text the pie goes under its legend.
+          : Flex(
+              direction: large ? Axis.vertical : Axis.horizontal,
+              mainAxisSize: large ? MainAxisSize.min : MainAxisSize.max,
+              crossAxisAlignment: large
+                  ? CrossAxisAlignment.center
+                  : CrossAxisAlignment.start,
               children: [
-                Expanded(
+                Flexible(
+                  flex: large ? 0 : 1,
+                  fit: large ? FlexFit.loose : FlexFit.tight,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -123,7 +132,7 @@ class PieChartWidget extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 20),
+                const SizedBox(width: 20, height: 20),
                 // The legend has every slice in words.
                 ExcludeSemantics(
                   child: SizedBox(

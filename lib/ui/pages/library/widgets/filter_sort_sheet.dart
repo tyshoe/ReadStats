@@ -4,6 +4,7 @@ import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/domain/library_filter.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
@@ -639,8 +640,10 @@ class _SortFilterViewState extends State<_SortFilterView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            height: trailing == null ? 20 : kMinInteractiveDimension,
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: trailing == null ? 20 : kMinInteractiveDimension,
+            ),
             child: Row(
               children: [
                 Expanded(
@@ -885,8 +888,10 @@ class _SortFilterViewState extends State<_SortFilterView> {
           child: Semantics(
             // A popup menu around its own label says no role.
             button: true,
-            child: SizedBox(
-              height: kMinInteractiveDimension,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: kMinInteractiveDimension,
+              ),
               child: Padding(
                 padding: const EdgeInsets.only(left: 14, right: 8),
                 child: Row(
@@ -915,8 +920,10 @@ class _SortFilterViewState extends State<_SortFilterView> {
         button: true,
         child: InkWell(
           onTap: () => _set(_o.copyWith(isAscending: !_o.isAscending)),
-          child: SizedBox(
-            height: kMinInteractiveDimension,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: kMinInteractiveDimension,
+            ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Row(
@@ -955,6 +962,12 @@ class _SortFilterViewState extends State<_SortFilterView> {
       ),
     );
 
+    if (hasLargeText(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [field, const SizedBox(height: 8), direction],
+      );
+    }
     return Row(
       children: [
         Expanded(child: field),
@@ -991,6 +1004,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
     // under them — far enough down that a thumb (about 10 points across the
     // middle of the track) clears the bars rather than running into the one
     // above it. The scale labels sit level with the track.
+    final scaleWidth = growWithText(context, _scaleWidth);
     const sliderTop = _barsHeight - 6;
     const height = sliderTop + 2 * _haloRadius;
     const labelY = (sliderTop + _haloRadius) / height * 2 - 1;
@@ -1003,7 +1017,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
           child: Row(
             children: [
               SizedBox(
-                width: _scaleWidth,
+                width: scaleWidth,
                 child: Align(
                   alignment: const Alignment(-1, labelY),
                   child: Text(m.stopLabel(0), style: scale),
@@ -1042,7 +1056,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
                 ),
               ),
               SizedBox(
-                width: _scaleWidth,
+                width: scaleWidth,
                 child: Align(
                   alignment: const Alignment(1, labelY),
                   child: Text(m.stopLabel(last), style: scale),

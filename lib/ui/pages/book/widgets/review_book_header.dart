@@ -8,6 +8,7 @@ import 'package:read_stats/domain/series_progress.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// The book being reviewed, as a card: its cover over a blur of itself, with
 /// the title, author, and a few lines of context — its place in a series,
@@ -49,7 +50,7 @@ class ReviewBookHeader extends StatelessWidget {
           Flexible(
             child: Text(
               text,
-              maxLines: 1,
+              maxLines: linesOf(context),
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall?.copyWith(color: muted),
             ),
@@ -158,7 +159,7 @@ class ReviewBookHeader extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           author,
-                          maxLines: 1,
+                          maxLines: linesOf(context),
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: muted,

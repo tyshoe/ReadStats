@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// Case-opening style picker: a horizontal strip of covers scrolls past a fixed
@@ -233,7 +234,7 @@ class _RandomBookPickerState extends State<RandomBookPicker>
                         Text(
                           book['title'] ?? '',
                           textAlign: TextAlign.center,
-                          maxLines: 1,
+                          maxLines: linesOf(context),
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleSmall?.copyWith(
                             color: Colors.white,
@@ -243,7 +244,7 @@ class _RandomBookPickerState extends State<RandomBookPicker>
                         Text(
                           book['author'] ?? '',
                           textAlign: TextAlign.center,
-                          maxLines: 1,
+                          maxLines: linesOf(context),
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: Colors.white70,

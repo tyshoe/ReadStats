@@ -10,6 +10,7 @@ import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
 import 'package:read_stats/ui/widgets/chart_semantics.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 import 'package:read_stats/ui/widgets/tap_area.dart';
@@ -513,7 +514,7 @@ class _SpendingPageState extends State<SpendingPage> {
               children: [
                 Text(
                   b.title,
-                  maxLines: 1,
+                  maxLines: linesOf(context),
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodyMedium
                       ?.copyWith(fontWeight: FontWeight.w600),
@@ -521,7 +522,7 @@ class _SpendingPageState extends State<SpendingPage> {
                 const SizedBox(height: 2),
                 Text(
                   '${b.author} · $format',
-                  maxLines: 1,
+                  maxLines: linesOf(context),
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(color: muted),
                 ),

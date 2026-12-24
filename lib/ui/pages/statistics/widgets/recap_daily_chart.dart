@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
 import 'package:read_stats/ui/widgets/chart_semantics.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// What the recap's daily chart is measured in. Readers don't all log the
@@ -240,7 +241,7 @@ class _RecapDailyChartState extends State<RecapDailyChart> {
               Flexible(
                 child: Text(
                   text,
-                  maxLines: 1,
+                  maxLines: linesOf(context),
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w600,

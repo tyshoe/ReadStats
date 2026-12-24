@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/chart_semantics.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// One bucket of the strip: what it's called and the total behind it.
@@ -143,7 +144,7 @@ class HabitBarChart extends StatelessWidget {
           // below — nothing in the column changes height while the bars are
           // animating, so the card can't breathe as the year filter swaps.
           SizedBox(
-            height: 16,
+            height: growWithText(context, 16),
             child: bar.value == 0
                 ? const SizedBox.shrink()
                 : FittedBox(
@@ -178,14 +179,21 @@ class HabitBarChart extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
-            bar.label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: isPeak ? theme.colorScheme.onSurface : muted,
-              fontWeight: isPeak ? FontWeight.bold : null,
+          // A column is as wide as it can be, so a name too long for it is
+          // drawn smaller rather than cut short.
+          SizedBox(
+            height: growWithText(context, 16),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                bar.label,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: isPeak ? theme.colorScheme.onSurface : muted,
+                  fontWeight: isPeak ? FontWeight.bold : null,
+                ),
+                maxLines: 1,
+              ),
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),

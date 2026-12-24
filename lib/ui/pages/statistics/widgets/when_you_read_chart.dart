@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/notification_pref.dart' show kAllWeekdays;
 import 'package:read_stats/data/utils/reading_clock.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// When in the week and when in the day reading happens, in one picture: a
 /// track per weekday running through the reading day, shaded where the
@@ -126,10 +127,10 @@ class WhenYouReadChart extends StatelessWidget {
                       // Sunday-first, matching the heatmap and the reminder
                       // settings.
                       for (final day in kAllWeekdays) ...[
-                        _buildRow(theme, day, maxCell, isPeak: day == peakDay),
+                        _buildRow(context, theme, day, maxCell, isPeak: day == peakDay),
                         const SizedBox(height: 8),
                       ],
-                      _buildAxis(theme),
+                      _buildAxis(context, theme),
                       if (caption != null) ...[
                         const SizedBox(height: 10),
                         Text(
@@ -149,7 +150,7 @@ class WhenYouReadChart extends StatelessWidget {
     );
   }
 
-  Widget _buildRow(ThemeData theme, int day, int maxCell,
+  Widget _buildRow(BuildContext context, ThemeData theme, int day, int maxCell,
       {required bool isPeak}) {
     final muted = theme.colorScheme.mutedText;
     final labelStyle = theme.textTheme.labelSmall?.copyWith(
@@ -162,7 +163,7 @@ class WhenYouReadChart extends StatelessWidget {
     return Row(
       children: [
         SizedBox(
-          width: _labelWidth,
+          width: growWithText(context, _labelWidth),
           child: Text(kWeekdayShort[day]!, style: labelStyle, maxLines: 1),
         ),
         Expanded(
@@ -188,7 +189,7 @@ class WhenYouReadChart extends StatelessWidget {
           ),
         ),
         SizedBox(
-          width: _totalWidth,
+          width: growWithText(context, _totalWidth),
           child: Text(
             total == 0 ? '' : valueFormatter(total),
             style: labelStyle,
@@ -207,15 +208,18 @@ class WhenYouReadChart extends StatelessWidget {
     return 0.18 + 0.82 * (value / maxCell);
   }
 
-  Widget _buildAxis(ThemeData theme) {
+  Widget _buildAxis(BuildContext context, ThemeData theme) {
     final style = theme.textTheme.labelSmall?.copyWith(
       color: theme.colorScheme.mutedText,
       fontSize: 10,
     );
     return Padding(
-      padding: const EdgeInsets.only(left: _labelWidth, right: _totalWidth),
+      padding: EdgeInsets.only(
+        left: growWithText(context, _labelWidth),
+        right: growWithText(context, _totalWidth),
+      ),
       child: SizedBox(
-        height: 12,
+        height: growWithText(context, 12),
         child: Stack(
           children: [
             for (final entry in _axisLabels.entries)

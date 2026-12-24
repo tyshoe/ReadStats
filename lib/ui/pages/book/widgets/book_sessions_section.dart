@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// The book's latest sessions, newest first, each opening its edit form;
 /// a link to the rest when there are more. On a book read more than once, a
@@ -53,7 +54,7 @@ class BookSessionsSection extends StatelessWidget {
                     indent: 64,
                     color: cs.outlineVariant.withValues(alpha: 0.5),
                   ),
-                _row(theme, shown[i]),
+                _row(context, theme, shown[i]),
               ],
             ],
           ),
@@ -62,7 +63,7 @@ class BookSessionsSection extends StatelessWidget {
     );
   }
 
-  Widget _row(ThemeData theme, Map<String, dynamic> s) {
+  Widget _row(BuildContext context, ThemeData theme, Map<String, dynamic> s) {
     final cs = theme.colorScheme;
     final date = DetailFormat.parse(s['date']);
     final minutes = (s['duration_minutes'] as int?) ?? 0;
@@ -119,7 +120,7 @@ class BookSessionsSection extends StatelessWidget {
                   children: [
                     Text(
                       date == null ? '' : DateFormat('EEEE').format(date),
-                      maxLines: 1,
+                      maxLines: linesOf(context),
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
@@ -128,7 +129,7 @@ class BookSessionsSection extends StatelessWidget {
                     if (subtitle.isNotEmpty)
                       Text(
                         subtitle,
-                        maxLines: 1,
+                        maxLines: linesOf(context),
                         overflow: TextOverflow.ellipsis,
                         style: muted,
                       ),

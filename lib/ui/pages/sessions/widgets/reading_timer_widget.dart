@@ -19,6 +19,7 @@ import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_page_progress.dart';
 import 'package:read_stats/ui/widgets/book_picker_sheet.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/up_next_cover.dart';
 
 class ReadingTimerWidget extends StatefulWidget {
@@ -316,7 +317,7 @@ class _ReadingTimerWidgetState extends State<ReadingTimerWidget>
               const SizedBox(height: 2),
               Text(
                 book?['title'] as String? ?? 'Nothing in progress',
-                maxLines: 2,
+                maxLines: linesOf(context, 2),
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
@@ -327,7 +328,7 @@ class _ReadingTimerWidgetState extends State<ReadingTimerWidget>
                 const SizedBox(height: 2),
                 Text(
                   author!,
-                  maxLines: 1,
+                  maxLines: linesOf(context),
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: scheme.onSurfaceVariant,
@@ -386,7 +387,7 @@ class _ReadingTimerWidgetState extends State<ReadingTimerWidget>
         if (hasSuggestions) ...[
           const SizedBox(height: 16),
           SizedBox(
-            height: _suggestionCoverWidth * 1.5 + 22,
+            height: _suggestionCoverWidth * 1.5 + 4 + growWithText(context, 18),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -461,35 +462,31 @@ class _ReadingTimerWidgetState extends State<ReadingTimerWidget>
         const SizedBox(height: 16),
         // The same row as Pause and Finish, in the same places and styles:
         // starting a session only swaps the two labels.
-        Row(
+        ShareRow(
+          spacing: 10,
           children: [
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: _handleStart,
-                icon: const Icon(Icons.play_arrow, size: 22),
-                // As on the book's own page.
-                label: Text(
-                  book?['shelf_id'] == Shelf.currentlyReading
-                      ? 'Continue'
-                      : 'Start reading',
-                ),
-                style: FilledButton.styleFrom(
-                  backgroundColor: theme.colorScheme.accentFill,
-                  minimumSize: const Size.fromHeight(52),
-                  textStyle: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+            FilledButton.icon(
+              onPressed: _handleStart,
+              icon: const Icon(Icons.play_arrow, size: 22),
+              // As on the book's own page.
+              label: Text(
+                book?['shelf_id'] == Shelf.currentlyReading
+                    ? 'Continue'
+                    : 'Start reading',
+              ),
+              style: FilledButton.styleFrom(
+                backgroundColor: theme.colorScheme.accentFill,
+                minimumSize: const Size.fromHeight(52),
+                textStyle: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _neutralButton(
-                theme,
-                onPressed: _showBookPicker,
-                icon: Icons.swap_horiz,
-                label: 'Change book',
-              ),
+            _neutralButton(
+              theme,
+              onPressed: _showBookPicker,
+              icon: Icons.swap_horiz,
+              label: 'Change book',
             ),
           ],
         ),
@@ -630,7 +627,7 @@ class _ReadingTimerWidgetState extends State<ReadingTimerWidget>
                           style: theme.textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
-                          maxLines: 1,
+                          maxLines: linesOf(context),
                           overflow: TextOverflow.ellipsis,
                         ),
                         if ((book?['author'] as String?)?.isNotEmpty == true)
@@ -639,7 +636,7 @@ class _ReadingTimerWidgetState extends State<ReadingTimerWidget>
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),
-                            maxLines: 1,
+                            maxLines: linesOf(context),
                             overflow: TextOverflow.ellipsis,
                           ),
                       ],

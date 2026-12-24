@@ -8,6 +8,7 @@ import 'package:read_stats/data/services/book_search_service.dart';
 import 'package:read_stats/ui/pages/book_search/barcode_scanner_page.dart';
 import 'package:read_stats/ui/themes/app_theme.dart';
 import 'package:read_stats/ui/widgets/edition_completeness.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -778,7 +779,7 @@ class _EditionTile extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         published.join(' · '),
-                        maxLines: 1,
+                        maxLines: linesOf(context),
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall
                             ?.copyWith(color: secondary),
@@ -788,7 +789,7 @@ class _EditionTile extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         details.join(' · '),
-                        maxLines: 1,
+                        maxLines: linesOf(context),
                         overflow: TextOverflow.ellipsis,
                         style: small,
                       ),
@@ -797,7 +798,7 @@ class _EditionTile extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         'Read by ${edition.narrator}',
-                        maxLines: 1,
+                        maxLines: linesOf(context),
                         overflow: TextOverflow.ellipsis,
                         style: small,
                       ),

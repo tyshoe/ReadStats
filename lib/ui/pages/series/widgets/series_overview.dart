@@ -7,6 +7,7 @@ import 'package:read_stats/ui/pages/series/widgets/series_strip.dart';
 import 'package:read_stats/ui/themes/app_theme.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 // The top of the series page: who and what it is, how far along the reader
 // is, what's next and the series' numbers. The book list follows.
@@ -358,7 +359,7 @@ class SeriesStatsRow extends StatelessWidget {
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
-                    maxLines: 1,
+                    maxLines: linesOf(context),
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(

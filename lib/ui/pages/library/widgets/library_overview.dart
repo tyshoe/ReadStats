@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/domain/library_completeness.dart';
 import 'package:read_stats/ui/pages/library/widgets/link_states.dart';
 import 'package:read_stats/ui/widgets/edition_completeness.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// The colour of a library-wide share, on the books' own amber-to-green
 /// scale: counted in tenths, so 70% sits where 7/10 details would, and
@@ -139,8 +140,8 @@ class LibraryOverview extends StatelessWidget {
 
               // The three counts, each in its state's colour.
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Row(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: ShareRow(
                   children: [
                     _Count(count: full, label: 'Fully linked', color: green),
                     _Count(count: workOnly, label: 'No edition', color: lime),
@@ -270,33 +271,30 @@ class _Count extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Expanded(
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 4),
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          children: [
-            Text(
-              '$count',
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: color,
-                fontWeight: FontWeight.w800,
-              ),
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          Text(
+            '$count',
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w800,
             ),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+          ),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

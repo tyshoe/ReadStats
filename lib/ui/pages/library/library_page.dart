@@ -37,6 +37,7 @@ import 'package:read_stats/ui/pages/sessions/session_form_page.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/delete_books_with_undo.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 import 'package:read_stats/ui/widgets/row_pair.dart';
@@ -1152,7 +1153,9 @@ class _LibraryPageState extends State<LibraryPage> {
                             sliver: SliverGrid.builder(
                             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: math.max(
-                                  3, (box.maxWidth - 8 + gap) ~/ (124 + gap)),
+                                  hasLargeText(context) ? 2 : 3,
+                                  (box.maxWidth - 8 + gap) ~/
+                                      (growWithText(context, 124) + gap)),
                               childAspectRatio: 2 / 3,
                               crossAxisSpacing: gap,
                               mainAxisSpacing: gap,

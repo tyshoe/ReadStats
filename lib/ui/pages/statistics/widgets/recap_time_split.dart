@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/recap_cover.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// Where the month went, book by book: one bar cut into slices of each
 /// book's own cover, as wide as its share of the month, and the books listed
@@ -83,7 +84,8 @@ class RecapTimeSplit extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        for (final t in shown) _buildRow(theme, t, _valueOf(t) / total),
+        for (final t in shown)
+          _buildRow(context, theme, t, _valueOf(t) / total),
         if (others.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 6),
@@ -100,7 +102,12 @@ class RecapTimeSplit extends StatelessWidget {
     );
   }
 
-  Widget _buildRow(ThemeData theme, RecapBookTime t, double share) {
+  Widget _buildRow(
+    BuildContext context,
+    ThemeData theme,
+    RecapBookTime t,
+    double share,
+  ) {
     final cs = theme.colorScheme;
     final tap = onBookTap;
     return Semantics(
@@ -126,7 +133,7 @@ class RecapTimeSplit extends StatelessWidget {
                   children: [
                     Text(
                       t.book.title,
-                      maxLines: 1,
+                      maxLines: linesOf(context),
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
@@ -135,7 +142,7 @@ class RecapTimeSplit extends StatelessWidget {
                     if (t.book.author.isNotEmpty)
                       Text(
                         t.book.author,
-                        maxLines: 1,
+                        maxLines: linesOf(context),
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: cs.onSurfaceVariant,

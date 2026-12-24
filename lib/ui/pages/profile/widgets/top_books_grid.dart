@@ -6,6 +6,7 @@ import 'package:read_stats/data/models/top_books_layout.dart';
 import 'package:read_stats/domain/badges.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// Ranked covers, each place the same book-cover shape — square audiobook art
 /// sits whole on a blur of itself, as in the Library grid — with its rank
@@ -87,7 +88,7 @@ class TopBooksGrid extends StatelessWidget {
                   child: Text(
                     '${i + 1}. ${books[i]['title'] ?? ''}'
                     '${(books[i]['author'] as String?)?.isNotEmpty == true ? ' — ${books[i]['author']}' : ''}',
-                    maxLines: 1,
+                    maxLines: linesOf(context),
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: _faded(i)
@@ -110,7 +111,8 @@ class TopBooksGrid extends StatelessWidget {
     const cols = 4;
     final w = (width - _gap * (cols - 1)) / cols;
     final h = w * 1.5;
-    final pitch = h + _labelGap + _label + _gap;
+    final label = growWithText(context, _label);
+    final pitch = h + _labelGap + label + _gap;
 
     final places = <Widget>[];
     // #1: two cells wide, and tall enough that its label lines up with the
@@ -123,7 +125,7 @@ class TopBooksGrid extends StatelessWidget {
         context,
         0,
         2 * w + _gap,
-        2 * pitch - _gap - _labelGap - _bigLabel,
+        2 * pitch - _gap - _labelGap - growWithText(context, _bigLabel),
         big: true,
       ),
     ));
@@ -142,7 +144,7 @@ class TopBooksGrid extends StatelessWidget {
     // Then rows of five, smaller, a short last one centred.
     const per = 5;
     final w5 = (width - _gap * (per - 1)) / per;
-    final pitch5 = w5 * 1.5 + _labelGap + _label + _gap;
+    final pitch5 = w5 * 1.5 + _labelGap + label + _gap;
     var top = 2 * pitch;
     while (i < n) {
       final size = min(per, n - i);
@@ -266,7 +268,7 @@ class TopBooksGrid extends StatelessWidget {
           cover,
           const SizedBox(height: _labelGap),
           SizedBox(
-            height: big ? _bigLabel : _label,
+            height: growWithText(context, big ? _bigLabel : _label),
             // Read with the cover, or with the slot when it can be tapped.
             child: ExcludeSemantics(
               excluding: filled || onEmptyTap != null,

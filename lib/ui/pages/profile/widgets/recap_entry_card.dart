@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// The shared body of the monthly and yearly recap entries on Profile: a row
 /// with a chevron at full width, or a stacked tile when the two share a row.
@@ -51,7 +52,7 @@ class RecapEntryCard extends StatelessWidget {
     );
     final titleText = Text(
       title,
-      maxLines: 1,
+      maxLines: linesOf(context),
       overflow: TextOverflow.ellipsis,
       style: theme.textTheme.titleSmall?.copyWith(
         fontWeight: FontWeight.w700,
@@ -60,7 +61,7 @@ class RecapEntryCard extends StatelessWidget {
     );
     final subtitleText = Text(
       subtitle,
-      maxLines: 1,
+      maxLines: linesOf(context),
       overflow: TextOverflow.ellipsis,
       style: theme.textTheme.bodySmall?.copyWith(color: mutedColor),
     );

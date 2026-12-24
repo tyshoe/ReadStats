@@ -5,6 +5,7 @@ import 'package:read_stats/domain/reading_stats.dart';
 import 'package:read_stats/domain/seasons.dart';
 import 'package:read_stats/ui/pages/profile/activity_page.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/season_mark.dart';
 
 /// Profile's Achievements section: the medals most recently earned, lifetime
@@ -125,24 +126,26 @@ class AchievementsCard extends StatelessWidget {
                       child: Row(
                         children: [
                           Expanded(
-                            child: _wallTally(
-                              theme,
-                              icon: season.icon,
-                              color: season.color,
-                              label: season.name,
-                              earned: earnedSeasonMilestones(inSeason),
-                              total: totalSeasonMilestones,
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: _wallTally(
-                              theme,
-                              icon: Icons.workspace_premium_rounded,
-                              color: accent,
-                              label: 'Lifetime',
-                              earned: earnedMilestones(stats),
-                              total: totalMilestones,
+                            child: ShareRow(
+                              spacing: 16,
+                              children: [
+                                _wallTally(
+                                  theme,
+                                  icon: season.icon,
+                                  color: season.color,
+                                  label: season.name,
+                                  earned: earnedSeasonMilestones(inSeason),
+                                  total: totalSeasonMilestones,
+                                ),
+                                _wallTally(
+                                  theme,
+                                  icon: Icons.workspace_premium_rounded,
+                                  color: accent,
+                                  label: 'Lifetime',
+                                  earned: earnedMilestones(stats),
+                                  total: totalMilestones,
+                                ),
+                              ],
                             ),
                           ),
                           Icon(Icons.chevron_right, size: 20, color: muted),
@@ -174,7 +177,7 @@ class AchievementsCard extends StatelessWidget {
                     onTap: () => onMedalTap(e.badge!, e.season),
                   ),
                 for (final (share, goal, tier, stats, of) in next)
-                  _nextMedal(theme, share, goal, tier, stats, of),
+                  _nextMedal(context, theme, share, goal, tier, stats, of),
                 const SizedBox(height: 4),
               ],
             ),
@@ -249,6 +252,7 @@ class AchievementsCard extends StatelessWidget {
   /// A medal not yet earned and how far along it is: "Next: Half Dozen",
   /// "Fall 2026 · 5 of 6 books", and a bar.
   Widget _nextMedal(
+    BuildContext context,
     ThemeData theme,
     double share,
     ReadingGoal goal,
@@ -308,7 +312,7 @@ class AchievementsCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      maxLines: 1,
+                      maxLines: linesOf(context),
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
@@ -316,7 +320,7 @@ class AchievementsCard extends StatelessWidget {
                       '${season?.name ?? 'Lifetime'} · '
                       '${goal.formatShortValue(goal.measure(stats))} of '
                       '${goal.formatValue(tier.threshold)}',
-                      maxLines: 1,
+                      maxLines: linesOf(context),
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(color: muted),
                     ),

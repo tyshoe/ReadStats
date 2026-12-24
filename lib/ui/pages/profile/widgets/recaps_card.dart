@@ -8,6 +8,7 @@ import 'package:read_stats/ui/pages/statistics/monthly_recap_page.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_page.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_style.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/tap_area.dart';
 
@@ -155,21 +156,13 @@ class _RecapsCardState extends State<RecapsCard> {
           if (year == null)
             _monthCard(theme, compact: false)
           else
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (yearLeads) ...[
-                    Expanded(child: _yearCard(theme, year)),
-                    const SizedBox(width: 8),
-                  ],
-                  Expanded(child: _monthCard(theme, compact: true)),
-                  if (!yearLeads) ...[
-                    const SizedBox(width: 8),
-                    Expanded(child: _yearCard(theme, year)),
-                  ],
-                ],
-              ),
+            ShareRow(
+              equalHeights: true,
+              children: [
+                if (yearLeads) _yearCard(theme, year),
+                _monthCard(theme, compact: true),
+                if (!yearLeads) _yearCard(theme, year),
+              ],
             ),
         ],
       ),

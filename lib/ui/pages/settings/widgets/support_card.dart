@@ -5,6 +5,7 @@ import 'package:read_stats/data/models/community_stats.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/community_stats_service.dart';
 import 'package:read_stats/data/services/rating_service.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// The first Settings section: what readers have done with ReadStats so far,
@@ -79,40 +80,34 @@ class _SupportCardState extends State<SupportCard> {
                         : _Totals(stats: stats),
                   ),
                   const SizedBox(height: 20),
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: _SupportAction(
-                            icon: Icons.coffee,
-                            title: 'Leave a tip',
-                            message: 'Keeps ReadStats free, with no ads',
-                            accent: accent,
-                            onTap: () {
-                              AnalyticsService.instance.supportTapped('tip');
-                              launchUrl(
-                                Uri.parse(AppConfig.supportUrl),
-                                mode: LaunchMode.externalApplication,
-                              );
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _SupportAction(
-                            icon: Icons.star,
-                            title: 'Rate ReadStats',
-                            message: 'Helps new readers discover it',
-                            accent: accent,
-                            onTap: () {
-                              AnalyticsService.instance.supportTapped('rate');
-                              RatingService.instance.openStoreListing();
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
+                  ShareRow(
+                    equalHeights: true,
+                    spacing: 10,
+                    children: [
+                      _SupportAction(
+                        icon: Icons.coffee,
+                        title: 'Leave a tip',
+                        message: 'Keeps ReadStats free, with no ads',
+                        accent: accent,
+                        onTap: () {
+                          AnalyticsService.instance.supportTapped('tip');
+                          launchUrl(
+                            Uri.parse(AppConfig.supportUrl),
+                            mode: LaunchMode.externalApplication,
+                          );
+                        },
+                      ),
+                      _SupportAction(
+                        icon: Icons.star,
+                        title: 'Rate ReadStats',
+                        message: 'Helps new readers discover it',
+                        accent: accent,
+                        onTap: () {
+                          AnalyticsService.instance.supportTapped('rate');
+                          RatingService.instance.openStoreListing();
+                        },
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -136,21 +131,19 @@ class _Totals extends StatelessWidget {
     final theme = Theme.of(context);
     return Column(
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        ShareRow(
+          alignment: CrossAxisAlignment.start,
           children: [
             _Total(
               icon: Icons.people,
               value: stats.readers,
               label: stats.readers == 1 ? 'reader' : 'readers',
             ),
-            const SizedBox(width: 8),
             _Total(
               icon: Icons.menu_book,
               value: stats.booksTracked,
               label: stats.booksTracked == 1 ? 'book' : 'books',
             ),
-            const SizedBox(width: 8),
             _Total(
               icon: Icons.schedule,
               value: stats.hoursRead,
@@ -182,46 +175,44 @@ class _Total extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
-    return Expanded(
-      // A faint wash, not a solid surface: grouped, but clearly not one of
-      // the tappable actions below.
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(6, 12, 6, 10),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.onSurface.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Column(
-          children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                NumberFormat.decimalPattern().format(value),
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  height: 1.1,
-                ),
+    // A faint wash, not a solid surface: grouped, but clearly not one of
+    // the tappable actions below.
+    return Container(
+      padding: const EdgeInsets.fromLTRB(6, 12, 6, 10),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.onSurface.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              NumberFormat.decimalPattern().format(value),
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                height: 1.1,
               ),
             ),
-            const SizedBox(height: 4),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Grey like every other Settings icon.
-                Icon(icon, size: 14, color: muted),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                  ),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Grey like every other Settings icon.
+              Icon(icon, size: 14, color: muted),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
                 ),
-              ],
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -286,7 +277,7 @@ class _SupportAction extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   title,
-                  maxLines: 1,
+                  maxLines: linesOf(context),
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.bold,

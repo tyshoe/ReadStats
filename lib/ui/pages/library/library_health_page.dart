@@ -22,6 +22,7 @@ import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/edition_completeness.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
@@ -430,7 +431,7 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
             noEdition > 0 ||
             library.mostMissing.isNotEmpty)
           SizedBox(
-            height: kMinInteractiveDimension,
+            height: chipStripHeight(context),
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -675,7 +676,7 @@ class _BookLine extends StatelessWidget {
                   children: [
                     Text(
                       book.book['title'] as String? ?? '',
-                      maxLines: 1,
+                      maxLines: linesOf(context),
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
@@ -683,7 +684,7 @@ class _BookLine extends StatelessWidget {
                     ),
                     Text(
                       book.book['author'] as String? ?? '',
-                      maxLines: 1,
+                      maxLines: linesOf(context),
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(color: muted),
                     ),

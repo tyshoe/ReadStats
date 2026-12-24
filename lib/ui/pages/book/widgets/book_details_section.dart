@@ -6,6 +6,7 @@ import 'package:read_stats/data/utils/money.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// The facts about the copy, two to a row.
 class BookDetailsSection extends StatelessWidget {
@@ -74,6 +75,7 @@ class BookDetailsSection extends StatelessWidget {
       if (added != null) ('Added', f.format(added), copy: false),
       if (paid != null) ('Paid', paid, copy: false),
     ];
+    final columns = hasLargeText(context) ? 1 : 2;
     final label = theme.textTheme.bodySmall?.copyWith(
       color: cs.onSurfaceVariant,
     );
@@ -88,11 +90,11 @@ class BookDetailsSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (var r = 0; r < cells.length; r += 2) ...[
+              for (var r = 0; r < cells.length; r += columns) ...[
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (var i = r; i < r + 2; i++)
+                    for (var i = r; i < r + columns; i++)
                       Expanded(
                         child: i < cells.length
                             ? _cell(cells[i], label, value, cs)

@@ -8,6 +8,7 @@ import 'package:read_stats/ui/pages/sessions/widgets/goal_history_sheet.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/goals_summary.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
@@ -295,14 +296,14 @@ class _GoalCardState extends State<_GoalCard> {
                         ),
                       ),
                       Expanded(
-                        child: Text(
+                        child: EndsRow(
+                        start: Text(
                           widget.goal.metric.label,
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                      ),
-                      if (met)
+                      end: !met ? const SizedBox() :
                         Container(
                           padding: const EdgeInsets.fromLTRB(6, 2, 8, 2),
                           decoration: BoxDecoration(
@@ -332,6 +333,8 @@ class _GoalCardState extends State<_GoalCard> {
                             ],
                           ),
                         ),
+                        ),
+                      ),
                       PopupMenuButton<String>(
                         onSelected: (v) {
                           if (v == 'edit') widget.onEdit();
@@ -355,20 +358,26 @@ class _GoalCardState extends State<_GoalCard> {
                             crossAxisAlignment: CrossAxisAlignment.baseline,
                             textBaseline: TextBaseline.alphabetic,
                             children: [
-                              Text(
-                                widget.goal.metric.cardDisplay(p.actual),
-                                style: theme.textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
+                              Expanded(
+                                child: Text.rich(
+                                  TextSpan(
+                                    text: widget.goal.metric
+                                        .cardDisplay(p.actual),
+                                    style: theme.textTheme.headlineSmall
+                                        ?.copyWith(fontWeight: FontWeight.w700),
+                                    children: [
+                                      TextSpan(
+                                        text:
+                                            ' / ${widget.goal.metric.cardDisplay(p.target)}',
+                                        style: theme.textTheme.titleMedium
+                                            ?.copyWith(
+                                              color: scheme.onSurfaceVariant,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                              Text(
-                                '/ ${widget.goal.metric.cardDisplay(p.target)}',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                              const Spacer(),
                               if (!met)
                                 Text(
                                   _timeLeft(),

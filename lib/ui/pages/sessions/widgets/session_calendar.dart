@@ -248,7 +248,10 @@ class SessionsCalendar extends StatelessWidget {
               ),
             ),
             child: labelled
-                ? Center(
+                // The pill is as wide as its column and a week tall, so a
+                // count too large for it is drawn smaller.
+                ? FittedBox(
+                    fit: BoxFit.scaleDown,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -357,12 +360,15 @@ class SessionsCalendar extends StatelessWidget {
                 border: Border.all(color: scheme.primary, width: 2),
               )
             : null,
-        child: Text(
-          '$day',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: color,
-            fontWeight: isRead || isToday ? FontWeight.w700 : FontWeight.w400,
-            fontFeatures: const [FontFeature.tabularFigures()],
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            '$day',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: color,
+              fontWeight: isRead || isToday ? FontWeight.w700 : FontWeight.w400,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ),
       ),

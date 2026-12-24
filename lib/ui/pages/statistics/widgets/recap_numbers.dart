@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// The month in three big figures, set straight on the page with hairlines
 /// between them — no cards, so they read as the cover's subtitle rather than
@@ -69,20 +70,14 @@ class RecapNumbers extends StatelessWidget {
 
     return Column(
       children: [
-        IntrinsicHeight(
-          child: Row(
-            children: [
-              for (var i = 0; i < figures.length; i++) ...[
-                if (i > 0)
-                  Container(
-                    width: 1,
-                    margin: const EdgeInsets.symmetric(vertical: 6),
-                    color: cs.outlineVariant,
-                  ),
-                Expanded(child: _buildFigure(theme, figures[i])),
-              ],
-            ],
+        ShareRow(
+          runSpacing: 12,
+          divider: Container(
+            width: 1,
+            margin: const EdgeInsets.symmetric(vertical: 6),
+            color: cs.outlineVariant,
           ),
+          children: [for (final f in figures) _buildFigure(theme, f)],
         ),
         if (through != null) ...[
           const SizedBox(height: 12),

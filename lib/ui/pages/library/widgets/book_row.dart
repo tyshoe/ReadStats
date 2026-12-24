@@ -4,6 +4,7 @@ import 'package:read_stats/ui/pages/book/widgets/rating_favorite_row.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 class BookRow extends StatelessWidget {
   final Map<String, dynamic> book;
@@ -112,6 +113,17 @@ class BookRow extends StatelessWidget {
                     // [Expanded], as the title above uses, so the badge holds
                     // the right edge under the pin and the heart instead of
                     // trailing the author's name to wherever it happens to end.
+                    if (hasLargeText(context)) ...[
+                      Text(
+                        book['author'],
+                        style: theme.textTheme.bodyMedium
+                            ?.copyWith(color: mutedColor),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      BookTypeBadge(bookTypeId: book['book_type_id'] as int?),
+                    ] else
                     Row(
                       children: [
                         Expanded(

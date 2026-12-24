@@ -13,6 +13,7 @@ import 'package:read_stats/data/services/notification_service.dart';
 import 'package:read_stats/ui/pages/settings/widgets/import_sheet.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/drive_logo.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -207,53 +208,66 @@ class _PageContent extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 32),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 180,
-            height: 180,
-            decoration: BoxDecoration(
-              color: colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(32),
-            ),
-            child: data.imagePath != null
-                ? ClipRRect(
-                    borderRadius: BorderRadius.circular(32),
-                    child: Image.asset(
-                      data.imagePath!,
-                      excludeFromSemantics: true,
-                      width: 180,
-                      height: 180,
-                      fit: BoxFit.cover,
-                    ),
-                  )
-                : Icon(data.icon, size: 80, color: colorScheme.primary),
-          ),
-          const SizedBox(height: 40),
-          Semantics(
-            container: true,
-            header: true,
-            child: Text(
-              data.title,
-              style: textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.bold,
+    // Large text needs the room more than the picture does.
+    final large = hasLargeText(context);
+    final picture = large ? 112.0 : 180.0;
+
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: picture,
+                height: picture,
+                decoration: BoxDecoration(
+                  color: colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(large ? 24 : 32),
+                ),
+                child: data.imagePath != null
+                    ? ClipRRect(
+                        borderRadius: BorderRadius.circular(large ? 24 : 32),
+                        child: Image.asset(
+                          data.imagePath!,
+                          excludeFromSemantics: true,
+                          width: picture,
+                          height: picture,
+                          fit: BoxFit.cover,
+                        ),
+                      )
+                    : Icon(
+                        data.icon,
+                        size: large ? 56 : 80,
+                        color: colorScheme.primary,
+                      ),
               ),
-              textAlign: TextAlign.center,
-            ),
+              SizedBox(height: large ? 24 : 40),
+              Semantics(
+                container: true,
+                header: true,
+                child: Text(
+                  data.title,
+                  style: textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                data.body,
+                style: textTheme.bodyLarge?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  height: 1.5,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
-          Text(
-            data.body,
-            style: textTheme.bodyLarge?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-              height: 1.5,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
+        ),
       ),
     );
   }

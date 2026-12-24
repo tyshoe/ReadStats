@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// The row that stands for "the book this session is about".
 ///
@@ -84,7 +85,7 @@ class BookSelectorTile extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           author!,
-                          maxLines: 1,
+                          maxLines: linesOf(context),
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: muted,

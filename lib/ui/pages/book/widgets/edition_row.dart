@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// Which edition of the book this is, and the way to pick another: a
 /// search finds the book, not the reader's copy of it.
@@ -61,7 +62,7 @@ class EditionRow extends StatelessWidget {
                       ),
                       Text(
                         label,
-                        maxLines: 1,
+                        maxLines: linesOf(context),
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyLarge?.copyWith(
                           color: edition == null ? muted : null,

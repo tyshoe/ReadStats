@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// The four shelves side by side, the chosen one filled: where the book goes
 /// once the session is saved.
@@ -34,48 +35,48 @@ class SessionShelfPicker extends StatelessWidget {
         color: cs.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(
+      child: ShareRow(
+        spacing: 0,
+        largeColumns: 2,
         children: [
           for (final shelf in _shelves)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: selectedShelfId == shelf.id,
-                child: GestureDetector(
-                  onTap: () => onSelected(shelf.id),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(
-                      color: selectedShelfId == shelf.id
-                          ? cs.accentFill
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          shelf.icon,
-                          size: 18,
+            Semantics(
+              button: true,
+              selected: selectedShelfId == shelf.id,
+              child: GestureDetector(
+                onTap: () => onSelected(shelf.id),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(
+                    color: selectedShelfId == shelf.id
+                        ? cs.accentFill
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        shelf.icon,
+                        size: 18,
+                        color: selectedShelfId == shelf.id
+                            ? cs.onPrimary
+                            : cs.onSurfaceVariant,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        shelf.label,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.labelSmall?.copyWith(
                           color: selectedShelfId == shelf.id
                               ? cs.onPrimary
                               : cs.onSurfaceVariant,
+                          fontWeight: selectedShelfId == shelf.id
+                              ? FontWeight.w600
+                              : FontWeight.normal,
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          shelf.label,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: selectedShelfId == shelf.id
-                                ? cs.onPrimary
-                                : cs.onSurfaceVariant,
-                            fontWeight: selectedShelfId == shelf.id
-                                ? FontWeight.w600
-                                : FontWeight.normal,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),

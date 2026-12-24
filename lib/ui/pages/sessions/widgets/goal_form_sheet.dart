@@ -7,6 +7,7 @@ import 'package:read_stats/data/services/goal_achievement_service.dart';
 import 'package:read_stats/data/services/notification_service.dart';
 import 'package:read_stats/ui/widgets/field_decoration.dart';
 import 'package:read_stats/ui/widgets/goals_summary.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 Future<void> showGoalFormSheet({
   required BuildContext context,
@@ -175,8 +176,10 @@ class _GoalFormSheetState extends State<_GoalFormSheet> {
           selected: selected,
           child: InkWell(
             onTap: taken ? null : onTap,
-            child: SizedBox(
-              height: kMinInteractiveDimension,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: kMinInteractiveDimension,
+              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -317,25 +320,21 @@ class _GoalFormSheetState extends State<_GoalFormSheet> {
                     const SizedBox(height: 20),
                   ] else ...[
                     _label('How often', theme),
-                    Row(
+                    ShareRow(
                       children: [
-                        for (final (i, p) in GoalPeriod.values.indexed) ...[
-                          if (i > 0) const SizedBox(width: 8),
-                          Expanded(
-                            child: _choice(
-                              label: p.label,
-                              selected: p == _period,
-                              taken: false,
-                              onTap: () => setState(() {
-                                _period = p;
-                                if (_metric != null && _isTaken(_metric!)) {
-                                  _metric = null;
-                                }
-                              }),
-                              theme: theme,
-                            ),
+                        for (final p in GoalPeriod.values)
+                          _choice(
+                            label: p.label,
+                            selected: p == _period,
+                            taken: false,
+                            onTap: () => setState(() {
+                              _period = p;
+                              if (_metric != null && _isTaken(_metric!)) {
+                                _metric = null;
+                              }
+                            }),
+                            theme: theme,
                           ),
-                        ],
                       ],
                     ),
                     const SizedBox(height: 20),
@@ -345,21 +344,17 @@ class _GoalFormSheetState extends State<_GoalFormSheet> {
                       GoalMetric.values.sublist(0, 2),
                       GoalMetric.values.sublist(2, 4),
                     ]) ...[
-                      Row(
+                      ShareRow(
                         children: [
-                          for (final (i, m) in pair.indexed) ...[
-                            if (i > 0) const SizedBox(width: 8),
-                            Expanded(
-                              child: _choice(
-                                label: m.label,
-                                icon: goalMetricIcon(m),
-                                selected: m == _metric,
-                                taken: _isTaken(m),
-                                onTap: () => selectMetric(m),
-                                theme: theme,
-                              ),
+                          for (final m in pair)
+                            _choice(
+                              label: m.label,
+                              icon: goalMetricIcon(m),
+                              selected: m == _metric,
+                              taken: _isTaken(m),
+                              onTap: () => selectMetric(m),
+                              theme: theme,
                             ),
-                          ],
                         ],
                       ),
                       const SizedBox(height: 8),

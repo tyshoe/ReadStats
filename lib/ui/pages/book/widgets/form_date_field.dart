@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/ui/widgets/field_decoration.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// A read-only date field: tapping it opens a picker ([onTap]), and once
 /// it holds a date, a clear button replaces the calendar icon.
@@ -62,24 +63,19 @@ class ReadingDateFields extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return ShareRow(
       children: [
-        Expanded(
-          child: FormDateField(
-            label: 'Start Date',
-            date: started,
-            onTap: () => onPick(true),
-            onClear: () => onClear(true),
-          ),
+        FormDateField(
+          label: 'Start Date',
+          date: started,
+          onTap: () => onPick(true),
+          onClear: () => onClear(true),
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: FormDateField(
-            label: 'Finish Date',
-            date: finished,
-            onTap: () => onPick(false),
-            onClear: () => onClear(false),
-          ),
+        FormDateField(
+          label: 'Finish Date',
+          date: finished,
+          onTap: () => onPick(false),
+          onClear: () => onClear(false),
         ),
       ],
     );

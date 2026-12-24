@@ -57,10 +57,12 @@ class TimeRangeCalculator extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Text(
-                      'calculate duration — not saved',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                    Flexible(
+                      child: Text(
+                        'calculate duration — not saved',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 4),

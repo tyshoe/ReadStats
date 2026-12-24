@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/chart_semantics.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 class BarChartWidget extends StatefulWidget {
@@ -211,8 +212,9 @@ class _BarChartWidgetState extends State<BarChartWidget> {
           if (widget.subtitleValue != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              child: Wrap(
+                spacing: 20,
+                crossAxisAlignment: WrapCrossAlignment.end,
                 children: [
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -231,8 +233,7 @@ class _BarChartWidgetState extends State<BarChartWidget> {
                       ),
                     ],
                   ),
-                  if (widget.averageValue != null) ...[
-                    const SizedBox(width: 20),
+                  if (widget.averageValue != null)
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -250,12 +251,12 @@ class _BarChartWidgetState extends State<BarChartWidget> {
                         ),
                       ],
                     ),
-                  ],
                 ],
               ),
             ),
           SizedBox(
-            height: 180,
+            // The labels over and under the bars take their own room.
+            height: 180 + 2 * (growWithText(context, 20) - 20),
             child: (widget.cumulative
                     ? (widget.dailyData?.isEmpty ?? true)
                     : keys.isEmpty)
@@ -292,15 +293,16 @@ class _BarChartWidgetState extends State<BarChartWidget> {
   ) {
     return LayoutBuilder(
                     builder: (context, constraints) {
-                      final chartWidth = max(constraints.maxWidth, keys.length * 28.0);
+                      final chartWidth = max(constraints.maxWidth, keys.length * growWithText(context, 28));
                       final barWidth = (chartWidth / keys.length * 0.80).clamp(12.0, 36.0);
                       // Headroom for the value label over the tallest bar,
                       // in pixels rather than a share of the scale: the
                       // label is one line however tall the bars are, and a
                       // proportional margin left a band of empty card under
                       // the totals.
-                      const labelRoom = 20.0;
-                      const titlesRoom = 22.0 + 12.0; // month labels + padding
+                      final labelRoom = growWithText(context, 20);
+                      // month labels + padding
+                      final titlesRoom = growWithText(context, 22) + 12;
                       final plotHeight = constraints.maxHeight - titlesRoom;
                       final maxY = maxVal * plotHeight / (plotHeight - labelRoom);
                       return SingleChildScrollView(
@@ -389,6 +391,7 @@ class _BarChartWidgetState extends State<BarChartWidget> {
                                     sideTitles: SideTitles(
                                       showTitles: true,
                                       interval: 1,
+                                      reservedSize: growWithText(context, 22),
                                       getTitlesWidget: (value, meta) {
                                         final i = value.toInt();
                                         if (i < 0 || i >= keys.length) {
@@ -586,6 +589,7 @@ class _BarChartWidgetState extends State<BarChartWidget> {
               sideTitles: SideTitles(
                 showTitles: true,
                 interval: bottomInterval,
+                reservedSize: growWithText(context, 22),
                 // fl_chart otherwise forces an extra tick at the domain's min
                 // and max edges, which collides with the last evenly-spaced
                 // interval tick (e.g. 2025 and 2026 drawn on top of each other).

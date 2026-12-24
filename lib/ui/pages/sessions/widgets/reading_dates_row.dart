@@ -5,6 +5,7 @@ import 'package:read_stats/data/models/read.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/domain/read_history.dart';
 import 'package:read_stats/ui/themes/app_theme.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// A book's Started and Finished dates as a page edits them, and what moving
 /// the book to a shelf does to them. The session pages and the book page's
@@ -370,26 +371,21 @@ class ReadingDatesRow extends StatelessWidget {
         Text("This book's reading dates",
             style: Theme.of(context).textTheme.bodyMedium),
         const SizedBox(height: 8),
-        Row(
+        ShareRow(
           children: [
-            Expanded(
-              child: PickerField(
-                label: startedLabel,
-                value: _format(started),
-                icon: Icons.calendar_today,
-                onTap: onPickStarted,
-                onClear: started == null ? null : onClearStarted,
-              ),
+            PickerField(
+              label: startedLabel,
+              value: _format(started),
+              icon: Icons.calendar_today,
+              onTap: onPickStarted,
+              onClear: started == null ? null : onClearStarted,
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: PickerField(
-                label: finishedLabel,
-                value: _format(finished),
-                icon: Icons.event_available,
-                onTap: onPickFinished,
-                onClear: finished == null ? null : onClearFinished,
-              ),
+            PickerField(
+              label: finishedLabel,
+              value: _format(finished),
+              icon: Icons.event_available,
+              onTap: onPickFinished,
+              onClear: finished == null ? null : onClearFinished,
             ),
           ],
         ),

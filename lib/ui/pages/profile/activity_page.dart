@@ -5,6 +5,7 @@ import 'package:read_stats/domain/badges.dart';
 import 'package:read_stats/domain/reading_activity.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/goals_summary.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/season_mark.dart';
 
@@ -223,6 +224,11 @@ class ActivityTile extends StatelessWidget {
     final base = theme.textTheme.bodyMedium;
     final strong = base?.copyWith(fontWeight: FontWeight.w600);
     final detail = _detail();
+    final large = hasLargeText(context);
+    final date = Text(
+      ReadingActivity.dateLabel(entry.date),
+      style: theme.textTheme.labelSmall?.copyWith(color: muted),
+    );
 
     return Semantics(
       container: true,
@@ -248,26 +254,23 @@ class ActivityTile extends StatelessWidget {
                         style: base,
                         children: _title(strong),
                       ),
-                      maxLines: 2,
+                      maxLines: linesOf(context, 2),
                       overflow: TextOverflow.ellipsis,
                     ),
                     if (detail != null) ...[
                       const SizedBox(height: 2),
                       Text(
                         detail,
-                        maxLines: 1,
+                        maxLines: linesOf(context),
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(color: muted),
                       ),
                     ],
+                    if (large) date,
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              Text(
-                ReadingActivity.dateLabel(entry.date),
-                style: theme.textTheme.labelSmall?.copyWith(color: muted),
-              ),
+              if (!large) ...[const SizedBox(width: 8), date],
             ],
           ),
         ),

@@ -53,6 +53,7 @@ import 'package:read_stats/ui/themes/app_theme.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/masonry.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/tap_area.dart';
@@ -1051,6 +1052,13 @@ backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
       ),
     );
 
+    // The shelf with the rest beside it, or under it with large text.
+    Widget row(List<Widget> rest, {double gap = 8}) => hasLargeText(context)
+        ? Column(
+            children: [shelf, const SizedBox(height: 8), Row(children: rest)],
+          )
+        : Row(children: [Expanded(child: shelf), SizedBox(width: gap), ...rest]);
+
     final primaryStyle = FilledButton.styleFrom(
       minimumSize: const Size.fromHeight(height),
       shape: shape,
@@ -1068,10 +1076,7 @@ backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
         shape: shape,
       );
       const shareIcon = Icon(FluentIcons.share_16_filled, size: 20);
-      return Row(
-        children: [
-          Expanded(child: shelf),
-          const SizedBox(width: 8),
+      return row([
           if (finished) ...[
             Expanded(
               child: FilledButton.tonalIcon(
@@ -1105,44 +1110,35 @@ backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
               ),
             ),
           ],
-        ],
-      );
+      ]);
     }
 
     if (!Shelf.acceptsSessions(_shelfId)) {
-      return Row(
-        children: [
-          Expanded(child: shelf),
-          const SizedBox(width: 10),
-          Expanded(
-            child: FilledButton.icon(
-              onPressed: _share,
-              style: primaryStyle,
-              icon: const Icon(FluentIcons.share_16_filled, size: 18),
-              label: const Text('Share'),
-            ),
+      return row([
+        Expanded(
+          child: FilledButton.icon(
+            onPressed: _share,
+            style: primaryStyle,
+            icon: const Icon(FluentIcons.share_16_filled, size: 18),
+            label: const Text('Share'),
           ),
-        ],
-      );
+        ),
+      ], gap: 10);
     }
 
     void logSession() => widget.navigateToAddSessionPage(_book);
 
     if (!canStart) {
-      return Row(
-        children: [
-          Expanded(child: shelf),
-          const SizedBox(width: 10),
-          Expanded(
-            child: FilledButton.icon(
-              onPressed: logSession,
-              style: primaryStyle,
-              icon: const Icon(FluentIcons.calendar_add_16_filled, size: 18),
-              label: const Text('Log session'),
-            ),
+      return row([
+        Expanded(
+          child: FilledButton.icon(
+            onPressed: logSession,
+            style: primaryStyle,
+            icon: const Icon(FluentIcons.calendar_add_16_filled, size: 18),
+            label: const Text('Log session'),
           ),
-        ],
-      );
+        ),
+      ], gap: 10);
     }
 
     // Reading away from the app is logged afterwards; secondary to timing
@@ -1167,15 +1163,7 @@ backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
       ),
     );
 
-    return Row(
-      children: [
-        Expanded(child: shelf),
-        const SizedBox(width: 8),
-        logPast,
-        const SizedBox(width: 8),
-        Expanded(child: start),
-      ],
-    );
+    return row([logPast, const SizedBox(width: 8), Expanded(child: start)]);
   }
 
   /// Looks the book up on Open Library and saves what the reader chooses

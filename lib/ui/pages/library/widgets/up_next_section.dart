@@ -5,6 +5,7 @@ import 'package:read_stats/data/repositories/planner_repository.dart';
 import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/ui/pages/library/widgets/planner_banner.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/tap_area.dart';
 import 'package:read_stats/ui/widgets/up_next_cover.dart';
 
@@ -146,7 +147,7 @@ class _UpNextSectionState extends State<UpNextSection> {
             ),
           ),
           SizedBox(
-            height: _coverWidth * 1.5 + 22,
+            height: _coverWidth * 1.5 + 4 + growWithText(context, 18),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 4),

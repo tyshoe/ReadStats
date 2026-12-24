@@ -30,6 +30,7 @@ import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/goals_summary.dart';
 import 'package:read_stats/ui/widgets/hero_stats.dart';
 import 'package:read_stats/ui/widgets/image_editor_page.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/masonry.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/tap_area.dart';
@@ -582,7 +583,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               Flexible(
                                 child: Text(
                                   hasName ? name : 'Add your name',
-                                  maxLines: 1,
+                                  maxLines: linesOf(context),
                                   overflow: TextOverflow.ellipsis,
                                   style: theme.textTheme.headlineSmall?.copyWith(
                                     fontWeight: FontWeight.bold,
@@ -607,9 +608,11 @@ class _ProfilePageState extends State<ProfilePage> {
                   children: [
                     Icon(Icons.auto_stories, size: 13, color: muted),
                     const SizedBox(width: 6),
-                    Text(
-                      _readingSinceLabel(),
-                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                    Flexible(
+                      child: Text(
+                        _readingSinceLabel(),
+                        style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                      ),
                     ),
                   ],
                 ),

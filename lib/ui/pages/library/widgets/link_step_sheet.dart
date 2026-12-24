@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/domain/library_completeness.dart';
 import 'package:read_stats/ui/pages/library/widgets/link_states.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// What the reader chose at one step of "Link one by one".
 enum LinkStep { link, skip, stop }
@@ -128,7 +129,7 @@ Future<LinkStep> showLinkStepSheet({
                       ),
                       Text(
                         row['author'] as String? ?? '',
-                        maxLines: 1,
+                        maxLines: linesOf(context),
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: muted,

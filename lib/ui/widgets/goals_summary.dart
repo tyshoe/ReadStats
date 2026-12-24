@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/goal.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// The color of a met goal: green, unless the accent is itself green-ish,
 /// where "done" would read as merely accented — then blue.
@@ -398,30 +399,32 @@ class _GoalRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
+                EndsRow(
+                  start: Wrap(
+                    spacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
                     Text(
                       metric.label,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(width: 6),
                     Text(
                       goal.period.label,
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    const Spacer(),
-                    GoalTally(
+                    ],
+                  ),
+                  end: GoalTally(
                       metric: metric,
                       actual: p.actual,
                       target: p.target,
                       met: met,
                       completionColor: completionColor,
                     ),
-                  ],
                 ),
                 const SizedBox(height: 8),
                 GoalBar(

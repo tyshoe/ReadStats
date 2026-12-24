@@ -14,6 +14,7 @@ import 'package:read_stats/ui/pages/sessions/widgets/session_calendar.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/session_day_group.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/month_picker_popup.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
@@ -325,8 +326,7 @@ class _SessionsPageState extends State<SessionsPage> {
   /// ("24h 56m") shrinks to its quarter of the row rather than crowding the
   /// next one.
   Widget _buildStat(ThemeData theme, String value, String label) {
-    return Expanded(
-      child: MergeSemantics(
+    return MergeSemantics(
       child: Column(
         children: [
           FittedBox(
@@ -349,7 +349,6 @@ class _SessionsPageState extends State<SessionsPage> {
             ),
           ),
         ],
-      ),
       ),
     );
   }
@@ -396,7 +395,10 @@ class _SessionsPageState extends State<SessionsPage> {
               padding: const EdgeInsets.fromLTRB(8, 4, 4, 0),
               child: Row(
                 children: [
-                  Semantics(
+                  Expanded(
+                    child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Semantics(
                     container: true,
                     button: true,
                     hint: 'Picks another month',
@@ -412,10 +414,12 @@ class _SessionsPageState extends State<SessionsPage> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              DateFormat('MMMM yyyy').format(_selectedMonth),
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
+                            Flexible(
+                              child: Text(
+                                DateFormat('MMMM yyyy').format(_selectedMonth),
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                             Icon(Icons.arrow_drop_down, color: chevronColor),
@@ -424,7 +428,8 @@ class _SessionsPageState extends State<SessionsPage> {
                       ),
                     ),
                   ),
-                  const Spacer(),
+                  ),
+                  ),
                   IconButton(
                     tooltip: 'Previous month',
                     icon: const Icon(Icons.chevron_left),
@@ -444,7 +449,10 @@ class _SessionsPageState extends State<SessionsPage> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: Row(
+              child: ShareRow(
+                spacing: 0,
+                runSpacing: 12,
+                largeColumns: 2,
                 children: [
                   _buildStat(
                     theme,

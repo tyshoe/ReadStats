@@ -17,6 +17,7 @@ import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/field_decoration.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/tap_area.dart';
 
@@ -405,6 +406,7 @@ class _PostSessionPageState extends State<PostSessionPage> {
     final accent = widget.settingsViewModel.accentColorNotifier.value;
     final isAudiobook = widget.book['book_type_id'] == BookType.audiobook;
     final elapsed = widget.timerService.elapsed;
+    final large = hasLargeText(context);
 
     return PopScope(
       canPop: false,
@@ -647,9 +649,17 @@ class _PostSessionPageState extends State<PostSessionPage> {
             SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: Row(
+                child: Flex(
+                  // With large text, Save over Discard.
+                  direction: large ? Axis.vertical : Axis.horizontal,
+                  verticalDirection: large
+                      ? VerticalDirection.up
+                      : VerticalDirection.down,
+                  mainAxisSize: large ? MainAxisSize.min : MainAxisSize.max,
                   children: [
-                    Expanded(
+                    Flexible(
+                      flex: large ? 0 : 1,
+                      fit: large ? FlexFit.loose : FlexFit.tight,
                       child: OutlinedButton(
                         onPressed: _isSaving ? null : () async {
                           if (await _confirmDiscard()) {
@@ -665,9 +675,10 @@ class _PostSessionPageState extends State<PostSessionPage> {
                         child: const Text('Discard'),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      flex: 2,
+                    const SizedBox(width: 12, height: 8),
+                    Flexible(
+                      flex: large ? 0 : 2,
+                      fit: large ? FlexFit.loose : FlexFit.tight,
                       child: FilledButton(
                         onPressed: _isSaving ? null : _save,
                         style: FilledButton.styleFrom(

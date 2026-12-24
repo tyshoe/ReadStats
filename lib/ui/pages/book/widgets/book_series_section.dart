@@ -5,6 +5,7 @@ import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
 import 'package:read_stats/ui/pages/series/widgets/series_strip.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// The series [book] belongs to: how far through it the reader is, every
 /// number as a cover (tap one to open it), and what's up next.
@@ -59,7 +60,7 @@ class BookSeriesSection extends StatelessWidget {
                       header: true,
                       child: Text(
                         name,
-                        maxLines: 1,
+                        maxLines: linesOf(context),
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
@@ -179,7 +180,7 @@ class BookSeriesSection extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     title,
-                    maxLines: 1,
+                    maxLines: linesOf(context),
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w600,

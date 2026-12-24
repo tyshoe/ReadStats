@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/book_type.dart';
 import 'package:read_stats/data/models/planner_book.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 class PlannerBookCard extends StatelessWidget {
   final PlannerBook book;
@@ -99,7 +100,7 @@ class PlannerBookCard extends StatelessWidget {
                         Text(
                           book.bookTitle,
                           style: theme.textTheme.bodyLarge,
-                          maxLines: 1,
+                          maxLines: linesOf(context),
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 2),
@@ -110,7 +111,7 @@ class PlannerBookCard extends StatelessWidget {
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
-                          maxLines: 1,
+                          maxLines: linesOf(context),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],

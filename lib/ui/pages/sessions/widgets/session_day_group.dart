@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/data/models/book_type.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// `45 min`, `1h`, `1h 20m`.
 String formatSessionMinutes(int minutes) {
@@ -146,6 +147,16 @@ class _SessionRow extends StatelessWidget {
       if (pages > 0 && minutes > 0) '${(pages / minutes * 60).round()}/hr',
     ].join('  ·  ');
 
+    // Beside the book, or under it with large text.
+    final large = hasLargeText(context);
+    final time = Text(
+      formatSessionMinutes(minutes),
+      style: theme.textTheme.bodyMedium?.copyWith(
+        fontWeight: FontWeight.w600,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+
     final cover = coverPath != null && coverPath.isNotEmpty
         ? BookCover(
             path: coverPath,
@@ -205,7 +216,7 @@ class _SessionRow extends StatelessWidget {
                     children: [
                       Text(
                         book?['title'] as String? ?? 'Unknown book',
-                        maxLines: 1,
+                        maxLines: linesOf(context),
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w600,
@@ -215,25 +226,19 @@ class _SessionRow extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           meta,
-                          maxLines: 1,
+                          maxLines: linesOf(context),
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
                         ),
                       ],
+                      if (large && minutes > 0) time,
                     ],
                   ),
                 ),
                 const SizedBox(width: 12),
-                if (minutes > 0)
-                  Text(
-                    formatSessionMinutes(minutes),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
+                if (!large && minutes > 0) time,
               ],
             ),
           ),

@@ -21,6 +21,7 @@ import 'package:read_stats/ui/pages/statistics/widgets/when_you_read_chart.dart'
 import 'package:read_stats/ui/pages/statistics/widgets/year_summary.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/masonry.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/read_text.dart';
@@ -178,16 +179,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
   }
 
   Widget _buildPair(Widget left, Widget right) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(child: left),
-          const SizedBox(width: 8),
-          Expanded(child: right),
-        ],
-      ),
-    );
+    return ShareRow(equalHeights: true, children: [left, right]);
   }
 
   String Function(int) _spoken(String noun) =>
@@ -627,12 +619,12 @@ class _StatisticsPageState extends State<StatisticsPage> {
               final allYears = [0, ..._years!];
               return SizedBox(
                 // The chips are 32 tall; the rest is room to tap them.
-                height: kMinInteractiveDimension,
+                height: chipStripHeight(context),
                 child: Row(
                   children: [
                     Expanded(
                       child: SizedBox(
-                        height: kMinInteractiveDimension,
+                        height: chipStripHeight(context),
                         child: ListView.builder(
                           scrollDirection: Axis.horizontal,
                           padding: EdgeInsets.only(

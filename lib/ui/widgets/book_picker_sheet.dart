@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// Shows a bottom sheet for picking a book from a list.
 ///
@@ -179,7 +180,7 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
       if (author?.isNotEmpty == true) 'by $author',
     ].join(' · ');
     if (text.isEmpty) return null;
-    return Text(text, maxLines: 1, overflow: TextOverflow.ellipsis);
+    return Text(text, maxLines: linesOf(context), overflow: TextOverflow.ellipsis);
   }
 
   /// The shelf's icon and name in the accent colour, so it stands apart from
@@ -381,6 +382,10 @@ backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
                         // are identical rows without this.
                         final (typeIcon, typeLabel) =
                             bookTypeDetails(book['book_type_id'] as int?);
+                        final large = hasLargeText(context);
+                        final subtitle = widget.showRating
+                            ? _ratedSubtitle(theme, book, author)
+                            : _subtitle(book, author);
                         final tile = ListTile(
                           leading: coverPath != null
                               ? BookCover(
@@ -393,17 +398,21 @@ backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
                               : null,
                           title: Text(
                             book['title'] as String? ?? '',
-                            maxLines: 1,
+                            maxLines: linesOf(context),
                             overflow: TextOverflow.ellipsis,
                           ),
-                          subtitle: widget.showRating
-                              ? _ratedSubtitle(theme, book, author)
-                              : _subtitle(book, author),
+                          subtitle: !large
+                              ? subtitle
+                              : Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [?subtitle, Text(typeLabel)],
+                                ),
                           // One width for every format, so the icons and
                           // labels share a centre line down the list — sized
                           // to its own label, "eBook" sat further right than
                           // the longer names.
-                          trailing: SizedBox(
+                          // With large text the format is a line of its own.
+                          trailing: large ? null : SizedBox(
                             width: 60,
                             child: Column(
                               mainAxisSize: MainAxisSize.min,

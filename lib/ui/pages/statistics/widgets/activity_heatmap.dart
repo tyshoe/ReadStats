@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/chart_semantics.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 /// A year of reading at a glance: one square per day, darker the more sessions
 /// were logged that day.
@@ -195,7 +196,9 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
                 final weeks = strips
                     .map((s) => s.weeks)
                     .fold(1, (a, b) => a > b ? a : b);
-                final step = (constraints.maxWidth - _labelWidth) / weeks;
+                final step =
+                    (constraints.maxWidth - growWithText(context, _labelWidth)) /
+                    weeks;
                 final gap = (step * 0.18).clamp(1.0, 3.0);
                 final metrics = _Metrics(step - gap, gap);
                 return Column(
@@ -273,11 +276,11 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
     }
 
     final (daysRead, longestStreak) = _summary(strips);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
+    return Wrap(
+      spacing: 20,
+      crossAxisAlignment: WrapCrossAlignment.end,
       children: [
         _summaryValue(theme, 'Days Read', daysRead.toString()),
-        const SizedBox(width: 20),
         _summaryValue(
           theme,
           'Longest Streak',
@@ -319,7 +322,7 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: _labelWidth),
+          padding: EdgeInsets.only(left: growWithText(context, _labelWidth)),
           child: _buildMonthLabels(theme, strip, metrics),
         ),
         const SizedBox(height: 3),
@@ -344,7 +347,7 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
       color: theme.colorScheme.mutedText,
     );
     return SizedBox(
-      width: _labelWidth,
+      width: growWithText(context, _labelWidth),
       child: Column(
         children: [
           for (var row = 0; row < 7; row++)
@@ -399,7 +402,7 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
 
       // Only where the label before it has room to be read.
       final x = week * metrics.step;
-      if (x - lastLabelX < 26) continue;
+      if (x - lastLabelX < growWithText(context, 26)) continue;
       labels.add(
         Positioned(
           left: x,
@@ -411,7 +414,7 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
 
     return SizedBox(
       width: strip.weeks * metrics.step,
-      height: 11,
+      height: growWithText(context, 11),
       child: Stack(clipBehavior: Clip.none, children: labels),
     );
   }

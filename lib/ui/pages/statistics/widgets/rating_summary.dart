@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 class RatingSummaryWidget extends StatelessWidget {
@@ -23,6 +24,7 @@ class RatingSummaryWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final large = hasLargeText(context);
     Map<int, int> histogram = {for (int i = 1; i <= 5; i++) i: 0};
     ratingData.forEach((rating, count) {
       int star = rating.round().clamp(1, 5);
@@ -54,12 +56,14 @@ class RatingSummaryWidget extends StatelessWidget {
               ),
               const SizedBox(height: 12),
             ],
-            Row(
+            Flex(
+              direction: large ? Axis.vertical : Axis.horizontal,
+              mainAxisSize: large ? MainAxisSize.min : MainAxisSize.max,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Left: overall summary
+                // Left (above, with large text): overall summary
                 SizedBox(
-                  width: 70,
+                  width: large ? null : 70,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.center,
@@ -85,10 +89,12 @@ class RatingSummaryWidget extends StatelessWidget {
                   ),
                 ),
 
-                const SizedBox(width: 16),
+                const SizedBox(width: 16, height: 16),
 
                 // Right: distribution bars
-                Expanded(
+                Flexible(
+                  flex: large ? 0 : 1,
+                  fit: large ? FlexFit.loose : FlexFit.tight,
                   child: Column(
                     children: List.generate(5, (i) {
                       final star = 5 - i;
@@ -101,7 +107,7 @@ class RatingSummaryWidget extends StatelessWidget {
                         child: Row(
                           children: [
                             SizedBox(
-                              width: 16,
+                              width: growWithText(context, 16),
                               child: Text(
                                 '$star',
                                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -144,7 +150,7 @@ class RatingSummaryWidget extends StatelessWidget {
                             ),
                             const SizedBox(width: 8),
                             SizedBox(
-                              width: 52,
+                              width: growWithText(context, 52),
                               child: Text(
                                 '$count ($pct%)',
                                 style: Theme.of(context).textTheme.bodySmall?.copyWith(

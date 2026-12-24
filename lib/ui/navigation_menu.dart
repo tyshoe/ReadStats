@@ -15,6 +15,7 @@ import 'package:read_stats/ui/pages/settings/settings_page.dart';
 import 'package:read_stats/ui/pages/statistics/statistics_page.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/nav_tabs.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:stylish_bottom_bar/stylish_bottom_bar.dart';
@@ -274,7 +275,8 @@ class _NavigationMenuState extends State<NavigationMenu> {
                     constraints: const BoxConstraints(
                       maxWidth: PageFrame.maxPageWidth,
                     ),
-                    child: StylishBottomBar(
+                    child: TabLabelSize(
+                      child: StylishBottomBar(
                       items: navBarItems(
                         Theme.of(context).colorScheme,
                         settings.navStyleNotifier.value,
@@ -293,6 +295,7 @@ class _NavigationMenuState extends State<NavigationMenu> {
                               PageFrame.maxPageWidth
                           ? 0
                           : 8,
+                      ),
                     ),
                   ),
                 ),

@@ -16,6 +16,7 @@ import 'package:read_stats/ui/pages/sessions/widgets/resume_sheen.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/spoken_elapsed.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 import 'package:read_stats/ui/widgets/tap_area.dart';
@@ -259,6 +260,13 @@ class _FullscreenTimerPageState extends State<FullscreenTimerPage>
     final accent = widget.settingsViewModel.accentColorNotifier.value;
     final coverPath = widget.book['cover_path'] as String?;
 
+    final large = hasLargeText(context);
+    final clock = ListenableBuilder(
+      listenable: widget.timerService,
+      builder: (context, _) =>
+          _buildClock(theme: theme, accent: accent, stacked: large),
+    );
+
     // Everything on the page dims with the background once it has gone to
     // sleep; it comes back to full strength on pause or on a tap anywhere.
     // Only the clock and the buttons listen to the timer, so the cover and
@@ -286,13 +294,7 @@ class _FullscreenTimerPageState extends State<FullscreenTimerPage>
                 children: [
                   // Outside the SafeArea on purpose: the clock is centered on
                   // the screen itself, not on the space between the chrome.
-                  RepaintBoundary(
-                    child: ListenableBuilder(
-                      listenable: widget.timerService,
-                      builder: (context, _) =>
-                          _buildClock(theme: theme, accent: accent),
-                    ),
-                  ),
+                  if (!large) RepaintBoundary(child: clock),
                   SafeArea(
                     child: Column(
                       children: [
@@ -308,8 +310,25 @@ class _FullscreenTimerPageState extends State<FullscreenTimerPage>
                             ),
                           ),
                         ),
-                        _buildBookHeader(theme, coverPath),
-                        const Spacer(),
+                        // With large text there is no room around the
+                        // middle of the screen, so the clock goes under the
+                        // book instead, and both scroll if they must.
+                        if (large)
+                          Expanded(
+                            child: SingleChildScrollView(
+                              child: Column(
+                                children: [
+                                  _buildBookHeader(theme, coverPath),
+                                  const SizedBox(height: 16),
+                                  RepaintBoundary(child: clock),
+                                ],
+                              ),
+                            ),
+                          )
+                        else ...[
+                          _buildBookHeader(theme, coverPath),
+                          const Spacer(),
+                        ],
                         ListenableBuilder(
                           listenable: widget.timerService,
                           builder: (context, _) => _buildControls(
@@ -452,15 +471,18 @@ class _FullscreenTimerPageState extends State<FullscreenTimerPage>
     final cs = theme.colorScheme;
     final title = widget.book['title'] as String? ?? '';
     final author = widget.book['author'] as String?;
+    // The cover stands beside the words, or over them with large text.
+    final large = hasLargeText(context);
+    final beside = coverPath != null && !large;
 
     final details = Column(
       crossAxisAlignment:
-          coverPath != null ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+          beside ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           title,
-          textAlign: coverPath != null ? TextAlign.start : TextAlign.center,
+          textAlign: beside ? TextAlign.start : TextAlign.center,
           maxLines: 3,
           overflow: TextOverflow.ellipsis,
           style: theme.textTheme.titleLarge?.copyWith(
@@ -471,7 +493,7 @@ class _FullscreenTimerPageState extends State<FullscreenTimerPage>
           const SizedBox(height: 6),
           Text(
             author!,
-            textAlign: coverPath != null ? TextAlign.start : TextAlign.center,
+            textAlign: beside ? TextAlign.start : TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodyMedium?.copyWith(
@@ -482,25 +504,29 @@ class _FullscreenTimerPageState extends State<FullscreenTimerPage>
       ],
     );
 
+    final cover = coverPath == null
+        ? null
+        : ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Image.file(
+              File(coverPath),
+              excludeFromSemantics: true,
+              height: large ? 112 : 168,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          );
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 4, 28, 0),
-      child: coverPath == null
+      child: cover == null
           ? details
+          : large
+          ? Column(children: [cover, const SizedBox(height: 12), details])
           : Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Flexible(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: Image.file(
-                      File(coverPath),
-                      excludeFromSemantics: true,
-                      height: 168,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                    ),
-                  ),
-                ),
+                Flexible(child: cover),
                 const SizedBox(width: 20),
                 Expanded(child: details),
               ],
@@ -508,7 +534,11 @@ class _FullscreenTimerPageState extends State<FullscreenTimerPage>
     );
   }
 
-  Widget _buildClock({required ThemeData theme, required Color accent}) {
+  Widget _buildClock({
+    required ThemeData theme,
+    required Color accent,
+    required bool stacked,
+  }) {
     final cs = theme.colorScheme;
     final service = widget.timerService;
     final elapsed = service.elapsed;
@@ -516,56 +546,59 @@ class _FullscreenTimerPageState extends State<FullscreenTimerPage>
     final timeUp = remaining != null && remaining.inMilliseconds <= 0;
     final isRunning = service.state == TimerState.running;
 
+    final clock = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          _formatClock(elapsed),
+          semanticsLabel: '${spokenElapsed(elapsed)} read',
+          style: theme.textTheme.displayLarge?.copyWith(
+            fontSize: 92,
+            height: 1.05,
+            fontWeight: FontWeight.w700,
+            fontFeatures: [const FontFeature.tabularFigures()],
+            letterSpacing: 1,
+            // Dimmed while paused, as on the timer card and mini bar.
+            color: isRunning ? cs.onSurface : cs.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
+    // The countdown lives directly above the clock — both as the readout
+    // and as the control that starts, changes and stops it.
+    final countdown = _CountdownChip(
+      remaining: remaining,
+      end: service.countdownEnd,
+      timeUp: timeUp,
+      accent: accent,
+      onTap: _openCountdownSheet,
+      onStop: _stopCountdown,
+    );
+    final status = _StatusPill(
+      isRunning: isRunning,
+      pausedBySleep: service.pausedBySleep,
+      accent: accent,
+    );
+    if (stacked) return Column(children: [countdown, clock, status]);
+
     // Three full-screen layers, each centred and then offset: the clock stays
     // exactly on the screen's center point, and the chips above and below it
     // stay tappable (a Positioned child hanging outside its Stack would not).
     return Stack(
       fit: StackFit.expand,
       children: [
-        Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                _formatClock(elapsed),
-                semanticsLabel: '${spokenElapsed(elapsed)} read',
-                style: theme.textTheme.displayLarge?.copyWith(
-                  fontSize: 92,
-                  height: 1.05,
-                  fontWeight: FontWeight.w700,
-                  fontFeatures: [const FontFeature.tabularFigures()],
-                  letterSpacing: 1,
-                  // Dimmed while paused, as on the timer card and mini bar.
-                  color: isRunning ? cs.onSurface : cs.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ),
-        ),
-        // The countdown lives directly above the clock — both as the readout
-        // and as the control that starts, changes and stops it.
+        Center(child: clock),
         Center(
           child: Transform.translate(
             offset: const Offset(0, -90),
-            child: _CountdownChip(
-              remaining: remaining,
-              end: service.countdownEnd,
-              timeUp: timeUp,
-              accent: accent,
-              onTap: _openCountdownSheet,
-              onStop: _stopCountdown,
-            ),
+            child: countdown,
           ),
         ),
         Center(
           child: Transform.translate(
             offset: const Offset(0, 88),
-            child: _StatusPill(
-              isRunning: isRunning,
-              pausedBySleep: service.pausedBySleep,
-              accent: accent,
-            ),
+            child: status,
           ),
         ),
       ],
@@ -580,7 +613,7 @@ class _FullscreenTimerPageState extends State<FullscreenTimerPage>
         theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 64),
+      padding: EdgeInsets.fromLTRB(20, 12, 20, hasLargeText(context) ? 24 : 64),
       child: Row(
               children: [
                 Expanded(
@@ -715,16 +748,18 @@ class _CountdownChip extends StatelessWidget {
                   color: foreground,
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  label,
-                  semanticsLabel: spoken,
-                  style: (left == null
-                          ? theme.textTheme.labelLarge
-                          : theme.textTheme.titleMedium)
-                      ?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: [const FontFeature.tabularFigures()],
-                    color: foreground,
+                Flexible(
+                  child: Text(
+                    label,
+                    semanticsLabel: spoken,
+                    style: (left == null
+                            ? theme.textTheme.labelLarge
+                            : theme.textTheme.titleMedium)
+                        ?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: [const FontFeature.tabularFigures()],
+                      color: foreground,
+                    ),
                   ),
                 ),
                 if (left != null)

@@ -4,6 +4,7 @@ import 'package:read_stats/domain/series_progress.dart';
 import 'package:read_stats/ui/pages/series/widgets/series_strip.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// A series in the Library list: its covers stacked, its strip, and how far
@@ -110,7 +111,7 @@ class SeriesRow extends StatelessWidget {
                             ].join(' · '),
                             style: theme.textTheme.bodyMedium
                                 ?.copyWith(color: muted),
-                            maxLines: 1,
+                            maxLines: linesOf(context),
                             overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 10),
@@ -120,7 +121,7 @@ class SeriesRow extends StatelessWidget {
                             _summary(),
                             style: theme.textTheme.bodySmall
                                 ?.copyWith(color: muted),
-                            maxLines: 1,
+                            maxLines: linesOf(context),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ],
@@ -156,7 +157,7 @@ class SeriesRow extends StatelessWidget {
                         color: theme.colorScheme.outlineVariant
                             .withValues(alpha: 0.5),
                       ),
-                      for (final b in books) _child(theme, b),
+                      for (final b in books) _child(context, theme, b),
                       if (hidden > 0)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -194,7 +195,11 @@ class SeriesRow extends StatelessWidget {
     return '$read · $what';
   }
 
-  Widget _child(ThemeData theme, Map<String, dynamic> book) {
+  Widget _child(
+    BuildContext context,
+    ThemeData theme,
+    Map<String, dynamic> book,
+  ) {
     final muted = theme.colorScheme.onSurfaceVariant;
     final position = (book['series_position'] as num?)?.toDouble();
     final cover = book['cover_path'] as String?;
@@ -217,7 +222,7 @@ class SeriesRow extends StatelessWidget {
             child: Row(
               children: [
                 SizedBox(
-                  width: 32,
+                  width: growWithText(context, 32),
                   child: Text(
                     position == null
                         ? '–'
@@ -248,7 +253,7 @@ class SeriesRow extends StatelessWidget {
                       Text(
                         book['title'] as String? ?? '',
                         style: theme.textTheme.bodyMedium,
-                        maxLines: 1,
+                        maxLines: linesOf(context),
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
@@ -329,7 +334,9 @@ class SeriesGridTile extends StatelessWidget {
           onTap: onTap,
           onLongPress: onLongPress,
           child: LayoutBuilder(builder: (context, c) {
-            final coverWidth = c.maxWidth * 0.52;
+            // Smaller covers with large text, clear of the name under them.
+            final coverWidth =
+                c.maxWidth * (hasLargeText(context) ? 0.38 : 0.52);
             const spread = 0.7;
             return Stack(
               children: [

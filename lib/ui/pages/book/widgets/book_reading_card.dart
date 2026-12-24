@@ -8,6 +8,7 @@ import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
 import 'package:read_stats/ui/pages/book/widgets/time_left_sheet.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/spoken_elapsed.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/progress_on_return.dart';
 
 /// One card for the read itself: progress while reading (or when it was
@@ -96,7 +97,7 @@ class BookReadingCard extends StatelessWidget {
                             children: [
                               Text(
                                 cells[i].$1,
-                                maxLines: 1,
+                                maxLines: linesOf(context),
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.w800,
@@ -164,7 +165,7 @@ class BookReadingCard extends StatelessWidget {
             Expanded(
               child: Text(
                 where,
-                maxLines: 1,
+                maxLines: linesOf(context),
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: cs.onSurfaceVariant,

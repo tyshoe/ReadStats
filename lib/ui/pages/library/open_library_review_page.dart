@@ -3,6 +3,7 @@ import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/open_library_update_service.dart';
 import 'package:read_stats/domain/library_completeness.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// One book's part of the review: the book, what it was checked against,
@@ -248,7 +249,7 @@ class _BookReview extends StatelessWidget {
                           children: [
                             Text(
                               row['title'] as String? ?? '',
-                              maxLines: 1,
+                              maxLines: linesOf(context),
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.bodyLarge?.copyWith(
                                 fontWeight: FontWeight.w700,
