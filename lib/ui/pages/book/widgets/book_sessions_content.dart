@@ -133,9 +133,12 @@ class _BookSessionsContentState extends State<BookSessionsContent> {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: Row(
                   children: [
-                    Text('Sessions',
-                        style: t.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700)),
+                    Semantics(
+                      header: true,
+                      child: Text('Sessions',
+                          style: t.textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700)),
+                    ),
                     const SizedBox(width: 8),
                     Text('${_sessions.length}',
                         style: t.textTheme.titleMedium?.copyWith(
@@ -206,10 +209,13 @@ class _BookSessionsContentState extends State<BookSessionsContent> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Read $number · ${ReadText.status(read)}',
-            style: theme.textTheme.titleSmall
-                ?.copyWith(fontWeight: FontWeight.w700),
+          Semantics(
+            header: true,
+            child: Text(
+              'Read $number · ${ReadText.status(read)}',
+              style: theme.textTheme.titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
           ),
           const SizedBox(height: 2),
           Text(
@@ -243,53 +249,56 @@ class _BookSessionsContentState extends State<BookSessionsContent> {
         color: theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => _editSession(s),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Left: date + note
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _formatDate(s['date'] as String? ?? ''),
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      if (notes.isNotEmpty) ...[
-                        const SizedBox(height: 6),
+        child: Semantics(
+          button: true,
+          child: InkWell(
+            onTap: () => _editSession(s),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Left: date + note
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          notes,
-                          style: theme.textTheme.bodySmall
-                              ?.copyWith(color: theme.colorScheme.onSurface),
+                          _formatDate(s['date'] as String? ?? ''),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
+                        if (notes.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            notes,
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(color: theme.colorScheme.onSurface),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  // Right: data cluster (duration headline, pages/pace beneath)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (duration.isNotEmpty)
+                        Text(duration,
+                            style: theme.textTheme.bodyMedium
+                                ?.copyWith(fontWeight: FontWeight.w700)),
+                      if (secondary.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(secondary,
+                            style: theme.textTheme.labelSmall?.copyWith(color: onVariant)),
                       ],
                     ],
                   ),
-                ),
-                const SizedBox(width: 12),
-                // Right: data cluster (duration headline, pages/pace beneath)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (duration.isNotEmpty)
-                      Text(duration,
-                          style: theme.textTheme.bodyMedium
-                              ?.copyWith(fontWeight: FontWeight.w700)),
-                    if (secondary.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(secondary,
-                          style: theme.textTheme.labelSmall?.copyWith(color: onVariant)),
-                    ],
-                  ],
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

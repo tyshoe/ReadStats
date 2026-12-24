@@ -178,11 +178,14 @@ class _RandomBookPickerState extends State<RandomBookPicker>
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-          Text(
-            _settled ? 'Your next read' : 'Picking a book…',
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
+          Semantics(
+            header: true,
+            child: Text(
+              _settled ? 'Your next read' : 'Picking a book…',
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
           const SizedBox(height: 2),
@@ -219,7 +222,11 @@ class _RandomBookPickerState extends State<RandomBookPicker>
               height: 52,
               child: book == null
                   ? null
-                  : Column(
+                  // Said as it lands: nothing else tells the spin is over.
+                  : Semantics(
+                      container: true,
+                      liveRegion: true,
+                      child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
@@ -242,6 +249,7 @@ class _RandomBookPickerState extends State<RandomBookPicker>
                           ),
                         ),
                       ],
+                    ),
                     ),
             ),
           ),

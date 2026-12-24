@@ -119,9 +119,12 @@ class _TimeLeftSheet extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '${DetailFormat.time(e.minutesLeft)} left',
-                  style: theme.textTheme.titleLarge,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    '${DetailFormat.time(e.minutesLeft)} left',
+                    style: theme.textTheme.titleLarge,
+                  ),
                 ),
                 Text('How this is worked out', style: muted),
               ],

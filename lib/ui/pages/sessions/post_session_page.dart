@@ -12,6 +12,7 @@ import 'package:read_stats/data/services/reading_timer_service.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/reading_dates_row.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/session_pages_field.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/session_position_field.dart';
+import 'package:read_stats/ui/pages/sessions/widgets/session_shelf_picker.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/field_decoration.dart';
@@ -485,22 +486,27 @@ class _PostSessionPageState extends State<PostSessionPage> {
                                       ),
                                     ),
                                     const SizedBox(width: 4),
-                                    InkWell(
-                                      onTap: _isSaving
-                                          ? null
-                                          : _toggleDurationEditor,
-                                      borderRadius: BorderRadius.circular(20),
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(6),
-                                        child: Icon(
-                                          _isEditingDuration
-                                              ? Icons.check
-                                              : Icons.edit_outlined,
-                                          size: 16,
-                                          color: _isEditingDuration
-                                              ? accent
-                                              : theme
-                                                  .colorScheme.onSurfaceVariant,
+                                    Semantics(
+                                      container: true,
+                                      button: true,
+                                      label: _isEditingDuration ? 'Done' : 'Edit duration',
+                                      child: InkWell(
+                                        onTap: _isSaving
+                                            ? null
+                                            : _toggleDurationEditor,
+                                        borderRadius: BorderRadius.circular(20),
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(6),
+                                          child: Icon(
+                                            _isEditingDuration
+                                                ? Icons.check
+                                                : Icons.edit_outlined,
+                                            size: 16,
+                                            color: _isEditingDuration
+                                                ? accent
+                                                : theme
+                                                    .colorScheme.onSurfaceVariant,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -613,60 +619,9 @@ class _PostSessionPageState extends State<PostSessionPage> {
 
                       Text('Move to shelf', style: theme.textTheme.bodyMedium),
                       const SizedBox(height: 8),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            for (final shelf in [
-                              (id: Shelf.wantToRead, label: 'To Read', icon: Icons.bookmark),
-                              (id: Shelf.currentlyReading, label: 'Reading', icon: Icons.menu_book_rounded),
-                              (id: Shelf.finished, label: 'Finished', icon: Icons.check),
-                              (id: Shelf.unfinished, label: 'Unfinished', icon: Icons.do_not_disturb_on),
-                            ])
-                              Expanded(
-                                child: GestureDetector(
-                                  onTap: () => _selectShelf(shelf.id),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(vertical: 10),
-                                    decoration: BoxDecoration(
-                                      color: _targetShelfId == shelf.id
-                                          ? theme.colorScheme.primary
-                                          : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          shelf.icon,
-                                          size: 18,
-                                          color: _targetShelfId == shelf.id
-                                              ? theme.colorScheme.onPrimary
-                                              : theme.colorScheme.onSurfaceVariant,
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          shelf.label,
-                                          textAlign: TextAlign.center,
-                                          style: theme.textTheme.labelSmall?.copyWith(
-                                            color: _targetShelfId == shelf.id
-                                                ? theme.colorScheme.onPrimary
-                                                : theme.colorScheme.onSurfaceVariant,
-                                            fontWeight: _targetShelfId == shelf.id
-                                                ? FontWeight.w600
-                                                : FontWeight.normal,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
+                      SessionShelfPicker(
+                        selectedShelfId: _targetShelfId,
+                        onSelected: _selectShelf,
                       ),
                       const SizedBox(height: 16),
                       ReadingDatesRow(

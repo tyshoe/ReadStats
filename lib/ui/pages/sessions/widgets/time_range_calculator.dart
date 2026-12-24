@@ -44,31 +44,36 @@ class TimeRangeCalculator extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          InkWell(
-            onTap: onToggle,
-            borderRadius: BorderRadius.circular(8),
-            child: Row(
-              children: [
-                Text(
-                  'calculate duration — not saved',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+          Semantics(
+            container: true,
+            button: true,
+            expanded: expanded,
+            child: InkWell(
+              onTap: onToggle,
+              borderRadius: BorderRadius.circular(8),
+              child: Row(
+                children: [
+                  Text(
+                    'calculate duration — not saved',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 4),
-                AnimatedRotation(
-                  turns: expanded ? 0.5 : 0,
-                  duration: motionDuration(
-                    context,
-                    const Duration(milliseconds: 200),
+                  const SizedBox(width: 4),
+                  AnimatedRotation(
+                    turns: expanded ? 0.5 : 0,
+                    duration: motionDuration(
+                      context,
+                      const Duration(milliseconds: 200),
+                    ),
+                    child: Icon(
+                      Icons.expand_more,
+                      size: 16,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                  child: Icon(
-                    Icons.expand_more,
-                    size: 16,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           AnimatedSize(

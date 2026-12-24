@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:read_stats/domain/reading_stats.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
@@ -136,9 +137,34 @@ class SessionsCalendar extends StatelessWidget {
             month.month,
             1 - leading + 7 * index,
           );
-          return Row(
+          final first = math.max(dayAt(0), 1);
+          final last = math.min(
+            dayAt(6),
+            DateUtils.getDaysInMonth(month.year, month.month),
+          );
+          final read = _runs([
+            for (var d = first; d <= last; d++)
+              if (readDays.contains(d)) d,
+          ]);
+          // A week at a time for screen readers: which days were read is told
+          // by the marks behind them. A week still to come has nothing to say.
+          final ahead = DateTime(
+            month.year,
+            month.month,
+            first,
+          ).isAfter(DateTime.now());
+          return Semantics(
+            container: true,
+            label: ahead
+                ? null
+                : [
+                    '${DateFormat('MMMM').format(month)} '
+                        '${_runs([for (var d = first; d <= last; d++) d])}',
+                    if (read.isNotEmpty) 'read $read',
+                  ].join(', '),
+            child: Row(
             children: [
-              days,
+              ExcludeSemantics(child: days),
               const SizedBox(width: _trackGap),
               SizedBox(
                 width: _trackWidth,
@@ -153,6 +179,7 @@ class SessionsCalendar extends StatelessWidget {
                 ),
               ),
             ],
+            ),
           );
         }
 
@@ -201,6 +228,7 @@ class SessionsCalendar extends StatelessWidget {
         label: labelled
             ? '$weeksSoFar ${weeksSoFar == 1 ? 'week' : 'weeks'} in a row'
             : null,
+        excludeSemantics: true,
         child: Padding(
           padding: EdgeInsets.only(
             top: joinsAbove ? 0 : inset,
@@ -280,6 +308,21 @@ class SessionsCalendar extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// Days in a row as one: "1 to 5, 8".
+  static String _runs(List<int> days) {
+    final runs = <(int, int)>[];
+    for (final d in days) {
+      if (runs.isNotEmpty && runs.last.$2 == d - 1) {
+        runs.last = (runs.last.$1, d);
+      } else {
+        runs.add((d, d));
+      }
+    }
+    return [
+      for (final (from, to) in runs) from == to ? '$from' : '$from to $to',
+    ].join(', ');
   }
 
   Widget _day(ThemeData theme, int day, Set<int> readDays, double mark) {

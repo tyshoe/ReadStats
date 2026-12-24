@@ -112,10 +112,13 @@ class _CountdownSheetState extends State<_CountdownSheet> {
           child: Row(
             children: [
               Expanded(
-                child: Text(
-                  isSleep ? 'Sleep timer' : 'Countdown',
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    isSleep ? 'Sleep timer' : 'Countdown',
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
                 ),
               ),
               if (widget.current != null)
@@ -345,20 +348,24 @@ class _ChoiceTile extends StatelessWidget {
       color: selected ? accent : cs.surfaceContainerHighest,
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-          child: icon == null
-              ? text
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(icon, size: 18, color: foreground),
-                    const SizedBox(width: 8),
-                    Flexible(child: text),
-                  ],
-                ),
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+            child: icon == null
+                ? text
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(icon, size: 18, color: foreground),
+                      const SizedBox(width: 8),
+                      Flexible(child: text),
+                    ],
+                  ),
+          ),
         ),
       ),
     );

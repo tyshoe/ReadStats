@@ -80,74 +80,77 @@ class BookSessionsSection extends StatelessWidget {
       color: cs.onSurfaceVariant,
     );
 
-    return InkWell(
-      onTap: () => onTapSession(s),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-        child: Row(
-          children: [
-            // Day of the month over its month, like a calendar tile.
-            SizedBox(
-              width: 36,
-              child: Column(
-                children: [
-                  Text(
-                    date == null ? '–' : DateFormat('d').format(date),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      height: 1.1,
-                    ),
-                  ),
-                  Text(
-                    date == null
-                        ? ''
-                        : DateFormat('MMM').format(date).toUpperCase(),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: cs.onSurfaceVariant,
-                      letterSpacing: 0.6,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    date == null ? '' : DateFormat('EEEE').format(date),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  if (subtitle.isNotEmpty)
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: () => onTapSession(s),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+          child: Row(
+            children: [
+              // Day of the month over its month, like a calendar tile.
+              SizedBox(
+                width: 36,
+                child: Column(
+                  children: [
                     Text(
-                      subtitle,
+                      date == null ? '–' : DateFormat('d').format(date),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        height: 1.1,
+                      ),
+                    ),
+                    Text(
+                      date == null
+                          ? ''
+                          : DateFormat('MMM').format(date).toUpperCase(),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: cs.onSurfaceVariant,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      date == null ? '' : DateFormat('EEEE').format(date),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: muted,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
+                    if (subtitle.isNotEmpty)
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: muted,
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (minutes > 0)
+                    Text(
+                      DetailFormat.time(minutes),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  if (detail.isNotEmpty) Text(detail, style: muted),
                 ],
               ),
-            ),
-            const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                if (minutes > 0)
-                  Text(
-                    DetailFormat.time(minutes),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                if (detail.isNotEmpty) Text(detail, style: muted),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

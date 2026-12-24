@@ -65,23 +65,27 @@ class BookTagsRow extends StatelessWidget {
       shape: StadiumBorder(
         side: filled ? BorderSide.none : BorderSide(color: outline),
       ),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 14, color: fg),
-                const SizedBox(width: 4),
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 14, color: fg),
+                  const SizedBox(width: 4),
+                ],
+                Text(
+                  label,
+                  semanticsLabel: icon == null ? null : 'Add tags',
+                  style: theme.textTheme.labelMedium?.copyWith(color: fg),
+                ),
               ],
-              Text(
-                label,
-                style: theme.textTheme.labelMedium?.copyWith(color: fg),
-              ),
-            ],
+            ),
           ),
         ),
       ),

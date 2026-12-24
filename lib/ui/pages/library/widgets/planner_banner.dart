@@ -17,34 +17,38 @@ class PlannerBanner extends StatelessWidget {
       color: theme.colorScheme.secondaryContainer,
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
-              Icon(Icons.menu_book_rounded, color: fg, size: 28),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Reading Planner',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: fg,
-                        fontWeight: FontWeight.bold,
+      child: Semantics(
+        container: true,
+        button: true,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              children: [
+                Icon(Icons.menu_book_rounded, color: fg, size: 28),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Reading Planner',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: fg,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                    Text(
-                      'Plan and prioritize your reading order',
-                      style: theme.textTheme.bodySmall?.copyWith(color: fg),
-                    ),
-                  ],
+                      Text(
+                        'Plan and prioritize your reading order',
+                        style: theme.textTheme.bodySmall?.copyWith(color: fg),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Icon(Icons.chevron_right, color: fg),
-            ],
+                Icon(Icons.chevron_right, color: fg),
+              ],
+            ),
           ),
         ),
       ),

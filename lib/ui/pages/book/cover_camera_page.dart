@@ -217,25 +217,30 @@ class _CoverCameraPageState extends State<CoverCameraPage>
             color: Colors.black,
             padding: const EdgeInsets.symmetric(vertical: 24),
             child: Center(
-              child: GestureDetector(
-                onTap: ready ? _capture : null,
-                child: Container(
-                  width: 74,
-                  height: 74,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white,
-                    border: Border.all(color: Colors.white38, width: 4),
+              child: Semantics(
+                button: true,
+                enabled: ready,
+                label: 'Take photo',
+                child: GestureDetector(
+                  onTap: ready ? _capture : null,
+                  child: Container(
+                    width: 74,
+                    height: 74,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white,
+                      border: Border.all(color: Colors.white38, width: 4),
+                    ),
+                    child: _isTakingPicture
+                        ? const Padding(
+                            padding: EdgeInsets.all(20),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 3,
+                              color: Colors.black,
+                            ),
+                          )
+                        : null,
                   ),
-                  child: _isTakingPicture
-                      ? const Padding(
-                          padding: EdgeInsets.all(20),
-                          child: CircularProgressIndicator(
-                            strokeWidth: 3,
-                            color: Colors.black,
-                          ),
-                        )
-                      : null,
                 ),
               ),
             ),

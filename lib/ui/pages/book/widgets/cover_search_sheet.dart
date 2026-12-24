@@ -248,10 +248,13 @@ class _CenteredMessage extends StatelessWidget {
             Icon(icon, size: 56, color: iconColor),
             if (title != null) ...[
               const SizedBox(height: 16),
-              Text(
-                title!,
-                style: theme.textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.bold),
+              Semantics(
+                header: true,
+                child: Text(
+                  title!,
+                  style: theme.textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.bold),
+                ),
               ),
             ],
             if (message != null) ...[

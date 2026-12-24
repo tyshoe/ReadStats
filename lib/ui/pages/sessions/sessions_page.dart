@@ -325,6 +325,7 @@ class _SessionsPageState extends State<SessionsPage> {
   /// next one.
   Widget _buildStat(ThemeData theme, String value, String label) {
     return Expanded(
+      child: MergeSemantics(
       child: Column(
         children: [
           FittedBox(
@@ -347,6 +348,7 @@ class _SessionsPageState extends State<SessionsPage> {
             ),
           ),
         ],
+      ),
       ),
     );
   }
@@ -393,23 +395,28 @@ class _SessionsPageState extends State<SessionsPage> {
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
               child: Row(
                 children: [
-                  InkWell(
-                    key: _monthLabelKey,
-                    onTap: _pickMonth,
-                    borderRadius: BorderRadius.circular(8),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(8, 8, 2, 8),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            DateFormat('MMMM yyyy').format(_selectedMonth),
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
+                  Semantics(
+                    container: true,
+                    button: true,
+                    hint: 'Picks another month',
+                    child: InkWell(
+                      key: _monthLabelKey,
+                      onTap: _pickMonth,
+                      borderRadius: BorderRadius.circular(8),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 8, 2, 8),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              DateFormat('MMMM yyyy').format(_selectedMonth),
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                          ),
-                          Icon(Icons.arrow_drop_down, color: chevronColor),
-                        ],
+                            Icon(Icons.arrow_drop_down, color: chevronColor),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -451,7 +458,8 @@ class _SessionsPageState extends State<SessionsPage> {
             // The weekday letters hold still while the months slide under.
             const Padding(
               padding: EdgeInsets.fromLTRB(12, 14, 12, 8),
-              child: SessionsCalendarWeekdays(),
+              // Each week below says its own dates.
+              child: ExcludeSemantics(child: SessionsCalendarWeekdays()),
             ),
             SessionsCalendarPager(
               month: _selectedMonth,

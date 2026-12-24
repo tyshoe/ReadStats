@@ -51,21 +51,24 @@ class IsbnField extends StatelessWidget {
               child: Material(
                 color: theme.colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () async {
-                    final result = await Navigator.of(context).push<String>(
-                      MaterialPageRoute(
-                        settings: FullWidthPage.settings,
-                        builder: (_) => const BarcodeScannerPage(),
+                child: Semantics(
+                  button: true,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () async {
+                      final result = await Navigator.of(context).push<String>(
+                        MaterialPageRoute(
+                          settings: FullWidthPage.settings,
+                          builder: (_) => const BarcodeScannerPage(),
+                        ),
+                      );
+                      if (result != null) onScanned(result);
+                    },
+                    child: Center(
+                      child: Icon(
+                        FluentIcons.barcode_scanner_24_regular,
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
-                    );
-                    if (result != null) onScanned(result);
-                  },
-                  child: Center(
-                    child: Icon(
-                      FluentIcons.barcode_scanner_24_regular,
-                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),

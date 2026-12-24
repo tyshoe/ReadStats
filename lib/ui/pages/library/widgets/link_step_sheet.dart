@@ -63,9 +63,12 @@ Future<LinkStep> showLinkStepSheet({
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Link ${index + 1} of $of',
-                        style: theme.textTheme.titleLarge,
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          'Link ${index + 1} of $of',
+                          style: theme.textTheme.titleLarge,
+                        ),
                       ),
                       Text(
                         'Choose the edition you have, then what to take',

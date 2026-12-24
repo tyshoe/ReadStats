@@ -54,12 +54,15 @@ class BookSeriesSection extends StatelessWidget {
                 textBaseline: TextBaseline.alphabetic,
                 children: [
                   Expanded(
-                    child: Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
@@ -125,62 +128,65 @@ class BookSeriesSection extends StatelessWidget {
         ? 'Missing'
         : 'Up next';
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: () => book == null ? onOpenSeries() : onOpenBook(context, book),
-      child: Row(
-        children: [
-          if (cover != null && cover.isNotEmpty)
-            BookCover(
-              path: cover,
-              semanticLabel: null,
-              shape: book?['cover_shape'] as int?,
-              width: 36,
-              borderRadius: 4,
-            )
-          else
-            Container(
-              width: 36,
-              height: 54,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: cs.outlineVariant),
+    return Semantics(
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => book == null ? onOpenSeries() : onOpenBook(context, book),
+        child: Row(
+          children: [
+            if (cover != null && cover.isNotEmpty)
+              BookCover(
+                path: cover,
+                semanticLabel: null,
+                shape: book?['cover_shape'] as int?,
+                width: 36,
+                borderRadius: 4,
+              )
+            else
+              Container(
+                width: 36,
+                height: 54,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(color: cs.outlineVariant),
+                ),
+                child: Icon(
+                  book == null ? Icons.search : Icons.menu_book,
+                  size: 16,
+                  color: cs.onSurfaceVariant,
+                ),
               ),
-              child: Icon(
-                book == null ? Icons.search : Icons.menu_book,
-                size: 16,
-                color: cs.onSurfaceVariant,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$label · ${SeriesProgress.label(next.position)}'
+                        .toUpperCase(),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: cs.primary,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: book == null ? cs.onSurfaceVariant : null,
+                    ),
+                  ),
+                ],
               ),
             ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '$label · ${SeriesProgress.label(next.position)}'
-                      .toUpperCase(),
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: cs.primary,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: book == null ? cs.onSurfaceVariant : null,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
-        ],
+            Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
+          ],
+        ),
       ),
     );
   }

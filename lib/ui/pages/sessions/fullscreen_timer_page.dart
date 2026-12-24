@@ -13,6 +13,7 @@ import 'package:read_stats/ui/pages/sessions/post_session_page.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/countdown_sheet.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/live_timer_routes.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/resume_sheen.dart';
+import 'package:read_stats/ui/pages/sessions/widgets/spoken_elapsed.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
@@ -266,6 +267,8 @@ class _FullscreenTimerPageState extends State<FullscreenTimerPage>
         children: [
           _buildBackground(cs, accent, coverPath),
           GestureDetector(
+            // Only lights the page back up, which a screen reader can't use.
+            excludeFromSemantics: true,
             behavior: HitTestBehavior.translucent,
             onTap: _wake,
             // The light fills a tablet; the clock and buttons keep to a
@@ -524,6 +527,7 @@ class _FullscreenTimerPageState extends State<FullscreenTimerPage>
               fit: BoxFit.scaleDown,
               child: Text(
                 _formatClock(elapsed),
+                semanticsLabel: '${spokenElapsed(elapsed)} read',
                 style: theme.textTheme.displayLarge?.copyWith(
                   fontSize: 92,
                   height: 1.05,
@@ -672,6 +676,14 @@ class _CountdownChip extends StatelessWidget {
       label = '${_formatClock(left)} left';
     }
 
+    final spoken = left == null
+        ? label
+        : timeUp
+        ? "Time's up"
+        : isSleep
+        ? 'Sleep timer, ${spokenElapsed(left)} left'
+        : 'Countdown, ${spokenElapsed(left)} left';
+
     final foreground = timeUp
         ? cs.onPrimary
         : cs.onSurface.withAlpha(left == null ? 150 : 210);
@@ -682,41 +694,47 @@ class _CountdownChip extends StatelessWidget {
           : cs.onSurface.withAlpha(left == null ? 12 : 18),
       borderRadius: BorderRadius.circular(999),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(14, 8, left == null ? 16 : 6, 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                left == null || isSleep ? Icons.bedtime : Icons.hourglass_top,
-                size: 18,
-                color: foreground,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                label,
-                style: (left == null
-                        ? theme.textTheme.labelLarge
-                        : theme.textTheme.titleMedium)
-                    ?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  fontFeatures: [const FontFeature.tabularFigures()],
+      child: Semantics(
+        button: true,
+        // Said once, as it runs out.
+        liveRegion: timeUp,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(14, 8, left == null ? 16 : 6, 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  left == null || isSleep ? Icons.bedtime : Icons.hourglass_top,
+                  size: 18,
                   color: foreground,
                 ),
-              ),
-              if (left != null)
-                IconButton(
-                  tooltip: 'Stop countdown',
-                  icon: const Icon(Icons.close, size: 18),
-                  color: foreground,
-                  visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                  padding: EdgeInsets.zero,
-                  onPressed: onStop,
+                const SizedBox(width: 8),
+                Text(
+                  label,
+                  semanticsLabel: spoken,
+                  style: (left == null
+                          ? theme.textTheme.labelLarge
+                          : theme.textTheme.titleMedium)
+                      ?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: [const FontFeature.tabularFigures()],
+                    color: foreground,
+                  ),
                 ),
-            ],
+                if (left != null)
+                  IconButton(
+                    tooltip: 'Stop countdown',
+                    icon: const Icon(Icons.close, size: 18),
+                    color: foreground,
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                    padding: EdgeInsets.zero,
+                    onPressed: onStop,
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -771,12 +789,16 @@ class _StatusPill extends StatelessWidget {
               fontWeight: FontWeight.w600,
               color: isRunning ? accent : muted,
             ),
-            child: Text(
-              isRunning
-                  ? 'Reading'
-                  : pausedBySleep
-                      ? 'Sleep timer ended'
-                      : 'Paused',
+            child: Semantics(
+              // Said when it changes: the sleep timer can pause a session by itself.
+              liveRegion: true,
+              child: Text(
+                isRunning
+                    ? 'Reading'
+                    : pausedBySleep
+                        ? 'Sleep timer ended'
+                        : 'Paused',
+              ),
             ),
           ),
         ],

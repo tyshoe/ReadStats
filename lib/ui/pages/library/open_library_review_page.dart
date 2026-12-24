@@ -223,54 +223,58 @@ class _BookReview extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // ── The book ────────────────────────────────────────────────
-            InkWell(
-              onTap: enabled ? onToggleBook : null,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-                child: Row(
-                  children: [
-                    if (cover != null && cover.isNotEmpty) ...[
-                      BookCover(
-                        path: cover,
-                        semanticLabel: null,
-                        shape: row['cover_shape'] as int?,
-                        width: 32,
-                        borderRadius: 4,
+            Semantics(
+              checked: all,
+              mixed: some && !all,
+              child: InkWell(
+                onTap: enabled ? onToggleBook : null,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                  child: Row(
+                    children: [
+                      if (cover != null && cover.isNotEmpty) ...[
+                        BookCover(
+                          path: cover,
+                          semanticLabel: null,
+                          shape: row['cover_shape'] as int?,
+                          width: 32,
+                          borderRadius: 4,
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              row['title'] as String? ?? '',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              '${review.changes.length} '
+                              '${review.changes.length == 1 ? 'detail' : 'details'}'
+                              ' to add',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: muted,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      const SizedBox(width: 12),
+                      Icon(
+                        all
+                            ? Icons.check_box
+                            : some
+                            ? Icons.indeterminate_check_box
+                            : Icons.check_box_outline_blank,
+                        color: some ? cs.primary : muted,
+                      ),
                     ],
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            row['title'] as String? ?? '',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Text(
-                            '${review.changes.length} '
-                            '${review.changes.length == 1 ? 'detail' : 'details'}'
-                            ' to add',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(
-                      all
-                          ? Icons.check_box
-                          : some
-                          ? Icons.indeterminate_check_box
-                          : Icons.check_box_outline_blank,
-                      color: some ? cs.primary : muted,
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),

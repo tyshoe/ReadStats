@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/tag.dart';
 import 'package:read_stats/data/repositories/tag_repository.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
+import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 
 /// Shows the tag selector as a modal bottom sheet, matching the bulk tag
@@ -193,113 +194,118 @@ class _TagSelectorSheetState extends State<TagSelectorSheet> {
     final isEditing = _editingTagId == tag.id;
     final tagColor = tag.color != 0 ? Color(tag.color) : null;
 
-    return InkWell(
-      onTap: isEditing ? null : () => _toggleTagSelection(tag),
-      child: Container(
-        color: isEditing ? accentColor.withValues(alpha: 0.10) : null,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Row(
-          children: [
-            Icon(
-              isSelected ? Icons.check_box : Icons.check_box_outline_blank,
-              size: 24,
-              color: isSelected
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 12),
-            if (tagColor != null) ...[
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  color: tagColor,
-                  shape: BoxShape.circle,
-                ),
+    return Semantics(
+      // Renaming, the row is a text field and its box can't be ticked.
+      checked: isEditing ? null : isSelected,
+      child: InkWell(
+        onTap: isEditing ? null : () => _toggleTagSelection(tag),
+        child: Container(
+          color: isEditing ? accentColor.withValues(alpha: 0.10) : null,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(
+            children: [
+              Icon(
+                isSelected ? Icons.check_box : Icons.check_box_outline_blank,
+                size: 24,
+                color: isSelected
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.onSurfaceVariant,
               ),
-              const SizedBox(width: 8),
-            ],
-            Expanded(
-              child: isEditing
-                  ? TextField(
-                      controller: _editTagController,
-                      autofocus: true,
-                      style: theme.textTheme.bodyMedium,
-                      decoration: const InputDecoration(
-                        isDense: true,
-                        border: InputBorder.none,
-                      ),
-                      onSubmitted: (_) => _saveTagEdit(tag),
-                    )
-                  : Text(tag.name, style: theme.textTheme.bodyMedium),
-            ),
-            if (isEditing)
-              IconButton(
-                icon: Icon(Icons.check, color: accentColor),
-                tooltip: 'Save tag',
-                iconSize: 20,
-                padding: EdgeInsets.zero,
-                visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints(),
-                onPressed: () => _saveTagEdit(tag),
-              )
-            else ...[
-              Text(
-                '${tag.bookCount}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              PopupMenuButton<String>(
-                position: PopupMenuPosition.under,
-                padding: EdgeInsets.zero,
-                onSelected: (value) {
-                  if (value == 'edit') _editTag(tag);
-                  if (value == 'delete') _deleteTag(tag);
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
+              const SizedBox(width: 12),
+              if (tagColor != null) ...[
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: tagColor,
+                    shape: BoxShape.circle,
                   ),
-                  child: Icon(
-                    Icons.more_vert,
-                    size: 20,
+                ),
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: isEditing
+                    ? TextField(
+                        controller: _editTagController,
+                        autofocus: true,
+                        style: theme.textTheme.bodyMedium,
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          border: InputBorder.none,
+                        ),
+                        onSubmitted: (_) => _saveTagEdit(tag),
+                      )
+                    : Text(tag.name, style: theme.textTheme.bodyMedium),
+              ),
+              if (isEditing)
+                IconButton(
+                  icon: Icon(Icons.check, color: accentColor),
+                  tooltip: 'Save tag',
+                  iconSize: 20,
+                  padding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(),
+                  onPressed: () => _saveTagEdit(tag),
+                )
+              else ...[
+                Text(
+                  '${tag.bookCount}',
+                  semanticsLabel: spokenCount(tag.bookCount, 'book'),
+                  style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-                itemBuilder: (context) => [
-                  const PopupMenuItem(
-                    value: 'edit',
-                    child: Row(
-                      children: [
-                        Icon(Icons.edit, size: 18),
-                        SizedBox(width: 12),
-                        Text('Edit'),
-                      ],
+                PopupMenuButton<String>(
+                  position: PopupMenuPosition.under,
+                  padding: EdgeInsets.zero,
+                  onSelected: (value) {
+                    if (value == 'edit') _editTag(tag);
+                    if (value == 'delete') _deleteTag(tag);
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    child: Icon(
+                      Icons.more_vert,
+                      size: 20,
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.delete,
-                          size: 18,
-                          color: theme.colorScheme.error,
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          'Delete',
-                          style: TextStyle(color: theme.colorScheme.error),
-                        ),
-                      ],
+                  itemBuilder: (context) => [
+                    const PopupMenuItem(
+                      value: 'edit',
+                      child: Row(
+                        children: [
+                          Icon(Icons.edit, size: 18),
+                          SizedBox(width: 12),
+                          Text('Edit'),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.delete,
+                            size: 18,
+                            color: theme.colorScheme.error,
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            'Delete',
+                            style: TextStyle(color: theme.colorScheme.error),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -519,7 +525,10 @@ class _TagSelectorSheetState extends State<TagSelectorSheet> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text('Tags', style: theme.textTheme.titleLarge),
+                    child: Semantics(
+                      header: true,
+                      child: Text('Tags', style: theme.textTheme.titleLarge),
+                    ),
                   ),
                   FilledButton(
                     onPressed: _isLoading ? null : _save,

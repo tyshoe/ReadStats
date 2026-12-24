@@ -204,9 +204,12 @@ class _ReadEditSheetState extends State<_ReadEditSheet> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Read ${widget.number}',
-                            style: theme.textTheme.titleLarge,
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              'Read ${widget.number}',
+                              style: theme.textTheme.titleLarge,
+                            ),
                           ),
                           Text(
                             ReadText.sessions(n),

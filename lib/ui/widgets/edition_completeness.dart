@@ -192,11 +192,14 @@ Future<void> showEditionCompletenessSheet({
                             const SizedBox(width: 6),
                           ],
                           Flexible(
-                            child: Text(
-                              complete
-                                  ? 'All ${checks.length} details'
-                                  : '$has of ${checks.length} details',
-                              style: theme.textTheme.titleLarge,
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                                complete
+                                    ? 'All ${checks.length} details'
+                                    : '$has of ${checks.length} details',
+                                style: theme.textTheme.titleLarge,
+                              ),
                             ),
                           ),
                         ],

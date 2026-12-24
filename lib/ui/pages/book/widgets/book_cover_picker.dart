@@ -125,7 +125,13 @@ class BookCoverPicker extends StatelessWidget {
               Positioned.fill(
                 child: Material(
                   type: MaterialType.transparency,
-                  child: InkWell(onTap: onTap),
+                  child: Semantics(
+                    // Named by the words laid over it, which take no tap.
+                    container: true,
+                    button: true,
+                    label: 'Add cover image',
+                    child: InkWell(onTap: onTap),
+                  ),
                 ),
               ),
 
@@ -165,7 +171,7 @@ class BookCoverPicker extends StatelessWidget {
                           height: coverH,
                           theme: theme,
                         )
-                      : _emptyPlaceholder(theme),
+                      : ExcludeSemantics(child: _emptyPlaceholder(theme)),
                 ),
                 if (hasCover) ...[
                   const SizedBox(height: 12),

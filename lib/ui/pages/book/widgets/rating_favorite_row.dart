@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
@@ -84,12 +86,19 @@ class RatingFavoriteRow extends StatelessWidget {
       height: 36,
       child: Row(
         children: [
-          Text('Rating', style: theme.textTheme.bodyMedium),
-          Text(
-            '  ·  ${describe(rating)}',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: rated ? colors.onSurface : colors.onSurfaceVariant,
-              fontWeight: rated ? FontWeight.w600 : null,
+          // The stars say both, as a slider's name and value.
+          ExcludeSemantics(
+            child: Row(
+              children: [
+                Text('Rating', style: theme.textTheme.bodyMedium),
+                Text(
+                  '  ·  ${describe(rating)}',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: rated ? colors.onSurface : colors.onSurfaceVariant,
+                    fontWeight: rated ? FontWeight.w600 : null,
+                  ),
+                ),
+              ],
             ),
           ),
           const Spacer(),
@@ -100,7 +109,7 @@ class RatingFavoriteRow extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
               ),
-              child: const Text('Clear'),
+              child: const Text('Clear', semanticsLabel: 'Clear rating'),
             ),
         ],
       ),
@@ -110,26 +119,42 @@ class RatingFavoriteRow extends StatelessWidget {
   Widget _stars(ThemeData theme) {
     final colors = theme.colorScheme;
     final rated = rating != null;
-    return RatingBar.builder(
-      initialRating: rating ?? 0,
-      minRating: 0,
-      direction: Axis.horizontal,
-      allowHalfRating: true,
-      itemCount: 5,
-      itemSize: 32,
-      itemPadding: const EdgeInsets.symmetric(horizontal: 4.0),
-      // The bar paints every star it hasn't filled in this colour, over
-      // whatever icon it's given: outlines while there's no rating, solid
-      // stars once there is one — so 0 stars reads as an answer.
-      unratedColor: rated
-          ? colors.onSurfaceVariant.withValues(alpha: 0.35)
-          : colors.onSurfaceVariant.withValues(alpha: 0.7),
-      itemBuilder: (context, _) => Icon(
-        rated ? Icons.star_rounded : Icons.star_border_rounded,
-        color: _gold,
+    // The stars are picked by where the finger lands, so a screen reader gets
+    // a slider in half stars.
+    final now = rating ?? 0;
+    final up = now < 5 ? min(now + 0.5, 5.0) : null;
+    final down = now > 0 ? max(now - 0.5, 0.0) : null;
+    return Semantics(
+      container: true,
+      slider: true,
+      label: 'Rating',
+      value: describe(rating),
+      increasedValue: up == null ? null : describe(up),
+      decreasedValue: down == null ? null : describe(down),
+      onIncrease: up == null ? null : () => onRatingChanged(up),
+      onDecrease: down == null ? null : () => onRatingChanged(down),
+      excludeSemantics: true,
+      child: RatingBar.builder(
+        initialRating: rating ?? 0,
+        minRating: 0,
+        direction: Axis.horizontal,
+        allowHalfRating: true,
+        itemCount: 5,
+        itemSize: 32,
+        itemPadding: const EdgeInsets.symmetric(horizontal: 4.0),
+        // The bar paints every star it hasn't filled in this colour, over
+        // whatever icon it's given: outlines while there's no rating, solid
+        // stars once there is one — so 0 stars reads as an answer.
+        unratedColor: rated
+            ? colors.onSurfaceVariant.withValues(alpha: 0.35)
+            : colors.onSurfaceVariant.withValues(alpha: 0.7),
+        itemBuilder: (context, _) => Icon(
+          rated ? Icons.star_rounded : Icons.star_border_rounded,
+          color: _gold,
+        ),
+        glow: false,
+        onRatingUpdate: onRatingChanged,
       ),
-      glow: false,
-      onRatingUpdate: onRatingChanged,
     );
   }
 

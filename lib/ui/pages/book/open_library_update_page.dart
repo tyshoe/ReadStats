@@ -410,10 +410,13 @@ class _SectionHeader extends StatelessWidget {
             children: [
               Icon(icon, size: 20, color: color),
               const SizedBox(width: 8),
-              Text(
-                title,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -516,18 +519,23 @@ class _ChangeRowState extends State<_ChangeRow> {
 
     final moreToggle = !long
         ? null
-        : GestureDetector(
-            // Its own tap: reading more doesn't change the choice.
-            onTap: () => setState(() => _expanded = !_expanded),
-            behavior: HitTestBehavior.opaque,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                _expanded ? 'Show less' : 'Show all',
-                style: theme.textTheme.labelLarge?.copyWith(color: cs.primary),
+        : Semantics(
+          container: true,
+          button: true,
+          expanded: _expanded,
+          child: GestureDetector(
+              // Its own tap: reading more doesn't change the choice.
+              onTap: () => setState(() => _expanded = !_expanded),
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  _expanded ? 'Show less' : 'Show all',
+                  style: theme.textTheme.labelLarge?.copyWith(color: cs.primary),
+                ),
               ),
             ),
-          );
+        );
 
     final label = Text(
       change.label,
@@ -889,11 +897,14 @@ class _Message extends StatelessWidget {
                   else
                     Icon(icon, size: 48, color: muted),
                   const SizedBox(height: 16),
-                  Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 6),

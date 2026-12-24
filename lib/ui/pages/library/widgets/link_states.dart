@@ -129,9 +129,12 @@ Future<void> showLinkStatesSheet({
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Linked to Open Library',
-                        style: theme.textTheme.titleLarge,
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          'Linked to Open Library',
+                          style: theme.textTheme.titleLarge,
+                        ),
                       ),
                       Text(
                         '${library.linked} of $total '

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/data/database/database_helper.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/data/repositories/planner_repository.dart';
+import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/ui/pages/library/widgets/planner_banner.dart';
 import 'package:read_stats/ui/widgets/up_next_cover.dart';
 
@@ -90,39 +91,51 @@ class _UpNextSectionState extends State<UpNextSection> {
             padding: const EdgeInsets.only(left: 4),
             child: Row(
               children: [
-                Text(
-                  'Up next',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Up next',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 6),
                 Text(
                   '${upNext.length}',
+                  semanticsLabel: spokenCount(upNext.length, 'book'),
                   style: theme.textTheme.titleSmall?.copyWith(
                     color: cs.onSurfaceVariant,
                   ),
                 ),
                 const Spacer(),
-                InkWell(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: widget.onOpenPlanner,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 6,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Planner',
-                          style: theme.textTheme.labelLarge?.copyWith(
+                Semantics(
+                  container: true,
+                  button: true,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: widget.onOpenPlanner,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 6,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Planner',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: cs.primary,
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right,
+                            size: 18,
                             color: cs.primary,
                           ),
-                        ),
-                        Icon(Icons.chevron_right, size: 18, color: cs.primary),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

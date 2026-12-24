@@ -185,11 +185,15 @@ class GoalBar extends StatelessWidget {
     if (!over) {
       return ClipRRect(
         borderRadius: radius,
-        child: LinearProgressIndicator(
-          value: target <= 0 ? 0 : (actual / target).clamp(0.0, 1.0),
-          minHeight: height,
-          backgroundColor: track,
-          valueColor: AlwaysStoppedAnimation(fill),
+        // Always beside its figures, and read aloud it would turn the card
+        // around it from a button into a bare number.
+        child: ExcludeSemantics(
+          child: LinearProgressIndicator(
+            value: target <= 0 ? 0 : (actual / target).clamp(0.0, 1.0),
+            minHeight: height,
+            backgroundColor: track,
+            valueColor: AlwaysStoppedAnimation(fill),
+          ),
         ),
       );
     }

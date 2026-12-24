@@ -169,29 +169,34 @@ class _GoalFormSheetState extends State<_GoalFormSheet> {
         color: selected ? cs.primaryContainer : cs.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: taken ? null : onTap,
-          child: SizedBox(
-            height: 44,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (icon != null) ...[
-                  Icon(icon, size: 18, color: ink),
-                  const SizedBox(width: 8),
-                ],
-                Flexible(
-                  child: Text(
-                    taken ? '$label · set' : label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: selected ? ink : cs.onSurface,
-                      fontWeight: selected ? FontWeight.w600 : null,
+        child: Semantics(
+          button: true,
+          enabled: !taken,
+          selected: selected,
+          child: InkWell(
+            onTap: taken ? null : onTap,
+            child: SizedBox(
+              height: 44,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (icon != null) ...[
+                    Icon(icon, size: 18, color: ink),
+                    const SizedBox(width: 8),
+                  ],
+                  Flexible(
+                    child: Text(
+                      taken ? '$label · set' : label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: selected ? ink : cs.onSurface,
+                        fontWeight: selected ? FontWeight.w600 : null,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -264,9 +269,12 @@ class _GoalFormSheetState extends State<_GoalFormSheet> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: Text(
-                _isEditing ? 'Edit goal' : 'New goal',
-                style: theme.textTheme.titleLarge,
+              child: Semantics(
+                header: true,
+                child: Text(
+                  _isEditing ? 'Edit goal' : 'New goal',
+                  style: theme.textTheme.titleLarge,
+                ),
               ),
             ),
             Divider(height: 1, thickness: 1, color: cs.outlineVariant),

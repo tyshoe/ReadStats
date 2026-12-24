@@ -149,10 +149,13 @@ class _GoalsPageState extends State<GoalsPage> {
               return [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
-                  child: Text(
-                    period.label,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      period.label,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
@@ -271,173 +274,177 @@ class _GoalCardState extends State<_GoalCard> {
         color: scheme.surfaceContainer,
         borderRadius: BorderRadius.circular(16),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => setState(() => _expanded = !_expanded),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 4, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(right: 14),
-                      child: GoalBadge(
-                        metric: widget.goal.metric,
-                        color: met ? completionColor : widget.accentColor,
-                      ),
-                    ),
-                    Expanded(
-                      child: Text(
-                        widget.goal.metric.label,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    if (met)
-                      Container(
-                        padding: const EdgeInsets.fromLTRB(6, 2, 8, 2),
-                        decoration: BoxDecoration(
-                          color: completionColor.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.check, size: 14, color: completionColor),
-                            const SizedBox(width: 3),
-                            Text(
-                              'Complete',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: completionColor,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    PopupMenuButton<String>(
-                      onSelected: (v) {
-                        if (v == 'edit') widget.onEdit();
-                        if (v == 'delete') widget.onDelete();
-                      },
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: 'edit', child: Text('Edit target')),
-                        PopupMenuItem(value: 'delete', child: Text('Delete')),
-                      ],
-                      icon: Icon(Icons.more_vert, color: scheme.onSurfaceVariant),
-                    ),
-                  ],
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+        child: Semantics(
+          button: true,
+          expanded: _expanded,
+          child: InkWell(
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 4, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      if (p != null)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 14),
+                        child: GoalBadge(
+                          metric: widget.goal.metric,
+                          color: met ? completionColor : widget.accentColor,
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          widget.goal.metric.label,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      if (met)
+                        Container(
+                          padding: const EdgeInsets.fromLTRB(6, 2, 8, 2),
+                          decoration: BoxDecoration(
+                            color: completionColor.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.check, size: 14, color: completionColor),
+                              const SizedBox(width: 3),
+                              Text(
+                                'Complete',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: completionColor,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      PopupMenuButton<String>(
+                        onSelected: (v) {
+                          if (v == 'edit') widget.onEdit();
+                          if (v == 'delete') widget.onDelete();
+                        },
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(value: 'edit', child: Text('Edit target')),
+                          PopupMenuItem(value: 'delete', child: Text('Delete')),
+                        ],
+                        icon: Icon(Icons.more_vert, color: scheme.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (p != null)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Text(
+                                widget.goal.metric.cardDisplay(p.actual),
+                                style: theme.textTheme.headlineSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                '/ ${widget.goal.metric.cardDisplay(p.target)}',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                              const Spacer(),
+                              if (!met)
+                                Text(
+                                  _timeLeft(),
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        const SizedBox(height: 10),
+                        GoalBar(
+                          actual: p?.actual ?? 0,
+                          target: widget.goal.target,
+                          color: barColor,
+                          completionColor: completionColor,
+                          height: 8,
+                          segmented: _useSegments,
+                        ),
+                        const SizedBox(height: 10),
                         Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
                           children: [
                             Text(
-                              widget.goal.metric.cardDisplay(p.actual),
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              '/ ${widget.goal.metric.cardDisplay(p.target)}',
-                              style: theme.textTheme.titleMedium?.copyWith(
+                              history == null || history.isEmpty
+                                  ? 'History'
+                                  : 'Last ${history.length} ${switch (widget.goal.period) {
+                                      GoalPeriod.weekly => 'weeks',
+                                      GoalPeriod.monthly => 'months',
+                                      GoalPeriod.yearly => 'years',
+                                    }}',
+                              style: theme.textTheme.labelMedium?.copyWith(
                                 color: scheme.onSurfaceVariant,
                               ),
                             ),
                             const Spacer(),
-                            if (!met)
-                              Text(
-                                _timeLeft(),
-                                style: theme.textTheme.labelMedium?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
+                            AnimatedRotation(
+                              turns: _expanded ? 0.5 : 0.0,
+                              duration: motionDuration(context, const Duration(milliseconds: 200)),
+                              child: Icon(
+                                Icons.expand_more,
+                                size: 20,
+                                color: scheme.onSurfaceVariant,
                               ),
+                            ),
                           ],
                         ),
-                      const SizedBox(height: 10),
-                      GoalBar(
-                        actual: p?.actual ?? 0,
-                        target: widget.goal.target,
-                        color: barColor,
-                        completionColor: completionColor,
-                        height: 8,
-                        segmented: _useSegments,
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Text(
-                            history == null || history.isEmpty
-                                ? 'History'
-                                : 'Last ${history.length} ${switch (widget.goal.period) {
-                                    GoalPeriod.weekly => 'weeks',
-                                    GoalPeriod.monthly => 'months',
-                                    GoalPeriod.yearly => 'years',
-                                  }}',
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const Spacer(),
-                          AnimatedRotation(
-                            turns: _expanded ? 0.5 : 0.0,
-                            duration: motionDuration(context, const Duration(milliseconds: 200)),
-                            child: Icon(
-                              Icons.expand_more,
-                              size: 20,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                      AnimatedSize(
-                        duration: motionDuration(context, const Duration(milliseconds: 250)),
-                        curve: Curves.easeInOut,
-                        alignment: Alignment.topCenter,
-                        child: !_expanded
-                            ? const SizedBox(width: double.infinity)
-                            : Padding(
-                                padding: const EdgeInsets.only(top: 12),
-                                child: history == null
-                                    ? const Center(
-                                        child: Padding(
-                                          padding: EdgeInsets.symmetric(vertical: 16),
-                                          child: CircularProgressIndicator(),
-                                        ),
-                                      )
-                                    : history.isEmpty
-                                        ? Padding(
-                                            padding: const EdgeInsets.symmetric(vertical: 16),
-                                            child: Center(
-                                              child: Text(
-                                                'No history yet',
-                                                style: theme.textTheme.bodyMedium?.copyWith(
-                                                  color: scheme.onSurfaceVariant,
+                        AnimatedSize(
+                          duration: motionDuration(context, const Duration(milliseconds: 250)),
+                          curve: Curves.easeInOut,
+                          alignment: Alignment.topCenter,
+                          child: !_expanded
+                              ? const SizedBox(width: double.infinity)
+                              : Padding(
+                                  padding: const EdgeInsets.only(top: 12),
+                                  child: history == null
+                                      ? const Center(
+                                          child: Padding(
+                                            padding: EdgeInsets.symmetric(vertical: 16),
+                                            child: CircularProgressIndicator(),
+                                          ),
+                                        )
+                                      : history.isEmpty
+                                          ? Padding(
+                                              padding: const EdgeInsets.symmetric(vertical: 16),
+                                              child: Center(
+                                                child: Text(
+                                                  'No history yet',
+                                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                                    color: scheme.onSurfaceVariant,
+                                                  ),
                                                 ),
                                               ),
+                                            )
+                                          : GoalHistoryChart(
+                                              periods: history,
+                                              accentColor: widget.accentColor,
+                                              goalPeriod: widget.goal.period,
+                                              goalMetric: widget.goal.metric,
                                             ),
-                                          )
-                                        : GoalHistoryChart(
-                                            periods: history,
-                                            accentColor: widget.accentColor,
-                                            goalPeriod: widget.goal.period,
-                                            goalMetric: widget.goal.metric,
-                                          ),
-                              ),
-                      ),
-                    ],
+                                ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

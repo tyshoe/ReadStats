@@ -12,6 +12,7 @@ import 'package:read_stats/ui/pages/sessions/post_session_page.dart';
 import 'package:read_stats/ui/pages/sessions/session_book_options.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/live_timer_routes.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/resume_sheen.dart';
+import 'package:read_stats/ui/pages/sessions/widgets/spoken_elapsed.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_page_progress.dart';
@@ -360,10 +361,13 @@ class _ReadingTimerWidgetState extends State<ReadingTimerWidget>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Ready for your next book?',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+              Semantics(
+                header: true,
+                child: Text(
+                  'Ready for your next book?',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               const SizedBox(height: 4),
@@ -531,6 +535,8 @@ class _ReadingTimerWidgetState extends State<ReadingTimerWidget>
 
     final IconData icon;
     final String label;
+    String? spoken;
+    final held = isRunning ? '' : ', paused';
     var timeUp = false;
 
     if (!isRunning && service.pausedBySleep) {
@@ -544,14 +550,17 @@ class _ReadingTimerWidgetState extends State<ReadingTimerWidget>
       icon = Icons.bedtime;
       final left = _formatElapsed(remaining);
       label = isRunning ? 'Sleeps in $left' : 'Sleeps in $left · paused';
+      spoken = 'Sleep timer, ${spokenElapsed(remaining)} left$held';
     } else if (remaining.inMilliseconds <= 0) {
       icon = Icons.hourglass_bottom;
       label = "Time's up · +${_formatElapsed(-remaining)}";
+      spoken = "Time's up";
       timeUp = true;
     } else {
       icon = Icons.hourglass_top;
       final left = _formatElapsed(remaining);
       label = isRunning ? '$left left' : '$left left · paused';
+      spoken = 'Countdown, ${spokenElapsed(remaining)} left$held';
     }
 
     // Everything here is quiet status except a chime that has come due, which
@@ -564,6 +573,7 @@ class _ReadingTimerWidgetState extends State<ReadingTimerWidget>
         Expanded(
           child: Text(
             label,
+            semanticsLabel: spoken,
             style: theme.textTheme.bodySmall?.copyWith(
               color: color,
               fontWeight: timeUp ? FontWeight.w600 : null,
@@ -604,6 +614,7 @@ class _ReadingTimerWidgetState extends State<ReadingTimerWidget>
                           alignment: Alignment.centerLeft,
                           child: Text(
                             _formatElapsed(elapsed),
+                            semanticsLabel: '${spokenElapsed(elapsed)} read',
                             style: theme.textTheme.displaySmall?.copyWith(
                               fontWeight: FontWeight.w700,
                               fontFeatures: const [FontFeature.tabularFigures()],

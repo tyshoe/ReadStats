@@ -39,6 +39,7 @@ import 'package:read_stats/ui/pages/book/widgets/book_share_cards.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_tags_row.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
 import 'package:read_stats/ui/pages/book/widgets/rate_book_sheet.dart';
+import 'package:read_stats/ui/pages/book/widgets/rating_favorite_row.dart';
 import 'package:read_stats/ui/pages/book/widgets/read_edit_sheet.dart';
 import 'package:read_stats/ui/pages/library/widgets/bulk_tag_sheet.dart';
 import 'package:read_stats/ui/pages/series/series_page.dart';
@@ -778,19 +779,22 @@ class _BookDetailPageState extends State<BookDetailPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // A long press copies, to look the book up elsewhere.
-                        GestureDetector(
-                          onLongPress: () => copyDetail(
-                            'Title',
-                            _book['title'] as String? ?? '',
-                          ),
-                          child: Text(
-                            _book['title'] as String? ?? '',
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              height: 1.2,
-                              color: strong,
+                        Semantics(
+                          header: true,
+                          child: GestureDetector(
+                            onLongPress: () => copyDetail(
+                              'Title',
+                              _book['title'] as String? ?? '',
+                            ),
+                            child: Text(
+                              _book['title'] as String? ?? '',
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                height: 1.2,
+                                color: strong,
+                              ),
                             ),
                           ),
                         ),
@@ -890,45 +894,53 @@ class _BookDetailPageState extends State<BookDetailPage> {
         widget.settingsViewModel.defaultRatingStyleNotifier.value == 0;
     const gold = Color(0xFFFBCB04);
     final empty = strong.withValues(alpha: 0.3);
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
+    return Semantics(
+      button: true,
+      label: rating == null
+          ? 'Rate this book'
+          : 'Rating, ${RatingFavoriteRow.describe(rating)}',
       onTap: _rate,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (rating != null) ...[
-              Text(
-                rating.toStringAsFixed(1),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: strong,
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: _rate,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (rating != null) ...[
+                Text(
+                  rating.toStringAsFixed(1),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: strong,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 6),
-            ],
-            if (stars || rating == null)
-              RatingBarIndicator(
-                rating: rating ?? 0,
-                itemCount: 5,
-                itemSize: 20,
-                unratedColor: empty,
-                itemBuilder: (_, _) =>
-                    const Icon(Icons.star_rounded, color: gold),
-              )
-            else
-              const Icon(Icons.star_rounded, size: 20, color: gold),
-            if (rating == null) ...[
-              const SizedBox(width: 6),
-              Text(
-                'Rate',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: strong.withValues(alpha: 0.75),
+                const SizedBox(width: 6),
+              ],
+              if (stars || rating == null)
+                RatingBarIndicator(
+                  rating: rating ?? 0,
+                  itemCount: 5,
+                  itemSize: 20,
+                  unratedColor: empty,
+                  itemBuilder: (_, _) =>
+                      const Icon(Icons.star_rounded, color: gold),
+                )
+              else
+                const Icon(Icons.star_rounded, size: 20, color: gold),
+              if (rating == null) ...[
+                const SizedBox(width: 6),
+                Text(
+                  'Rate',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: strong.withValues(alpha: 0.75),
+                  ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

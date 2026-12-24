@@ -40,67 +40,71 @@ class BookSelectorTile extends StatelessWidget {
     return Material(
       color: theme.colorScheme.surfaceContainerHighest,
       borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-          child: Row(
-            children: [
-              // No cover, no stand-in — an empty frame reads as a broken image.
-              if (coverPath != null && coverPath.isNotEmpty) ...[
-                BookCover(
-                  path: coverPath,
-                  semanticLabel: null,
-                  shape: book!['cover_shape'] as int?,
-                  width: _coverWidth,
-                  borderRadius: 4,
-                ),
-                const SizedBox(width: 12),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      book?['title'] as String? ?? placeholder,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight: book != null
-                            ? FontWeight.w600
-                            : FontWeight.normal,
-                        color: book != null
-                            ? theme.colorScheme.onSurface
-                            : muted,
-                      ),
-                    ),
-                    if (author?.isNotEmpty == true) ...[
-                      const SizedBox(height: 2),
+      child: Semantics(
+        container: true,
+        button: onTap != null,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            child: Row(
+              children: [
+                // No cover, no stand-in — an empty frame reads as a broken image.
+                if (coverPath != null && coverPath.isNotEmpty) ...[
+                  BookCover(
+                    path: coverPath,
+                    semanticLabel: null,
+                    shape: book!['cover_shape'] as int?,
+                    width: _coverWidth,
+                    borderRadius: 4,
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                       Text(
-                        author!,
-                        maxLines: 1,
+                        book?['title'] as String? ?? placeholder,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: muted,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontWeight: book != null
+                              ? FontWeight.w600
+                              : FontWeight.normal,
+                          color: book != null
+                              ? theme.colorScheme.onSurface
+                              : muted,
                         ),
                       ),
+                      if (author?.isNotEmpty == true) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          author!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: muted,
+                          ),
+                        ),
+                      ],
+                      if (book != null) ...[
+                        const SizedBox(height: 6),
+                        BookTypeBadge(bookTypeId: book['book_type_id'] as int?),
+                      ],
                     ],
-                    if (book != null) ...[
-                      const SizedBox(height: 6),
-                      BookTypeBadge(bookTypeId: book['book_type_id'] as int?),
-                    ],
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                trailingIcon,
-                size: 20,
-                color: theme.colorScheme.onSurface.withAlpha(100),
-              ),
-            ],
+                const SizedBox(width: 8),
+                Icon(
+                  trailingIcon,
+                  size: 20,
+                  color: theme.colorScheme.onSurface.withAlpha(100),
+                ),
+              ],
+            ),
           ),
         ),
       ),

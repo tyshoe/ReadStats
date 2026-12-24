@@ -535,32 +535,38 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
         (_filter != null || section != OpenLibraryLink.edition || onlySection);
     return [
       SliverToBoxAdapter(
-        child: InkWell(
-          onTap: () => setState(() => _open[section] = !open),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 16, 6),
-            child: Row(
-              children: [
-                Icon(style.icon, size: 18, color: style.color),
-                const SizedBox(width: 8),
-                Text(
-                  style.label,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
+        child: Semantics(
+          container: true,
+          button: true,
+          header: true,
+          expanded: open,
+          child: InkWell(
+            onTap: () => setState(() => _open[section] = !open),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 16, 6),
+              child: Row(
+                children: [
+                  Icon(style.icon, size: 18, color: style.color),
+                  const SizedBox(width: 8),
+                  Text(
+                    style.label,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  '${books.length}',
-                  style: theme.textTheme.titleSmall?.copyWith(color: muted),
-                ),
-                const Spacer(),
-                Icon(
-                  open ? Icons.expand_less : Icons.expand_more,
-                  size: 20,
-                  color: muted,
-                ),
-              ],
+                  const SizedBox(width: 6),
+                  Text(
+                    '${books.length}',
+                    style: theme.textTheme.titleSmall?.copyWith(color: muted),
+                  ),
+                  const Spacer(),
+                  Icon(
+                    open ? Icons.expand_less : Icons.expand_more,
+                    size: 20,
+                    color: muted,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -646,94 +652,101 @@ class _BookLine extends StatelessWidget {
     final cover = book.book['cover_path'] as String?;
     final link = linkStyle(cs, book.link);
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-        child: Row(
-          children: [
-            SizedBox(
-              width: _coverWidth,
-              child: cover != null && cover.isNotEmpty
-                  ? BookCover(
-                      path: cover,
-                      semanticLabel: null,
-                      shape: book.book['cover_shape'] as int?,
-                      width: _coverWidth,
-                      borderRadius: 4,
-                    )
-                  : Container(
-                      height: _coverWidth * 1.5,
-                      decoration: BoxDecoration(
-                        color: cs.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Icon(Icons.book, size: 18, color: muted),
-                    ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    book.book['title'] as String? ?? '',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  Text(
-                    book.book['author'] as String? ?? '',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                  ),
-                  const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      CompletenessPill(of: book.of, missing: book.missing),
-                      if (addable > 0)
-                        Text(
-                          '+$addable from Open Library',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: linkStyle(cs, OpenLibraryLink.edition).color,
-                            fontWeight: FontWeight.w700,
-                          ),
+    return Semantics(
+      container: true,
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          child: Row(
+            children: [
+              SizedBox(
+                width: _coverWidth,
+                child: cover != null && cover.isNotEmpty
+                    ? BookCover(
+                        path: cover,
+                        semanticLabel: null,
+                        shape: book.book['cover_shape'] as int?,
+                        width: _coverWidth,
+                        borderRadius: 4,
+                      )
+                    : Container(
+                        height: _coverWidth * 1.5,
+                        decoration: BoxDecoration(
+                          color: cs.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(4),
                         ),
-                    ],
+                        child: Icon(Icons.book, size: 18, color: muted),
+                      ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      book.book['title'] as String? ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      book.book['author'] as String? ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                    ),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        CompletenessPill(of: book.of, missing: book.missing),
+                        if (addable > 0)
+                          Text(
+                            '+$addable from Open Library',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: linkStyle(
+                                cs,
+                                OpenLibraryLink.edition,
+                              ).color,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (book.link == OpenLibraryLink.edition)
+                Tooltip(
+                  message: link.label,
+                  child: Icon(link.icon, size: 20, color: link.color),
+                )
+              else
+                // Not fully linked: the way to fix it, right on the row.
+                FilledButton.tonalIcon(
+                  onPressed: onLink,
+                  style: FilledButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            if (book.link == OpenLibraryLink.edition)
-              Tooltip(
-                message: link.label,
-                child: Icon(link.icon, size: 20, color: link.color),
-              )
-            else
-              // Not fully linked: the way to fix it, right on the row.
-              FilledButton.tonalIcon(
-                onPressed: onLink,
-                style: FilledButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  icon: Icon(
+                    book.link == OpenLibraryLink.work
+                        ? Icons.add_link
+                        : Icons.link,
+                    size: 18,
+                  ),
+                  label: const Text('Link'),
                 ),
-                icon: Icon(
-                  book.link == OpenLibraryLink.work
-                      ? Icons.add_link
-                      : Icons.link,
-                  size: 18,
-                ),
-                label: const Text('Link'),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

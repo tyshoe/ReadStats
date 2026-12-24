@@ -37,40 +37,44 @@ class SessionShelfPicker extends StatelessWidget {
         children: [
           for (final shelf in _shelves)
             Expanded(
-              child: GestureDetector(
-                onTap: () => onSelected(shelf.id),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(
-                    color: selectedShelfId == shelf.id
-                        ? cs.primary
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        shelf.icon,
-                        size: 18,
-                        color: selectedShelfId == shelf.id
-                            ? cs.onPrimary
-                            : cs.onSurfaceVariant,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        shelf.label,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.labelSmall?.copyWith(
+              child: Semantics(
+                button: true,
+                selected: selectedShelfId == shelf.id,
+                child: GestureDetector(
+                  onTap: () => onSelected(shelf.id),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    decoration: BoxDecoration(
+                      color: selectedShelfId == shelf.id
+                          ? cs.primary
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          shelf.icon,
+                          size: 18,
                           color: selectedShelfId == shelf.id
                               ? cs.onPrimary
                               : cs.onSurfaceVariant,
-                          fontWeight: selectedShelfId == shelf.id
-                              ? FontWeight.w600
-                              : FontWeight.normal,
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 4),
+                        Text(
+                          shelf.label,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: selectedShelfId == shelf.id
+                                ? cs.onPrimary
+                                : cs.onSurfaceVariant,
+                            fontWeight: selectedShelfId == shelf.id
+                                ? FontWeight.w600
+                                : FontWeight.normal,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

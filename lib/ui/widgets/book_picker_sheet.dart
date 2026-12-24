@@ -239,13 +239,16 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
           Icon(header.group.icon, size: 16, color: accent),
           const SizedBox(width: 8),
           Flexible(
-            child: Text(
-              header.group.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: accent,
-                fontWeight: FontWeight.w600,
+            child: Semantics(
+              header: true,
+              child: Text(
+                header.group.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: accent,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),
@@ -295,7 +298,10 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(widget.title, style: theme.textTheme.titleLarge),
+                      Semantics(
+                        header: true,
+                        child: Text(widget.title, style: theme.textTheme.titleLarge),
+                      ),
                       Text(
                         '${_available.length} '
                         '${_available.length == 1 ? 'book' : 'books'}',

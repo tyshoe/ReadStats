@@ -140,12 +140,18 @@ class BookDetailsSection extends StatelessWidget {
         ),
       ],
     );
-    if (!copy) return content;
-    return InkWell(
-      borderRadius: BorderRadius.circular(6),
-      onTap: isIsbn ? () => copyDetail(name, text) : null,
-      onLongPress: () => copyDetail(name, text),
-      child: content,
+    // Each detail read by itself, or the ISBN's tap would claim them all.
+    if (!copy) return Semantics(container: true, child: content);
+    return Semantics(
+      container: true,
+      button: isIsbn,
+      hint: isIsbn ? 'Copies it' : null,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(6),
+        onTap: isIsbn ? () => copyDetail(name, text) : null,
+        onLongPress: () => copyDetail(name, text),
+        child: content,
+      ),
     );
   }
 }

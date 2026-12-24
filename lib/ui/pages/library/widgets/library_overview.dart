@@ -90,45 +90,49 @@ class LibraryOverview extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              InkWell(
-                onTap: explain,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 12, 12),
-                  child: Row(
-                    children: [
-                      _LinkRing(
-                        full: total == 0 ? 0 : full / total,
-                        linked: library.linkedShare,
-                        fullColor: green,
-                        workColor: lime,
-                        label: '$linkedPercent%',
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Linked to Open Library',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              notLinked == 0 && workOnly == 0
-                                  ? 'Every book is fully linked'
-                                  : '${library.linked} of $total '
-                                        '${total == 1 ? 'book' : 'books'}',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: muted,
-                              ),
-                            ),
-                          ],
+              Semantics(
+                container: true,
+                button: true,
+                child: InkWell(
+                  onTap: explain,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 12, 12),
+                    child: Row(
+                      children: [
+                        _LinkRing(
+                          full: total == 0 ? 0 : full / total,
+                          linked: library.linkedShare,
+                          fullColor: green,
+                          workColor: lime,
+                          label: '$linkedPercent%',
                         ),
-                      ),
-                      Icon(Icons.info, size: 18, color: muted),
-                    ],
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Linked to Open Library',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                notLinked == 0 && workOnly == 0
+                                    ? 'Every book is fully linked'
+                                    : '${library.linked} of $total '
+                                          '${total == 1 ? 'book' : 'books'}',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.info, size: 18, color: muted),
+                      ],
+                    ),
                   ),
                 ),
               ),

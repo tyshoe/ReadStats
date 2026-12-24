@@ -186,13 +186,16 @@ class _RateBookSheetState extends State<_RateBookSheet> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      switch ((finished, widget.again)) {
-                        (true, true) => 'Finished again!',
-                        (true, false) => 'Finished!',
-                        _ => 'Rate this book',
-                      },
-                      style: theme.textTheme.titleLarge,
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        switch ((finished, widget.again)) {
+                          (true, true) => 'Finished again!',
+                          (true, false) => 'Finished!',
+                          _ => 'Rate this book',
+                        },
+                        style: theme.textTheme.titleLarge,
+                      ),
                     ),
                   ),
                   // Just finished, Share below is the way out that matters;

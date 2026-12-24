@@ -82,24 +82,31 @@ Future<DateTime?> showMonthPickerPopup({
                               : cs.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(10),
                           clipBehavior: Clip.antiAlias,
-                          child: InkWell(
-                            onTap: (!enabled || isSelected)
-                                ? null
-                                : () => Navigator.pop(
-                                    dialogCtx, DateTime(displayYear, month)),
-                            child: Center(
-                              child: Text(
-                                DateFormat('MMM')
+                          child: Semantics(
+                            button: true,
+                            enabled: enabled,
+                            selected: isSelected,
+                            child: InkWell(
+                              onTap: (!enabled || isSelected)
+                                  ? null
+                                  : () => Navigator.pop(
+                                      dialogCtx, DateTime(displayYear, month)),
+                              child: Center(
+                                child: Text(
+                                  DateFormat('MMM')
+                                      .format(DateTime(displayYear, month)),
+                                semanticsLabel: DateFormat('MMMM')
                                     .format(DateTime(displayYear, month)),
-                                style: TextStyle(
-                                  fontWeight: isSelected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: !enabled
-                                      ? cs.onSurface.withValues(alpha: 0.3)
-                                      : isSelected
-                                          ? cs.onPrimaryContainer
-                                          : cs.onSurface,
+                                  style: TextStyle(
+                                    fontWeight: isSelected
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    color: !enabled
+                                        ? cs.onSurface.withValues(alpha: 0.3)
+                                        : isSelected
+                                            ? cs.onPrimaryContainer
+                                            : cs.onSurface,
+                                  ),
                                 ),
                               ),
                             ),
