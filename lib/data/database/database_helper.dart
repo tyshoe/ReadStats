@@ -166,6 +166,13 @@ class DatabaseHelper {
     if (kDebugMode) print('Database rolled back to its snapshot');
   }
 
+  /// Closes the database and forgets it, so each test opens its own.
+  @visibleForTesting
+  static Future<void> resetForTest() async {
+    await _database?.close();
+    _database = null;
+  }
+
   Future<Database> _initDatabase() async {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, 'books.db');

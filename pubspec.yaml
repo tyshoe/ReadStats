@@ -56,6 +56,9 @@ dev_dependencies:
     sdk: flutter
   flutter_launcher_icons: ^0.14.4
   flutter_lints: ^6.0.0
+  # Real SQLite for the tests. Newer versions also move the sqflite_common that
+  # the app ships, so update it together with sqflite.
+  sqflite_common_ffi: 2.4.0+3
 
 flutter:
   # Build iOS with CocoaPods. Under Swift Package Manager (on by default since
