@@ -7,6 +7,7 @@ import 'package:read_stats/data/services/top_books_store.dart';
 import 'package:read_stats/ui/pages/profile/widgets/top_books_grid.dart';
 import 'package:read_stats/ui/pages/profile/widgets/top_books_share_cards.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_picker_sheet.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
@@ -354,7 +355,7 @@ class _TopBooksPageState extends State<TopBooksPage> {
                           ? 'List full · ${TopBooksLayout.maxCount} books'
                           : 'Add books'),
                       style: FilledButton.styleFrom(
-                        backgroundColor: accent,
+                        backgroundColor: theme.colorScheme.accentFill,
                         minimumSize: const Size.fromHeight(48),
                       ),
                     ),

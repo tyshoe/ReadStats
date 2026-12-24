@@ -15,6 +15,7 @@ import 'package:read_stats/ui/pages/sessions/widgets/live_timer_routes.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/resume_sheen.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/spoken_elapsed.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
@@ -473,7 +474,7 @@ class _FullscreenTimerPageState extends State<FullscreenTimerPage>
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: cs.onSurface.withAlpha(150),
+              color: cs.mutedText,
             ),
           ),
         ],
@@ -594,7 +595,7 @@ class _FullscreenTimerPageState extends State<FullscreenTimerPage>
                       ),
                       label: Text(isRunning ? 'Pause' : 'Resume'),
                       style: FilledButton.styleFrom(
-                        backgroundColor: accent,
+                        backgroundColor: theme.colorScheme.accentFill,
                         minimumSize: const Size.fromHeight(60),
                         textStyle: textStyle,
                       ),
@@ -686,11 +687,11 @@ class _CountdownChip extends StatelessWidget {
 
     final foreground = timeUp
         ? cs.onPrimary
-        : cs.onSurface.withAlpha(left == null ? 150 : 210);
+        : (left == null ? cs.mutedText : cs.onSurface.withAlpha(210));
 
     return Material(
       color: timeUp
-          ? accent
+          ? theme.colorScheme.accentFill
           : cs.onSurface.withAlpha(left == null ? 12 : 18),
       borderRadius: BorderRadius.circular(999),
       clipBehavior: Clip.antiAlias,
@@ -759,7 +760,7 @@ class _StatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final muted = cs.onSurface.withAlpha(120);
+    final muted = cs.mutedText;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 400),
@@ -787,7 +788,7 @@ class _StatusPill extends StatelessWidget {
             style: (theme.textTheme.labelMedium ?? const TextStyle()).copyWith(
               letterSpacing: 0.6,
               fontWeight: FontWeight.w600,
-              color: isRunning ? accent : muted,
+              color: isRunning ? theme.colorScheme.accentText : muted,
             ),
             child: Semantics(
               // Said when it changes: the sleep timer can pause a session by itself.

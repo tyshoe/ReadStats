@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/book_type.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
 import 'package:read_stats/ui/pages/series/widgets/series_strip.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// How many of the details the app fills in an edition has, as a small
 /// badge in the row's text rather than a column beside it: a ring that
@@ -123,7 +124,7 @@ class CompletenessPill extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: color,
+                      color: cs.readable(color),
                       fontWeight: FontWeight.w700,
                     ),
                   ),

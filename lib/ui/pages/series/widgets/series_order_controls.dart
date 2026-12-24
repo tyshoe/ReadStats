@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/series_order.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// A sort of the Series page's list for a look, which "Up next" and the
 /// strip don't follow and isn't kept.
@@ -70,11 +71,11 @@ class SeriesSortButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.sort, size: 18, color: cs.primary),
+                Icon(Icons.sort, size: 18, color: cs.accentText),
                 const SizedBox(width: 6),
                 Text(listSort?.label ?? order.label,
-                    style: theme.textTheme.labelLarge?.copyWith(color: cs.primary)),
-                Icon(Icons.arrow_drop_down, size: 20, color: cs.primary),
+                    style: theme.textTheme.labelLarge?.copyWith(color: cs.accentText)),
+                Icon(Icons.arrow_drop_down, size: 20, color: cs.accentText),
               ],
             ),
           ),

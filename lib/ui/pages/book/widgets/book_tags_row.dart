@@ -20,7 +20,7 @@ class BookTagsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = onArt
-        ? Colors.white.withValues(alpha: 0.75)
+        ? Colors.white.withValues(alpha: 0.85)
         : theme.colorScheme.onSurfaceVariant;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,

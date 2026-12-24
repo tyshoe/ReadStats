@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/domain/chart_descriptions.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/chart_semantics.dart';
 
 /// A year of reading at a glance: one square per day, darker the more sessions
@@ -258,7 +259,7 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
           Text(
             DateFormat('EEEE, MMM d, y').format(selected),
             style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurface.withAlpha(120),
+              color: theme.colorScheme.mutedText,
             ),
           ),
           Text(
@@ -299,7 +300,7 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
         Text(
           label,
           style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.onSurface.withAlpha(120),
+            color: theme.colorScheme.mutedText,
           ),
         ),
         Text(
@@ -340,7 +341,7 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
     final style = theme.textTheme.labelSmall?.copyWith(
       fontSize: 8,
       height: 1,
-      color: theme.colorScheme.onSurface.withAlpha(120),
+      color: theme.colorScheme.mutedText,
     );
     return SizedBox(
       width: _labelWidth,
@@ -362,7 +363,7 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
   Widget _buildMonthLabels(ThemeData theme, _Strip strip, _Metrics metrics) {
     final style = theme.textTheme.labelSmall?.copyWith(
       fontSize: 9,
-      color: theme.colorScheme.onSurface.withAlpha(120),
+      color: theme.colorScheme.mutedText,
     );
 
     final labels = <Widget>[];
@@ -514,7 +515,7 @@ class _ActivityHeatmapState extends State<ActivityHeatmap> {
   Widget _buildLegend(ThemeData theme) {
     final style = theme.textTheme.labelSmall?.copyWith(
       fontSize: 9,
-      color: theme.colorScheme.onSurface.withAlpha(120),
+      color: theme.colorScheme.mutedText,
     );
     return Row(
       mainAxisAlignment: MainAxisAlignment.end,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/data/models/read_state.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// The headline numbers for the year the Stats page is showing — books,
 /// time, pages and sessions — each with how it compares to the year before.
@@ -29,7 +30,7 @@ class YearSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurface.withAlpha(153);
+    final muted = theme.colorScheme.mutedText;
     final now = DateTime.now();
     final inProgress = year == now.year;
 
@@ -80,8 +81,10 @@ class YearSummary extends StatelessWidget {
                   style: theme.textTheme.bodySmall?.copyWith(
                     fontWeight: FontWeight.w600,
                     color: direction > 0
-                        ? _up
-                        : (direction < 0 ? _down : muted),
+                        ? theme.colorScheme.readable(_up)
+                        : (direction < 0
+                            ? theme.colorScheme.readable(_down)
+                            : muted),
                   ),
                 ),
               ],

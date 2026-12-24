@@ -4,6 +4,7 @@ import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/data/repositories/planner_repository.dart';
 import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/ui/pages/library/widgets/planner_banner.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/up_next_cover.dart';
 
 /// What the reader means to read after their current books: the reading
@@ -126,13 +127,13 @@ class _UpNextSectionState extends State<UpNextSection> {
                           Text(
                             'Planner',
                             style: theme.textTheme.labelLarge?.copyWith(
-                              color: cs.primary,
+                              color: cs.accentText,
                             ),
                           ),
                           Icon(
                             Icons.chevron_right,
                             size: 18,
-                            color: cs.primary,
+                            color: cs.accentText,
                           ),
                         ],
                       ),

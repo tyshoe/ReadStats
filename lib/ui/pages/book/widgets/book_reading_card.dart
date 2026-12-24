@@ -7,6 +7,7 @@ import 'package:read_stats/domain/time_left.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
 import 'package:read_stats/ui/pages/book/widgets/time_left_sheet.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/spoken_elapsed.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/progress_on_return.dart';
 
 /// One card for the read itself: progress while reading (or when it was
@@ -154,7 +155,7 @@ class BookReadingCard extends StatelessWidget {
                 '${(v * 100).round()}%',
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w800,
-                  color: cs.primary,
+                  color: cs.accentText,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
@@ -341,11 +342,11 @@ class _SessionUnderway extends StatelessWidget {
                       semanticsLabel: spokenElapsed(timer.elapsed),
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: cs.primary,
+                        color: cs.accentText,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
-                    Icon(Icons.chevron_right, size: 20, color: cs.primary),
+                    Icon(Icons.chevron_right, size: 20, color: cs.accentText),
                   ],
                 );
               },

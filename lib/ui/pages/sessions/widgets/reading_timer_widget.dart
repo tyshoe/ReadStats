@@ -14,6 +14,7 @@ import 'package:read_stats/ui/pages/sessions/widgets/live_timer_routes.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/resume_sheen.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/spoken_elapsed.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_page_progress.dart';
 import 'package:read_stats/ui/widgets/book_picker_sheet.dart';
@@ -418,7 +419,7 @@ class _ReadingTimerWidgetState extends State<ReadingTimerWidget>
                   icon: const Icon(Icons.menu_book, size: 20),
                   label: const Text('Choose a book'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: accent,
+                    backgroundColor: theme.colorScheme.accentFill,
                     minimumSize: const Size.fromHeight(52),
                     textStyle: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w600,
@@ -473,7 +474,7 @@ class _ReadingTimerWidgetState extends State<ReadingTimerWidget>
                       : 'Start reading',
                 ),
                 style: FilledButton.styleFrom(
-                  backgroundColor: accent,
+                  backgroundColor: theme.colorScheme.accentFill,
                   minimumSize: const Size.fromHeight(52),
                   textStyle: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w600,
@@ -565,7 +566,7 @@ class _ReadingTimerWidgetState extends State<ReadingTimerWidget>
 
     // Everything here is quiet status except a chime that has come due, which
     // is the one line asking the reader to do something.
-    final color = timeUp ? accent : theme.colorScheme.onSurface.withAlpha(140);
+    final color = timeUp ? accent : theme.colorScheme.mutedText;
     return Row(
       children: [
         Icon(icon, size: 16, color: color),
@@ -680,7 +681,7 @@ class _ReadingTimerWidgetState extends State<ReadingTimerWidget>
                   ),
                   label: Text(isRunning ? 'Pause' : 'Resume'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: accent,
+                    backgroundColor: theme.colorScheme.accentFill,
                     minimumSize: const Size.fromHeight(52),
                     textStyle: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w600,

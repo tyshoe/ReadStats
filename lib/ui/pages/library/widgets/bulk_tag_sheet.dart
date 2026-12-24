@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/tag.dart';
 import 'package:read_stats/data/repositories/tag_repository.dart';
 import 'package:read_stats/domain/chart_descriptions.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// How many of the selected books already carry a given tag.
 enum _TagCoverage { all, some, none }
@@ -251,7 +252,7 @@ class _BulkTagSheetState extends State<_BulkTagSheet> {
                 FilledButton(
                   onPressed: _loading ? null : _save,
                   style: FilledButton.styleFrom(
-                    backgroundColor: theme.primaryColor,
+                    backgroundColor: theme.colorScheme.accentFill,
                   ),
                   child: Text(
                     pendingChanges == 0 ? 'Done' : 'Apply ($pendingChanges)',

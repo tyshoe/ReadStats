@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/domain/chart_descriptions.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/chart_semantics.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
@@ -89,7 +90,7 @@ class HabitBarChart extends StatelessWidget {
                   child: Text(
                     emptyMessage,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurface.withAlpha(120),
+                      color: theme.colorScheme.mutedText,
                     ),
                   ),
                 ),
@@ -124,7 +125,7 @@ class HabitBarChart extends StatelessWidget {
 
   Widget _buildBar(BuildContext context, ThemeData theme, HabitBar bar, int maxValue) {
     final isPeak = bar.value == maxValue;
-    final muted = theme.colorScheme.onSurface.withAlpha(120);
+    final muted = theme.colorScheme.mutedText;
     // An empty bucket keeps a sliver of track so the row still reads as seven
     // days; anything logged gets at least 4px, or a ten-minute Tuesday beside
     // a six-hour Sunday would round away to nothing.

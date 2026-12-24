@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
+import 'package:read_stats/ui/themes/app_theme.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Full-screen cover search backed by Open Library. Prefilled with the book's
@@ -121,6 +122,7 @@ class _CoverSearchSheetState extends State<CoverSearchSheet> {
         title: "You're offline",
         message: _error,
         action: FilledButton.tonal(
+          style: AppTheme.tonalButton(context),
           onPressed: () => _search(_searchController.text),
           child: const Text('Try Again'),
         ),

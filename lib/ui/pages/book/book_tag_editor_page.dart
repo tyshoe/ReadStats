@@ -4,6 +4,7 @@ import 'package:read_stats/data/repositories/tag_repository.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// Shows the tag selector as a modal bottom sheet, matching the bulk tag
 /// sheet's design language. Returns the selected tag ids, or null if dismissed.
@@ -540,7 +541,9 @@ class _TagSelectorSheetState extends State<TagSelectorSheet> {
                   ),
                   FilledButton(
                     onPressed: _isLoading ? null : _save,
-                    style: FilledButton.styleFrom(backgroundColor: accentColor),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: theme.colorScheme.accentFill,
+                    ),
                     child: const Text('Save'),
                   ),
                 ],
@@ -580,7 +583,7 @@ class _TagSelectorSheetState extends State<TagSelectorSheet> {
                           child: Text(
                             'Create',
                             style: TextStyle(
-                              color: accentColor,
+                              color: theme.colorScheme.accentText,
                               fontWeight: FontWeight.w500,
                             ),
                           ),

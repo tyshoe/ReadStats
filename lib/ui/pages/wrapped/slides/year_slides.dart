@@ -897,7 +897,7 @@ class _YearDots extends StatelessWidget {
     final firstDay = w.readingDays.isEmpty
         ? DateTime(w.year)
         : w.readingDays.reduce((a, b) => a.isBefore(b) ? a : b);
-    final labelStyle = WrappedType.caption(context, alpha: 0.5)
+    final labelStyle = WrappedType.caption(context)
         .copyWith(fontSize: 10, fontWeight: FontWeight.w700);
     final most = w.dayAmounts.values.fold(0, math.max);
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// What the book is about: its description, a few lines at first and the
@@ -63,7 +64,7 @@ class _BookAboutSectionState extends State<BookAboutSection> {
                     Text(
                       _expanded ? 'Less' : 'More',
                       style: theme.textTheme.labelLarge?.copyWith(
-                        color: theme.colorScheme.primary,
+                        color: theme.colorScheme.accentText,
                       ),
                     ),
                   ],

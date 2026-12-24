@@ -13,6 +13,7 @@ import 'package:read_stats/ui/pages/sessions/widgets/reading_timer_widget.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/session_calendar.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/session_day_group.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/month_picker_popup.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
@@ -287,7 +288,7 @@ class _SessionsPageState extends State<SessionsPage> {
     if (streak == 0) return const SizedBox.shrink();
     final scheme = theme.colorScheme;
     // Lit once this week counts; dimmed while it still has to be earned.
-    final color = readThisWeek ? scheme.primary : scheme.onSurfaceVariant;
+    final color = readThisWeek ? scheme.accentText : scheme.onSurfaceVariant;
     return Tooltip(
       triggerMode: TooltipTriggerMode.tap,
       message: readThisWeek

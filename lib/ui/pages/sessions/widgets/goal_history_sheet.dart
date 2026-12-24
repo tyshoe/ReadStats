@@ -1,8 +1,10 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/data/models/goal.dart';
 import 'package:read_stats/domain/chart_descriptions.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/chart_semantics.dart';
 import 'package:read_stats/ui/widgets/goals_summary.dart';
 
@@ -153,7 +155,7 @@ class _GoalHistoryChartState extends State<GoalHistoryChart> {
                         ? accent.withValues(alpha: 0.85)
                         : i == periods.length - 1
                             ? theme.colorScheme.onSurface.withValues(alpha: 0.8)
-                            : theme.colorScheme.onSurface.withValues(alpha: 0.45),
+                            : theme.colorScheme.mutedText,
                   ),
                 ),
               ),
@@ -166,14 +168,14 @@ class _GoalHistoryChartState extends State<GoalHistoryChart> {
             const SizedBox(width: 4),
             Text('Met',
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                  color: theme.colorScheme.mutedText,
                 )),
             const SizedBox(width: 10),
             _LegendDot(filled: true, color: accent.withValues(alpha: 0.55)),
             const SizedBox(width: 4),
             Text('Below',
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                  color: theme.colorScheme.mutedText,
                 )),
             const SizedBox(width: 10),
             _LegendDot(
@@ -182,7 +184,7 @@ class _GoalHistoryChartState extends State<GoalHistoryChart> {
             const SizedBox(width: 4),
             Text('Target',
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                  color: theme.colorScheme.mutedText,
                 )),
           ],
         ),
@@ -223,7 +225,7 @@ class _GoalHistoryChartState extends State<GoalHistoryChart> {
                 Text(
                   '/ ${widget.goalMetric.cardDisplay(p.target)}',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+                    color: theme.colorScheme.mutedText,
                   ),
                 ),
               ],
@@ -232,7 +234,7 @@ class _GoalHistoryChartState extends State<GoalHistoryChart> {
           Text(
             _fullLabel(p),
             style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+              color: theme.colorScheme.mutedText,
             ),
           ),
         ],

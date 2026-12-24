@@ -6,6 +6,7 @@ import 'package:read_stats/data/utils/money.dart';
 import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/domain/spending_summary.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
 import 'package:read_stats/ui/widgets/chart_semantics.dart';
@@ -444,7 +445,7 @@ class _SpendingPageState extends State<SpendingPage> {
                   child: Text(
                     _showAll ? 'Show less' : 'Show all',
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: accent,
+                      color: theme.colorScheme.accentText,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

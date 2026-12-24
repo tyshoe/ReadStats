@@ -734,6 +734,9 @@ class _BookLine extends StatelessWidget {
                 FilledButton.tonalIcon(
                   onPressed: onLink,
                   style: FilledButton.styleFrom(
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.secondaryContainer,
                     visualDensity: VisualDensity.compact,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                   ),

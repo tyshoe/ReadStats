@@ -77,7 +77,7 @@ class PersonalitySlide extends StatelessWidget {
             style: WrappedType.title(
               context,
               size: 20,
-            ).copyWith(color: Colors.white.withValues(alpha: 0.75)),
+            ).copyWith(color: Colors.white.withValues(alpha: 0.85)),
           ),
         ),
         const SizedBox(height: 4),
@@ -818,7 +818,7 @@ class _ListRow extends StatelessWidget {
               style: WrappedType.title(context, size: 14 * scale).copyWith(
                 color: rank == 1
                     ? palette.accent
-                    : Colors.white.withValues(alpha: 0.6),
+                    : Colors.white.withValues(alpha: 0.85),
               ),
             ),
           ),

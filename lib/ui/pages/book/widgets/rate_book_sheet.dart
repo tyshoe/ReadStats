@@ -7,6 +7,7 @@ import 'package:read_stats/ui/pages/book/book_review_page.dart';
 import 'package:read_stats/ui/pages/book/widgets/book_share_cards.dart';
 import 'package:read_stats/ui/pages/book/widgets/rating_favorite_row.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 
 /// Rates [book]: stars (or a number) and the favorite heart, quickly, with
@@ -209,7 +210,7 @@ class _RateBookSheetState extends State<_RateBookSheet> {
                     FilledButton(
                       onPressed: () => Navigator.pop(context),
                       style: FilledButton.styleFrom(
-                        backgroundColor: theme.primaryColor,
+                        backgroundColor: theme.colorScheme.accentFill,
                       ),
                       child: const Text('Done'),
                     ),
@@ -302,7 +303,7 @@ class _RateBookSheetState extends State<_RateBookSheet> {
                   : Text(
                       'Edit',
                       style: theme.textTheme.labelLarge?.copyWith(
-                        color: cs.primary,
+                        color: cs.accentText,
                       ),
                     ),
               onTap: () => Navigator.pop(context, _Next.review),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/top_books_layout.dart';
 import 'package:read_stats/data/services/top_books_store.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// How the Top books card is laid out for [listKey]'s kind of list — the
 /// years share one layout, all time has its own: Featured (the top five as a
@@ -88,7 +89,7 @@ class _LayoutSheet extends StatelessWidget {
                   ),
                   FilledButton(
                     onPressed: () => Navigator.pop(context),
-                    style: FilledButton.styleFrom(backgroundColor: accent),
+                    style: FilledButton.styleFrom(backgroundColor: theme.colorScheme.accentFill),
                     child: const Text('Done'),
                   ),
                 ],

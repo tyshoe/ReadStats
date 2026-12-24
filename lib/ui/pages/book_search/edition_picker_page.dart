@@ -6,6 +6,7 @@ import 'package:read_stats/data/models/book_type.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
 import 'package:read_stats/ui/pages/book_search/barcode_scanner_page.dart';
+import 'package:read_stats/ui/themes/app_theme.dart';
 import 'package:read_stats/ui/widgets/edition_completeness.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -542,6 +543,7 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               FilledButton.tonal(
+                style: AppTheme.tonalButton(context),
                 onPressed: _start,
                 child: const Text('Try Again'),
               ),
@@ -560,6 +562,7 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
         action: _skip == null
             ? null
             : FilledButton.tonal(
+              style: AppTheme.tonalButton(context),
                 onPressed: _skip,
                 child: const Text('Continue without an edition'),
               ),

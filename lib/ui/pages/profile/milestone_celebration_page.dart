@@ -8,9 +8,11 @@ import 'package:read_stats/data/models/goal.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/goal_achievement_service.dart';
 import 'package:read_stats/data/services/milestone_service.dart';
+import 'package:read_stats/data/utils/contrast.dart';
 import 'package:read_stats/domain/badges.dart';
 import 'package:read_stats/domain/reading_stats.dart';
 import 'package:read_stats/domain/seasons.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/goals_summary.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 import 'package:read_stats/ui/widgets/season_mark.dart';
@@ -677,8 +679,12 @@ class _MilestoneCelebrationPageState extends State<MilestoneCelebrationPage>
     final cs = theme.colorScheme;
     final hero = _hero;
     final tierColor = hero.color ?? cs.primary;
-    // White reads on every tier colour; the accent brings its own pairing.
-    final onTierColor = hero.color == null ? cs.onPrimary : Colors.white;
+    // The button in the medal's own colour, with whichever ink reads on it;
+    // the accent brings its own pairing.
+    final buttonColor = hero.color ?? cs.accentFill;
+    final onButtonColor = hero.color == null
+        ? cs.onPrimary
+        : inkOn(buttonColor);
     // Honour the OS "reduce motion" switch: the ring is already full and
     // everything fades in — no pop, shockwave, confetti, sheen, rise or
     // breathing.
@@ -850,13 +856,13 @@ class _MilestoneCelebrationPageState extends State<MilestoneCelebrationPage>
                           // Easing to the colour of the medal brought up,
                           // with the glow, rather than snapping.
                           child: TweenAnimationBuilder<Color?>(
-                            tween: ColorTween(end: tierColor),
+                            tween: ColorTween(end: buttonColor),
                             duration: const Duration(milliseconds: 420),
                             builder: (context, color, _) => FilledButton(
                               onPressed: () => Navigator.of(context).pop(),
                               style: FilledButton.styleFrom(
                                 backgroundColor: color,
-                                foregroundColor: onTierColor,
+                                foregroundColor: onButtonColor,
                                 minimumSize: const Size.fromHeight(52),
                                 textStyle: theme.textTheme.titleMedium
                                     ?.copyWith(fontWeight: FontWeight.w600),
@@ -936,7 +942,7 @@ class _MilestoneCelebrationPageState extends State<MilestoneCelebrationPage>
             c.eyebrow,
             textAlign: TextAlign.center,
             style: theme.textTheme.labelMedium?.copyWith(
-              color: tierColor,
+              color: cs.readable(tierColor),
               fontWeight: FontWeight.w700,
               letterSpacing: 1.6,
             ),

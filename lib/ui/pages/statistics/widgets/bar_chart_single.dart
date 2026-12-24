@@ -1,8 +1,10 @@
 import 'dart:math';
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/domain/chart_descriptions.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/chart_semantics.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
@@ -218,7 +220,7 @@ class _BarChartWidgetState extends State<BarChartWidget> {
                       Text(
                         'Total',
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: Theme.of(context).colorScheme.onSurface.withAlpha(120),
+                              color: Theme.of(context).colorScheme.mutedText,
                             ),
                       ),
                       Text(
@@ -237,7 +239,7 @@ class _BarChartWidgetState extends State<BarChartWidget> {
                         Text(
                           widget.averageLabel ?? 'Avg',
                           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                color: Theme.of(context).colorScheme.onSurface.withAlpha(120),
+                                color: Theme.of(context).colorScheme.mutedText,
                               ),
                         ),
                         Text(
@@ -350,9 +352,9 @@ class _BarChartWidgetState extends State<BarChartWidget> {
                                       return BarTooltipItem(
                                         formatted,
                                         TextStyle(
-                                          color: Theme.of(context).colorScheme.onSurface.withAlpha(
-                                                isTouched ? 255 : 160,
-                                              ),
+                                          color: isTouched
+                                              ? Theme.of(context).colorScheme.onSurface
+                                              : Theme.of(context).colorScheme.mutedText,
                                           fontWeight: isTouched ? FontWeight.bold : FontWeight.normal,
                                           fontSize: isTouched ? 12 : 10,
                                         ),

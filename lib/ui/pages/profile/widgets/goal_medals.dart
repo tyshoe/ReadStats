@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-
 import 'package:read_stats/domain/badges.dart';
 import 'package:read_stats/domain/reading_stats.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 // ── Goal tile (progress ring + tiered medal) ──────────────────────────────────
 
@@ -40,7 +40,7 @@ class GoalTile extends StatelessWidget {
         : theme.colorScheme.surfaceContainerHighest.withAlpha(80);
     final iconColor = started ? tierColor! : muted.withAlpha(75);
     final labelColor =
-        started ? theme.colorScheme.onSurface : muted.withAlpha(130);
+        started ? theme.colorScheme.onSurface : theme.colorScheme.mutedText;
 
     return Semantics(
       // What the medal's colour and dimming show.
@@ -256,7 +256,7 @@ class GoalDetailSheet extends StatelessWidget {
                           ? Icons.workspace_premium_rounded
                           : Icons.lock_open_rounded,
                       size: 14,
-                      color: headColor,
+                      color: theme.colorScheme.readable(headColor),
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -266,7 +266,7 @@ class GoalDetailSheet extends StatelessWidget {
                               ? 'Not earned yet'
                               : 'Unranked',
                       style: theme.textTheme.labelMedium?.copyWith(
-                        color: headColor,
+                        color: theme.colorScheme.readable(headColor),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -294,7 +294,7 @@ class GoalDetailSheet extends StatelessWidget {
                         text: '${goal.formatValue(remaining ?? 0)} ',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: accent,
+                          color: theme.colorScheme.accentText,
                         ),
                       ),
                       TextSpan(
@@ -348,7 +348,7 @@ class GoalDetailSheet extends StatelessWidget {
                           TextSpan(
                             text: goal.formatShortValue(current),
                             style: theme.textTheme.labelSmall?.copyWith(
-                              color: accent,
+                              color: theme.colorScheme.accentText,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -383,7 +383,8 @@ class GoalDetailSheet extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.verified_rounded, size: 18, color: headColor),
+                    Icon(Icons.verified_rounded, size: 18,
+                        color: theme.colorScheme.readable(headColor)),
                     const SizedBox(width: 6),
                     Text(
                       // A one-off is earned rather than maxed; what keeps it
@@ -392,7 +393,7 @@ class GoalDetailSheet extends StatelessWidget {
                           ? 'Earned · ${goal.formatValue(current)} so far'
                           : 'Maxed out — ${goal.formatValue(current)} total',
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: headColor,
+                        color: theme.colorScheme.readable(headColor),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -451,7 +452,7 @@ class GoalDetailSheet extends StatelessWidget {
                         goal.formatShortValue(t.threshold),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: isNext
-                              ? accent
+                              ? theme.colorScheme.accentText
                               : theme.colorScheme.onSurfaceVariant,
                           fontWeight:
                               isNext ? FontWeight.w600 : FontWeight.normal,

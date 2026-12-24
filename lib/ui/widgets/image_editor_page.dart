@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:read_stats/data/models/cover_shape.dart';
 import 'package:read_stats/data/services/image_files.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Full-screen crop editor. The user pans, pinch-zooms and rotates the image
@@ -556,7 +557,7 @@ class _ImageEditorPageState extends State<ImageEditorPage> {
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
                         color: _shape == option.shape
-                            ? cs.primary
+                            ? cs.accentFill
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(12),
                       ),

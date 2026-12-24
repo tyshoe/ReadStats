@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/domain/chart_descriptions.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// Ranked list of the authors with the most finished books. Each entry must
@@ -95,7 +96,7 @@ class _AuthorRow extends StatelessWidget {
           child: Text(
             '$rank',
             style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurface.withAlpha(120),
+              color: theme.colorScheme.mutedText,
               fontWeight: FontWeight.bold,
             ),
           ),

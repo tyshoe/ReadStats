@@ -5,6 +5,7 @@ import 'package:read_stats/data/services/import_export_service.dart';
 import 'package:read_stats/data/services/milestone_service.dart';
 import 'package:read_stats/ui/pages/settings/widgets/backup_numbers.dart';
 import 'package:read_stats/ui/pages/settings/widgets/progress_steps.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// Restores a backup in one sheet, from asking to the end: what the backup
@@ -317,7 +318,7 @@ class _RestoreSheetState extends State<_RestoreSheet> {
     final theme = Theme.of(context);
     Widget button(String label, VoidCallback? onPressed) => FilledButton(
           onPressed: onPressed,
-          style: FilledButton.styleFrom(backgroundColor: theme.primaryColor),
+          style: FilledButton.styleFrom(backgroundColor: theme.colorScheme.accentFill),
           child: Text(label),
         );
     final made = _madeLabel();

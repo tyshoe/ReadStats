@@ -1,6 +1,8 @@
 import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:read_stats/domain/chart_descriptions.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 class RatingSummaryWidget extends StatelessWidget {
@@ -75,7 +77,7 @@ class RatingSummaryWidget extends StatelessWidget {
                       Text(
                         '$totalRatings ${totalRatings == 1 ? 'rating' : 'ratings'}',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(context).colorScheme.onSurface.withAlpha(153),
+                              color: Theme.of(context).colorScheme.mutedText,
                             ),
                         textAlign: TextAlign.center,
                       ),
@@ -146,7 +148,7 @@ class RatingSummaryWidget extends StatelessWidget {
                               child: Text(
                                 '$count ($pct%)',
                                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: Theme.of(context).colorScheme.onSurface.withAlpha(153),
+                                      color: Theme.of(context).colorScheme.mutedText,
                                     ),
                               ),
                             ),

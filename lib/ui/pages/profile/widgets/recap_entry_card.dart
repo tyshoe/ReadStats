@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// The shared body of the monthly and yearly recap entries on Profile: a row
 /// with a chevron at full width, or a stacked tile when the two share a row.
@@ -43,7 +44,11 @@ class RecapEntryCard extends StatelessWidget {
       decoration: BoxDecoration(color: iconBackground, shape: BoxShape.circle),
       child: Icon(icon, size: 19, color: accent),
     );
-    final pill = _NewPill(color: accent, textColor: pillTextColor);
+    final pill = _NewPill(
+      // Behind small text, the accent is the shade that carries it.
+      color: pillTextColor == null ? theme.colorScheme.accentFill : accent,
+      textColor: pillTextColor,
+    );
     final titleText = Text(
       title,
       maxLines: 1,

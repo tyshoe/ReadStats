@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/cover_shape.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_picker_sheet.dart';
 
@@ -92,7 +93,7 @@ class RatedBooksCard extends StatelessWidget {
                     children: [
                       Text(title,
                           style: theme.textTheme.bodySmall
-                              ?.copyWith(color: muted.withAlpha(153))),
+                              ?.copyWith(color: theme.colorScheme.mutedText)),
                       const SizedBox(height: 4),
                       Row(
                         children: [

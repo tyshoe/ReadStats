@@ -153,7 +153,7 @@ class WrappedType {
         fontSize: 12,
         fontWeight: FontWeight.w800,
         letterSpacing: 2.2,
-        color: color ?? Colors.white.withValues(alpha: 0.75),
+        color: color ?? Colors.white.withValues(alpha: 0.88),
       );
 
   static TextStyle headline(BuildContext context, {double size = 32}) =>
@@ -181,7 +181,7 @@ class WrappedType {
         height: 1.2,
       );
 
-  static TextStyle body(BuildContext context, {double alpha = 0.78}) =>
+  static TextStyle body(BuildContext context, {double alpha = 0.88}) =>
       _base(context).copyWith(
         fontSize: 16,
         fontWeight: FontWeight.w500,
@@ -189,7 +189,7 @@ class WrappedType {
         color: Colors.white.withValues(alpha: alpha),
       );
 
-  static TextStyle caption(BuildContext context, {double alpha = 0.62}) =>
+  static TextStyle caption(BuildContext context, {double alpha = 0.85}) =>
       _base(context).copyWith(
         fontSize: 13,
         fontWeight: FontWeight.w500,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/goal.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// The color of a met goal: green, unless the accent is itself green-ish,
 /// where "done" would read as merely accented — then blue.
@@ -284,7 +285,7 @@ class GoalsSummary extends StatelessWidget {
                   Text(
                     goals.isEmpty ? 'Set a goal' : 'Manage',
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: accent,
+                      color: theme.colorScheme.accentText,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

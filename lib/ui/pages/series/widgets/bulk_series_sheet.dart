@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
 import 'package:read_stats/data/repositories/series_repository.dart';
 import 'package:read_stats/data/utils/series_title.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// Puts the selected books into one series, numbered in the order they were
 /// selected — drag to change it. For books whose titles don't say their
@@ -169,7 +169,7 @@ class _BulkSeriesSheetState extends State<_BulkSeriesSheet> {
                 FilledButton(
                   onPressed: _saving || _name.isEmpty ? null : _save,
                   style: FilledButton.styleFrom(
-                    backgroundColor: theme.primaryColor,
+                    backgroundColor: theme.colorScheme.accentFill,
                   ),
                   child: const Text('Save'),
                 ),

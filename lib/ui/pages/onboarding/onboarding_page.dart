@@ -953,6 +953,7 @@ class _SupportContent extends StatelessWidget {
                 icon: const Icon(FluentIcons.drink_coffee_24_regular, size: 20),
                 label: const Text('Buy Me a Coffee'),
                 style: FilledButton.styleFrom(
+backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 24,
                     vertical: 16,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// What picking an edition did to one field (or a pair, like an audiobook's
 /// hours and minutes): what the reader had before and what the edition put
@@ -154,7 +155,7 @@ class ChangeNote extends StatelessWidget {
     // Replaced is the one worth checking, so it gets amber — "look here",
     // not red's "something's wrong" — toned for the theme like the accent.
     final mark = added
-        ? theme.colorScheme.primary
+        ? theme.colorScheme.accentText
         : ColorScheme.fromSeed(
             seedColor: Colors.amber,
             brightness: theme.brightness,

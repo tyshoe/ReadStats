@@ -14,6 +14,7 @@ import 'package:read_stats/ui/pages/sessions/widgets/session_pages_field.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/session_position_field.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/session_shelf_picker.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/field_decoration.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
@@ -468,7 +469,7 @@ class _PostSessionPageState extends State<PostSessionPage> {
                                   Text(
                                     widget.book['author'] as String,
                                     style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme.colorScheme.onSurface.withAlpha(140),
+                                      color: theme.colorScheme.mutedText,
                                     ),
                                   ),
                                 const SizedBox(height: 6),
@@ -666,7 +667,7 @@ class _PostSessionPageState extends State<PostSessionPage> {
                       child: FilledButton(
                         onPressed: _isSaving ? null : _save,
                         style: FilledButton.styleFrom(
-                          backgroundColor: accent,
+                          backgroundColor: theme.colorScheme.accentFill,
                           minimumSize: const Size.fromHeight(48),
                         ),
                         child: _isSaving

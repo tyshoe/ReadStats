@@ -298,7 +298,7 @@ class _RankRow extends StatelessWidget {
             style: WrappedType.title(
               context,
               size: 15,
-            ).copyWith(color: Colors.white.withValues(alpha: 0.6)),
+            ).copyWith(color: Colors.white.withValues(alpha: 0.85)),
           ),
         ),
         WrappedCover(
@@ -680,7 +680,7 @@ class _Medal extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = rank <= 3
         ? _colors[rank - 1]
-        : Colors.white.withValues(alpha: 0.6);
+        : Colors.white.withValues(alpha: 0.85);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1159,7 +1159,7 @@ class _AuthorRow extends StatelessWidget {
               style: WrappedType.title(
                 context,
                 size: 15,
-              ).copyWith(color: Colors.white.withValues(alpha: 0.6)),
+              ).copyWith(color: Colors.white.withValues(alpha: 0.85)),
             ),
           ),
           Expanded(

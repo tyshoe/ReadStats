@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/recap_cover.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// The books the month finished: the best of them set apart as the book of
 /// the month, when one clearly is, and the rest standing on a shelf.
@@ -242,7 +243,7 @@ class _RereadMark extends StatelessWidget {
       semanticsLabel: 'Finished $times times',
       style: theme.textTheme.labelSmall?.copyWith(
         fontWeight: FontWeight.w800,
-        color: theme.colorScheme.primary,
+        color: theme.colorScheme.accentText,
       ),
     );
   }

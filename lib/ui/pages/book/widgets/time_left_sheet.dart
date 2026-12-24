@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/domain/time_left.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// Shows how the book page's "time left" was worked out: the read and unread
 /// parts of the book, then the sum one step at a time, each result carried
@@ -213,7 +214,7 @@ class _StepRow extends StatelessWidget {
               height: 24,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: last ? cs.primary : cs.surfaceContainerHighest,
+                color: last ? cs.accentFill : cs.surfaceContainerHighest,
                 shape: BoxShape.circle,
               ),
               child: Text(
@@ -251,7 +252,7 @@ class _StepRow extends StatelessWidget {
             result,
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w800,
-              color: last ? cs.primary : null,
+              color: last ? cs.accentText : null,
             ),
           ),
         ],

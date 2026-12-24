@@ -1,6 +1,7 @@
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// The reader's review, four lines until tapped open; with none yet, a
@@ -94,7 +95,7 @@ class _BookReviewSectionState extends State<BookReviewSection> {
                     Text(
                       _expanded ? 'Show less' : 'Read more',
                       style: theme.textTheme.labelLarge?.copyWith(
-                        color: cs.primary,
+                        color: cs.accentText,
                       ),
                     ),
                   ],

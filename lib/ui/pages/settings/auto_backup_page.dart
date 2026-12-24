@@ -11,6 +11,7 @@ import 'package:read_stats/ui/pages/settings/widgets/backup_numbers.dart';
 import 'package:read_stats/ui/pages/settings/widgets/backup_result.dart';
 import 'package:read_stats/ui/pages/settings/widgets/progress_steps.dart';
 import 'package:read_stats/ui/pages/settings/widgets/restore_sheet.dart';
+import 'package:read_stats/ui/themes/app_theme.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/drive_logo.dart';
 import 'package:read_stats/ui/widgets/import_progress_dialog.dart';
@@ -824,6 +825,7 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
                       const SizedBox(height: 12),
                       // Asks first, beside the library it would replace.
                       FilledButton.tonalIcon(
+                        style: AppTheme.tonalButton(context),
                         onPressed:
                             status.running ? null : () => _restore(backup),
                         icon: const Icon(Icons.settings_backup_restore),

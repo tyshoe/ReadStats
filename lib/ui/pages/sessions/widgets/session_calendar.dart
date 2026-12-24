@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/domain/reading_stats.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// One month of reading as a habit calendar, weeks starting on Sunday. The
@@ -221,7 +222,7 @@ class SessionsCalendar extends StatelessWidget {
       // At the run's end — or the month's last row, for a run that goes on
       // into the next: the count there is the run so far.
       final labelled = !joinsBelow || isLastRow;
-      final foreground = live ? scheme.primary : scheme.onSurfaceVariant;
+      final foreground = live ? scheme.accentText : scheme.onSurfaceVariant;
       const cap = Radius.circular(_pillWidth / 2);
 
       return Semantics(
@@ -338,7 +339,7 @@ class SessionsCalendar extends StatelessWidget {
 
     final Color color;
     if (isRead || isToday) {
-      color = scheme.primary;
+      color = scheme.accentText;
     } else if (isFuture) {
       color = scheme.onSurface.withValues(alpha: 0.3);
     } else {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 const Map<int, String> bookTypeNames = {
   1: "Paperback",
@@ -74,13 +75,13 @@ class _BookTypeOption extends StatelessWidget {
       onTap: onTap,
       contentPadding: EdgeInsets.zero,
       leading: selected
-          ? Icon(Icons.check, color: accentColor)
+          ? Icon(Icons.check, color: Theme.of(context).colorScheme.accentText)
           : const SizedBox(width: 24), // keep alignment
       title: Text(
         label,
         style: TextStyle(
           fontSize: 16,
-          color: selected ? accentColor : textColor,
+          color: selected ? Theme.of(context).colorScheme.accentText : textColor,
         ),
       ),
     );

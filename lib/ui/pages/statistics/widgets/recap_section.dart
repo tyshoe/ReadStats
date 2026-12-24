@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// One chapter of the recap: a numbered heading run out to a hairline, then
 /// its content. The numbers count only the chapters a month has, so a month
@@ -43,7 +44,7 @@ class RecapSection extends StatelessWidget {
               ExcludeSemantics(
                 child: Text(
                   number.toString().padLeft(2, '0'),
-                  style: label?.copyWith(color: cs.primary),
+                  style: label?.copyWith(color: cs.accentText),
                 ),
               ),
               const SizedBox(width: 10),

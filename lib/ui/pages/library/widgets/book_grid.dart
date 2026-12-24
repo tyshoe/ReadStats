@@ -1,5 +1,7 @@
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 
 class BookGridItem extends StatelessWidget {
@@ -146,7 +148,7 @@ Widget _textPlaceholder(ThemeData theme, Map<String, dynamic> book) {
         Text(
           book['author'],
           style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.6),
+            color: theme.colorScheme.mutedText,
           ),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,

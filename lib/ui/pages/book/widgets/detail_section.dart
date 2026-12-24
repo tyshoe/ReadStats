@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 
 /// A section title on the book page, with an optional link at the end
@@ -47,13 +48,13 @@ class DetailHeading extends StatelessWidget {
                       Text(
                         trailing!,
                         style: theme.textTheme.labelLarge?.copyWith(
-                          color: theme.colorScheme.primary,
+                          color: theme.colorScheme.accentText,
                         ),
                       ),
                       Icon(
                         Icons.chevron_right,
                         size: 18,
-                        color: theme.colorScheme.primary,
+                        color: theme.colorScheme.accentText,
                       ),
                     ],
                   ),

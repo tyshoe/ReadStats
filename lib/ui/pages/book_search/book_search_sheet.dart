@@ -11,6 +11,8 @@ import 'package:read_stats/ui/pages/book_search/edition_picker_page.dart';
 import 'package:read_stats/ui/pages/book_search/widgets/search_result_tile.dart';
 import 'package:read_stats/ui/pages/book_search/widgets/search_start_view.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/themes/app_theme.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
 class BookSearchSheet extends StatefulWidget {
@@ -446,6 +448,7 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
               ),
               const SizedBox(height: 20),
               FilledButton.tonal(
+                style: AppTheme.tonalButton(context),
                 onPressed: () => _search(_searchController.text),
                 child: const Text('Try Again'),
               ),
@@ -525,11 +528,11 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
                       Text(
                         'Sort: ${_sort.label}',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.primary,
+                          color: theme.colorScheme.accentText,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
-                      Icon(Icons.arrow_drop_down, size: 18, color: theme.colorScheme.primary),
+                      Icon(Icons.arrow_drop_down, size: 18, color: theme.colorScheme.accentText),
                     ],
                   ),
                 ),
@@ -633,6 +636,7 @@ class _NoResults extends StatelessWidget {
             if (filtered) ...[
               const SizedBox(height: 16),
               FilledButton.tonal(
+                style: AppTheme.tonalButton(context),
                 onPressed: onSearchAll,
                 child: const Text('Search Everything'),
               ),

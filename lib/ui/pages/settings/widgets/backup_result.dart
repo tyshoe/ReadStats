@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/services/auto_backup_service.dart';
 import 'package:read_stats/ui/pages/settings/widgets/restore_sheet.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/top_notice.dart';
 
 /// How a backup ended, in words: "Backed up to Google Drive" and what went
@@ -66,7 +67,7 @@ class ResultPanel extends StatelessWidget {
     final (background, foreground, icon) = switch (tone) {
       ResultTone.success => (
           colors.primary.withAlpha(30),
-          colors.primary,
+          colors.accentText,
           Icons.check_circle,
         ),
       ResultTone.error => (

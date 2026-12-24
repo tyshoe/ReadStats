@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/domain/library_completeness.dart';
 import 'package:read_stats/ui/pages/library/widgets/segment_bar.dart';
 import 'package:read_stats/ui/pages/series/widgets/series_strip.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/edition_completeness.dart';
 
 /// How each way a book can be tied to Open Library looks and reads, the
@@ -249,7 +250,9 @@ class _StateRow extends StatelessWidget {
                       Text(
                         '$count',
                         style: theme.textTheme.titleMedium?.copyWith(
-                          color: none ? cs.onSurfaceVariant : style.color,
+                          color: none
+                              ? cs.onSurfaceVariant
+                              : cs.readable(style.color),
                           fontWeight: FontWeight.w800,
                         ),
                       ),

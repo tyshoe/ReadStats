@@ -14,6 +14,7 @@ import 'package:read_stats/ui/pages/sessions/widgets/live_timer_routes.dart';
 import 'package:read_stats/ui/pages/settings/settings_page.dart';
 import 'package:read_stats/ui/pages/statistics/statistics_page.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/nav_tabs.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:stylish_bottom_bar/stylish_bottom_bar.dart';
@@ -203,16 +204,16 @@ class _NavigationMenuState extends State<NavigationMenu> {
             },
             indicatorColor: accent.withValues(alpha: .15),
             selectedIconTheme: IconThemeData(color: accent, size: 28),
-            unselectedIconTheme: const IconThemeData(
-              color: Colors.grey,
+            unselectedIconTheme: IconThemeData(
+              color: theme.colorScheme.mutedText,
               size: 28,
             ),
             selectedLabelTextStyle: theme.textTheme.labelMedium?.copyWith(
-              color: accent,
+              color: theme.colorScheme.accentText,
               fontWeight: FontWeight.w600,
             ),
             unselectedLabelTextStyle: theme.textTheme.labelMedium?.copyWith(
-              color: Colors.grey,
+              color: theme.colorScheme.mutedText,
             ),
             destinations: [
               for (final (icon, label) in navTabs)
@@ -275,7 +276,7 @@ class _NavigationMenuState extends State<NavigationMenu> {
                     ),
                     child: StylishBottomBar(
                       items: navBarItems(
-                        accent,
+                        Theme.of(context).colorScheme,
                         settings.navStyleNotifier.value,
                       ),
                       currentIndex: _activeTabIndex,

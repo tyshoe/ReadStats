@@ -19,6 +19,7 @@ import 'package:read_stats/ui/pages/sessions/widgets/session_shelf_picker.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/time_range_calculator.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/themes/app_theme.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/book_picker_sheet.dart';
 import 'package:read_stats/ui/widgets/book_selector_tile.dart';
@@ -845,7 +846,7 @@ class _SessionFormPageState extends State<SessionFormPage> {
               child: FilledButton(
                 onPressed: _selectedBook == null ? null : _saveSession,
                 style: FilledButton.styleFrom(
-                  backgroundColor: accentColor,
+                  backgroundColor: theme.colorScheme.accentFill,
                   disabledBackgroundColor: accentColor.withValues(alpha: 0.4),
                   minimumSize: const Size.fromHeight(48),
                 ),

@@ -18,6 +18,7 @@ import 'package:read_stats/ui/pages/book_search/widgets/isbn_scanner_view.dart';
 import 'package:read_stats/ui/pages/book_search/widgets/scan_queue.dart';
 import 'package:read_stats/ui/pages/book_search/widgets/scan_review_sheet.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
@@ -483,7 +484,7 @@ class _BookScannerPageState extends State<BookScannerPage> {
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? theme.colorScheme.primary
+              ? theme.colorScheme.accentFill
               : Colors.black.withValues(alpha: 0.55),
         ),
         foregroundColor: WidgetStateProperty.resolveWith(

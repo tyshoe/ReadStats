@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/domain/series_progress.dart';
 import 'package:read_stats/ui/pages/series/widgets/series_strip.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
@@ -50,7 +51,7 @@ class SeriesRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.6);
+    final muted = theme.colorScheme.mutedText;
     final allSelected =
         books.isNotEmpty && books.every((b) => isSelected(b['id'] as int));
     final author = progress.author;
@@ -350,7 +351,7 @@ class SeriesGridTile extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                     decoration: BoxDecoration(
-                      color: theme.colorScheme.primary,
+                      color: theme.colorScheme.accentFill,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(

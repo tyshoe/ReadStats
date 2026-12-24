@@ -7,6 +7,7 @@ import 'package:read_stats/ui/pages/profile/widgets/recap_entry_card.dart';
 import 'package:read_stats/ui/pages/statistics/monthly_recap_page.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_page.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_style.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// The way into the recaps on Profile: the newest yearly one beside last
@@ -179,7 +180,7 @@ class _RecapsCardState extends State<RecapsCard> {
       child: Text(
         'Past years',
         style: theme.textTheme.bodyMedium?.copyWith(
-          color: widget.accent,
+          color: theme.colorScheme.accentText,
           fontWeight: FontWeight.w600,
         ),
       ),

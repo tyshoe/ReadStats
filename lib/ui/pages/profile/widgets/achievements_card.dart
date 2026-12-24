@@ -4,6 +4,7 @@ import 'package:read_stats/domain/reading_activity.dart';
 import 'package:read_stats/domain/reading_stats.dart';
 import 'package:read_stats/domain/seasons.dart';
 import 'package:read_stats/ui/pages/profile/activity_page.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/season_mark.dart';
 
 /// Profile's Achievements section: the medals most recently earned, lifetime
@@ -90,7 +91,7 @@ class AchievementsCard extends StatelessWidget {
                   Text(
                     'See all',
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: accent,
+                      color: theme.colorScheme.accentText,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

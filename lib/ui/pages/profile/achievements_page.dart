@@ -6,6 +6,7 @@ import 'package:read_stats/domain/reading_stats.dart';
 import 'package:read_stats/domain/seasons.dart';
 import 'package:read_stats/ui/pages/profile/seasons_page.dart';
 import 'package:read_stats/ui/pages/profile/widgets/goal_medals.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
@@ -115,10 +116,10 @@ class AchievementsPage extends StatelessWidget {
           title: const Text('Achievements'),
           bottom: TabBar(
             indicatorColor: accent,
-            labelColor: accent,
+            labelColor: theme.colorScheme.accentText,
             dividerColor: theme.dividerColor.withAlpha(128),
             dividerHeight: .25,
-            unselectedLabelColor: theme.colorScheme.onSurface.withAlpha(160),
+            unselectedLabelColor: theme.colorScheme.mutedText,
             tabs: const [
               Tab(height: 40, text: 'Seasons'),
               Tab(height: 40, text: 'Lifetime'),

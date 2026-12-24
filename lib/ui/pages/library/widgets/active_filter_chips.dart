@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// One filter that is narrowing the Library, as a chip that removes it.
 class ActiveFilter {
@@ -64,7 +65,7 @@ class ActiveFilterChips extends StatelessWidget {
                 label: const Text('Clear all'),
                 onPressed: onClearAll,
                 labelStyle: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.primary,
+                  color: colors.accentText,
                   fontWeight: FontWeight.w600,
                 ),
                 backgroundColor: Colors.transparent,

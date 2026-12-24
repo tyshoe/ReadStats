@@ -35,7 +35,7 @@ class ReviewBookHeader extends StatelessWidget {
     // Over the darkened art the text is white; without art, the theme's.
     final strong = onArt ? Colors.white : cs.onSurface;
     final muted = onArt
-        ? Colors.white.withValues(alpha: 0.8)
+        ? Colors.white.withValues(alpha: 0.85)
         : cs.onSurfaceVariant;
     final author = (book['author'] as String? ?? '').trim();
     final (typeIcon, _) = bookTypeDetails(book['book_type_id'] as int?);
@@ -85,7 +85,8 @@ class ReviewBookHeader extends StatelessWidget {
                               ColoredBox(color: cs.surfaceContainerHighest),
                         ),
                       ),
-                      ColoredBox(color: Colors.black.withValues(alpha: 0.45)),
+                      // Enough that the text reads over a white cover.
+                      ColoredBox(color: Colors.black.withValues(alpha: 0.6)),
                     ],
                   )
                 : DecoratedBox(

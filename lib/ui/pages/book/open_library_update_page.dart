@@ -5,6 +5,8 @@ import 'package:read_stats/data/models/cover_shape.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
 import 'package:read_stats/data/services/open_library_update_service.dart';
+import 'package:read_stats/ui/themes/app_theme.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/edition_completeness.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
@@ -136,6 +138,7 @@ class _OpenLibraryUpdatePageState extends State<OpenLibraryUpdatePage> {
         title: "Couldn't reach Open Library",
         text: _error!,
         action: FilledButton.tonal(
+          style: AppTheme.tonalButton(context),
           onPressed: _check,
           child: const Text('Try again'),
         ),
@@ -531,7 +534,7 @@ class _ChangeRowState extends State<_ChangeRow> {
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
                   _expanded ? 'Show less' : 'Show all',
-                  style: theme.textTheme.labelLarge?.copyWith(color: cs.primary),
+                  style: theme.textTheme.labelLarge?.copyWith(color: cs.accentText),
                 ),
               ),
             ),
@@ -677,13 +680,13 @@ class _RadioLabel extends StatelessWidget {
         Icon(
           selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
           size: 20,
-          color: selected ? cs.primary : cs.onSurfaceVariant,
+          color: selected ? cs.accentText : cs.onSurfaceVariant,
         ),
         const SizedBox(width: 6),
         Text(
           label,
           style: theme.textTheme.labelMedium?.copyWith(
-            color: selected ? cs.primary : cs.onSurfaceVariant,
+            color: selected ? cs.accentText : cs.onSurfaceVariant,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ),
         ),

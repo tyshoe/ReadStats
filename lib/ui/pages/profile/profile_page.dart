@@ -26,6 +26,7 @@ import 'package:read_stats/ui/pages/profile/widgets/top_books_card.dart';
 import 'package:read_stats/ui/pages/profile/widgets/top_books_layout_sheet.dart';
 import 'package:read_stats/ui/pages/sessions/goals_page.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/goals_summary.dart';
 import 'package:read_stats/ui/widgets/hero_stats.dart';
 import 'package:read_stats/ui/widgets/image_editor_page.dart';
@@ -185,7 +186,6 @@ class _ProfilePageState extends State<ProfilePage> {
     final controller = TextEditingController(
       text: widget.settingsViewModel.profileNameNotifier.value,
     );
-    final accent = widget.settingsViewModel.accentColorNotifier.value;
 
     final name = await showDialog<String>(
       context: context,
@@ -209,7 +209,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, controller.text),
-            style: TextButton.styleFrom(foregroundColor: accent),
+            style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.accentText),
             child: const Text('Save'),
           ),
         ],
@@ -656,11 +656,11 @@ class _ProfilePageState extends State<ProfilePage> {
                       ? Text(
                           initials,
                           style: theme.textTheme.headlineSmall?.copyWith(
-                            color: accent,
+                            color: theme.colorScheme.accentText,
                             fontWeight: FontWeight.bold,
                           ),
                         )
-                      : Icon(Icons.person, size: 40, color: accent)),
+                      : Icon(Icons.person, size: 40, color: theme.colorScheme.accentText)),
             ),
           Positioned(
             right: -4,
@@ -673,7 +673,11 @@ class _ProfilePageState extends State<ProfilePage> {
                 border:
                     Border.all(color: theme.scaffoldBackgroundColor, width: 2),
               ),
-              child: const Icon(Icons.camera_alt, size: 12, color: Colors.white),
+              child: Icon(
+                Icons.camera_alt,
+                size: 12,
+                color: theme.colorScheme.onPrimary,
+              ),
             ),
           ),
         ],
@@ -858,7 +862,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     child: Text(
                       'See all',
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: accent,
+                        color: theme.colorScheme.accentText,
                         fontWeight: FontWeight.w600,
                       ),
                     ),

@@ -3,6 +3,7 @@ import 'package:read_stats/data/models/book_type.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/domain/library_filter.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
@@ -641,7 +642,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
                     child: Text(
                       title.toUpperCase(),
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: _colors.onSurface.withAlpha(120),
+                        color: _colors.mutedText,
                         letterSpacing: 1.2,
                       ),
                     ),
@@ -651,7 +652,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
                   Text(
                     value,
                     style: theme.textTheme.labelMedium?.copyWith(
-                      color: _colors.primary,
+                      color: _colors.accentText,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -696,7 +697,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.labelLarge?.copyWith(
-                        color: _colors.primary,
+                        color: _colors.accentText,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -794,7 +795,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
       label: Text(label),
       onPressed: onTap,
       labelStyle: theme.textTheme.bodySmall?.copyWith(
-        color: _colors.primary,
+        color: _colors.accentText,
         fontWeight: FontWeight.w600,
       ),
       labelPadding: const EdgeInsets.symmetric(horizontal: 8),
@@ -1439,7 +1440,7 @@ class _SortFilterViewState extends State<_SortFilterView> {
         trailing: TextButton(
           onPressed: _toggleAll,
           style: TextButton.styleFrom(
-            foregroundColor: _colors.primary,
+            foregroundColor: _colors.accentText,
             textStyle: theme.textTheme.labelMedium?.copyWith(
               fontWeight: FontWeight.w600,
             ),

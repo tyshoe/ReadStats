@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/data/models/cover_shape.dart';
+import 'package:read_stats/data/utils/contrast.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 
@@ -369,10 +370,7 @@ class _DayCell extends StatelessWidget {
 
   /// How many books the day had, including any past the three drawn.
   Widget _countBadge(int count) {
-    final fg =
-        ThemeData.estimateBrightnessForColor(accentColor) == Brightness.light
-        ? Colors.black
-        : Colors.white;
+    final fg = inkOn(accentColor);
     return Container(
       constraints: const BoxConstraints(minWidth: 14),
       padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),

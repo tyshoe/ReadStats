@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
 
@@ -35,7 +36,7 @@ class BookSelectorTile extends StatelessWidget {
     final book = this.book;
     final coverPath = book?['cover_path'] as String?;
     final author = book?['author'] as String?;
-    final muted = theme.colorScheme.onSurface.withAlpha(140);
+    final muted = theme.colorScheme.mutedText;
 
     return Material(
       color: theme.colorScheme.surfaceContainerHighest,
@@ -101,7 +102,7 @@ class BookSelectorTile extends StatelessWidget {
                 Icon(
                   trailingIcon,
                   size: 20,
-                  color: theme.colorScheme.onSurface.withAlpha(100),
+                  color: theme.colorScheme.mutedText,
                 ),
               ],
             ),

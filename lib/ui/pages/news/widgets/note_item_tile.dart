@@ -7,6 +7,7 @@ import 'package:read_stats/ui/pages/news/changes_page.dart';
 import 'package:read_stats/ui/pages/news/note_destinations.dart';
 import 'package:read_stats/ui/pages/news/widgets/note_item_summary.dart';
 import 'package:read_stats/ui/pages/news/widgets/note_picture.dart';
+import 'package:read_stats/ui/themes/app_theme.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 /// One thing an update brought. Closed, it says what in a line; open, it shows
@@ -130,6 +131,7 @@ class _Details extends StatelessWidget {
                   children: [
                     if (destination != null)
                       FilledButton.tonal(
+                        style: AppTheme.tonalButton(context),
                         onPressed: () {
                           AnalyticsService.instance.noteItemOpened(item.open!);
                           destination.open(context);

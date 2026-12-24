@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-
 import 'package:read_stats/domain/series_progress.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 
 /// The colour of a finished book's marks: the green a met goal turns — or
@@ -253,7 +253,7 @@ class SeriesStrip extends StatelessWidget {
         icon = Icons.do_not_disturb_on;
       case SeriesSlotState.toRead:
         border = isNext ? null : Border.all(color: outline);
-        fg = isNext ? (onImage ? Colors.white : cs.primary) : muted;
+        fg = isNext ? (onImage ? Colors.white : cs.accentText) : muted;
       case SeriesSlotState.missing:
         fill = isNext
             ? null
@@ -261,8 +261,8 @@ class SeriesStrip extends StatelessWidget {
                 ? Colors.white.withValues(alpha: 0.08)
                 : cs.surfaceContainerHighest.withValues(alpha: 0.5));
         fg = isNext
-            ? (onImage ? Colors.white : cs.primary)
-            : muted.withValues(alpha: 0.7);
+            ? (onImage ? Colors.white : cs.accentText)
+            : (onImage ? muted : cs.mutedText);
         if (!compact) icon = slot.isPlanned ? Icons.schedule : Icons.add;
     }
     return Container(

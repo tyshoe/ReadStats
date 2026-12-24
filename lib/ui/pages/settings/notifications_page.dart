@@ -4,6 +4,7 @@ import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/notification_prefs_store.dart';
 import 'package:read_stats/data/services/notification_service.dart';
 import 'package:read_stats/ui/themes/app_theme.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
@@ -473,10 +474,10 @@ class _DayToggle extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: selected ? Theme.of(context).primaryColor : null,
+            color: selected ? Theme.of(context).colorScheme.accentFill : null,
             border: Border.all(
               color: selected
-                  ? Theme.of(context).primaryColor
+                  ? Theme.of(context).colorScheme.accentFill
                   : colors.outlineVariant,
             ),
           ),

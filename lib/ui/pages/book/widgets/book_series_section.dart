@@ -3,6 +3,7 @@ import 'package:read_stats/data/utils/series_title.dart';
 import 'package:read_stats/domain/series_progress.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
 import 'package:read_stats/ui/pages/series/widgets/series_strip.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 
 /// The series [book] belongs to: how far through it the reader is, every
@@ -70,7 +71,9 @@ class BookSeriesSection extends StatelessWidget {
                   Text(
                     done ? 'Complete' : '${series.read} of $total read',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: done ? finishedColor : cs.onSurfaceVariant,
+                      color: done
+                          ? cs.readable(finishedColor)
+                          : cs.onSurfaceVariant,
                       fontWeight: done ? FontWeight.w700 : null,
                     ),
                   ),
@@ -168,7 +171,7 @@ class BookSeriesSection extends StatelessWidget {
                     '$label · ${SeriesProgress.label(next.position)}'
                         .toUpperCase(),
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: cs.primary,
+                      color: cs.accentText,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.6,
                     ),

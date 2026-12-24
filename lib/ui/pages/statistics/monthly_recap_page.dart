@@ -582,6 +582,7 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
               icon: const Icon(FluentIcons.share_16_filled, size: 18),
               label: Text('Share ${_recap.monthNameOnly}'),
               style: FilledButton.styleFrom(
+backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
                 minimumSize: const Size.fromHeight(48),
               ),
             ),

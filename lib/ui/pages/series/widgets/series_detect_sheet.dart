@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-
 import 'package:read_stats/data/repositories/series_repository.dart';
 import 'package:read_stats/data/utils/series_title.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// A book whose title names a series it isn't linked to yet.
 class _Found {
@@ -141,7 +141,7 @@ class _SeriesDetectSheetState extends State<_SeriesDetectSheet> {
               FilledButton(
                 onPressed: _saving || _selectedCount == 0 ? null : _link,
                 style: FilledButton.styleFrom(
-                  backgroundColor: theme.primaryColor,
+                  backgroundColor: theme.colorScheme.accentFill,
                 ),
                 child: Text('Link ($_selectedCount)'),
               ),
@@ -184,7 +184,7 @@ class _SeriesDetectSheetState extends State<_SeriesDetectSheet> {
                   subtitle: Text(
                     '${f.parsed.series} #${SeriesTitle.formatPosition(f.parsed.position)}',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.primary,
+                      color: theme.colorScheme.accentText,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/recap_cover.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// The recap's cover page: the month's books fanned out over a blur of the
 /// one it is best remembered for, the month's name set large beneath them,
@@ -76,7 +77,7 @@ class RecapHero extends StatelessWidget {
                 overline,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: cs.primary,
+                  color: cs.accentText,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1.8,
                 ),

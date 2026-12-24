@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 void showDateFormatPicker(BuildContext context, SettingsViewModel settingsViewModel) {
   final theme = Theme.of(context);
@@ -109,13 +110,13 @@ class _DateFormatOption extends StatelessWidget {
       onTap: onSelect,
       contentPadding: EdgeInsets.zero,
       leading: isSelected
-          ? Icon(Icons.check, color: accentColor)
+          ? Icon(Icons.check, color: Theme.of(context).colorScheme.accentText)
           : const SizedBox(width: 24),
       title: Text(
         _getFormattedDate(currentDate, format),
         style: TextStyle(
           fontSize: 16,
-          color: isSelected ? accentColor : textColor,
+          color: isSelected ? Theme.of(context).colorScheme.accentText : textColor,
         ),
       ),
     );

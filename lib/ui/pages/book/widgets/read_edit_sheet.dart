@@ -7,6 +7,7 @@ import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/domain/read_moves.dart';
 import 'package:read_stats/ui/pages/book/widgets/rating_favorite_row.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/reading_dates_row.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/read_text.dart';
 
 /// One read from a book's reading history, to correct or delete: its dates,
@@ -225,7 +226,7 @@ class _ReadEditSheetState extends State<_ReadEditSheet> {
                           ? _save
                           : null,
                       style: FilledButton.styleFrom(
-                        backgroundColor: theme.primaryColor,
+                        backgroundColor: theme.colorScheme.accentFill,
                       ),
                       child: const Text('Save'),
                     ),

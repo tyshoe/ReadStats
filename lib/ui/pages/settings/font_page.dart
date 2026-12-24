@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/ui/pages/library/widgets/book_row.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
 class FontSelectionPage extends StatefulWidget {
@@ -121,7 +122,7 @@ class _FontSelectionPageState extends State<FontSelectionPage> {
                     Text(
                       'PREVIEW',
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: colors.onSurface.withAlpha(120),
+                        color: colors.mutedText,
                         letterSpacing: 1.2,
                       ),
                     ),
@@ -262,12 +263,12 @@ class _FontOption extends StatelessWidget {
                       fontName,
                       fontSize: 16,
                       fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                      color: isSelected ? colors.primary : colors.onSurface,
+                      color: isSelected ? colors.accentText : colors.onSurface,
                     ),
                   ),
                 ),
                 if (isSelected)
-                  Icon(Icons.check_circle_rounded, color: colors.primary, size: 20),
+                  Icon(Icons.check_circle_rounded, color: colors.accentText, size: 20),
               ],
             ),
           ),

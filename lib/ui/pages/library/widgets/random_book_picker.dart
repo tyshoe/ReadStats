@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
@@ -408,7 +409,7 @@ class _CoverCard extends StatelessWidget {
           Text(
             book['author'] ?? '',
             style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.6),
+              color: theme.colorScheme.mutedText,
             ),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,

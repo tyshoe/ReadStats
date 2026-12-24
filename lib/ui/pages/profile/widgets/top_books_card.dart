@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/services/top_books_store.dart';
 import 'package:read_stats/ui/pages/profile/widgets/top_books_grid.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// The reader's top books on Profile: this year's or all time's, laid out
 /// as they chose. Tapping the covers or Rank opens the list to rank; the
@@ -89,7 +90,7 @@ class _TopBooksCardState extends State<TopBooksCard> {
                           child: Text(
                             'Rank',
                             style: theme.textTheme.bodyMedium?.copyWith(
-                              color: widget.accent,
+                              color: theme.colorScheme.accentText,
                               fontWeight: FontWeight.w600,
                             ),
                           ),

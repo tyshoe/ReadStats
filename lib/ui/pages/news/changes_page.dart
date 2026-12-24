@@ -5,6 +5,7 @@ import 'package:read_stats/data/models/app_note.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/ui/pages/news/widgets/note_item_summary.dart';
 import 'package:read_stats/ui/pages/news/widgets/note_picture.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
@@ -361,7 +362,7 @@ class _Switch extends StatelessWidget {
           button: true,
           selected: selected,
           child: Material(
-            color: selected ? cs.primary : Colors.transparent,
+            color: selected ? cs.accentFill : Colors.transparent,
             shape: const StadiumBorder(),
             clipBehavior: Clip.antiAlias,
             animationDuration: Duration.zero,

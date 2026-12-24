@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import 'package:read_stats/ui/pages/book/widgets/rating_favorite_row.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
 
@@ -33,7 +34,7 @@ class BookRow extends StatelessWidget {
     final rating = (book['rating'] as num?)?.toDouble();
     final hasRating = rating != null && rating > 0;
     final coverPath = book['cover_path'] as String?;
-    final mutedColor = theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.6);
+    final mutedColor = theme.colorScheme.mutedText;
 
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 4),

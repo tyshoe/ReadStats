@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/shelf.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// The four shelves side by side, the chosen one filled: where the book goes
 /// once the session is saved.
@@ -46,7 +47,7 @@ class SessionShelfPicker extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     decoration: BoxDecoration(
                       color: selectedShelfId == shelf.id
-                          ? cs.primary
+                          ? cs.accentFill
                           : Colors.transparent,
                       borderRadius: BorderRadius.circular(12),
                     ),

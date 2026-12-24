@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
 import 'package:read_stats/ui/pages/book/widgets/detail_section.dart';
+import 'package:read_stats/ui/themes/app_theme.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// The book's links to Open Library — the work (the book in every edition)
@@ -72,6 +73,7 @@ class BookOpenLibrarySection extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
                         child: FilledButton.tonalIcon(
+                          style: AppTheme.tonalButton(context),
                           onPressed: onUpdate,
                           icon: const Icon(Icons.sync, size: 18),
                           label: const Text('Update from Open Library'),
@@ -131,6 +133,7 @@ class _NotLinked extends StatelessWidget {
           if (onLink != null) ...[
             const SizedBox(height: 12),
             FilledButton.tonalIcon(
+              style: AppTheme.tonalButton(context),
               onPressed: onLink,
               icon: const Icon(Icons.link, size: 18),
               label: const Text('Link to Open Library'),

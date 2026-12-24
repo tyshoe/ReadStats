@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/domain/library_completeness.dart';
 import 'package:read_stats/ui/pages/library/widgets/library_overview.dart';
 import 'package:read_stats/ui/pages/library/widgets/link_states.dart';
+import 'package:read_stats/ui/themes/app_theme.dart';
 
 /// Where Open Library checking stands on Library health.
 typedef OpenLibraryCheckState = ({
@@ -178,6 +179,7 @@ class DetailsPotentialCard extends StatelessWidget {
                     )
                   else if (check.toCheck > 0)
                     FilledButton.tonalIcon(
+                      style: AppTheme.tonalButton(context),
                       onPressed: onCheck,
                       icon: const Icon(Icons.manage_search, size: 18),
                       label: Text(

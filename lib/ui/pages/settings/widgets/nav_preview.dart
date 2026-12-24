@@ -29,7 +29,6 @@ class NavPreview extends StatelessWidget {
       builder: (context, _) {
         final style = settingsViewModel.navStyleNotifier.value;
         final startupTab = settingsViewModel.defaultTabNotifier.value;
-        final accent = settingsViewModel.accentColorNotifier.value;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -73,7 +72,7 @@ class NavPreview extends StatelessWidget {
               borderRadius:
                   const BorderRadius.vertical(bottom: Radius.circular(12)),
               child: StylishBottomBar(
-                items: navBarItems(accent, style),
+                items: navBarItems(Theme.of(context).colorScheme, style),
                 currentIndex: startupTab,
                 onTap: (index) => settingsViewModel.setDefaultTab(index),
                 option: AnimatedBarOptions(

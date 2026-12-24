@@ -4,6 +4,7 @@ import 'package:read_stats/data/services/import_export_service.dart';
 import 'package:read_stats/data/services/milestone_service.dart';
 import 'package:read_stats/ui/pages/settings/widgets/progress_steps.dart';
 import 'package:read_stats/ui/pages/settings/widgets/restore_sheet.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
 
 /// Imports another app's library in one sheet, on top of the one the reader
@@ -291,7 +292,9 @@ class _ImportSheetState extends State<_ImportSheet> {
     final theme = Theme.of(context);
     Widget button(String label, VoidCallback? onPressed) => FilledButton(
       onPressed: onPressed,
-      style: FilledButton.styleFrom(backgroundColor: theme.primaryColor),
+      style: FilledButton.styleFrom(
+        backgroundColor: theme.colorScheme.accentFill,
+      ),
       child: Text(label),
     );
     final from = 'Import from ${widget.source.label}';
@@ -518,11 +521,7 @@ class _ImportSheetState extends State<_ImportSheet> {
           color: colors.error,
           size: 22,
         ),
-        _ => Icon(
-          Icons.schedule,
-          color: colors.onSurfaceVariant.withAlpha(120),
-          size: 22,
-        ),
+        _ => Icon(Icons.schedule, color: colors.mutedText, size: 22),
       };
 
   static String _shelfLabel(int shelfId) => switch (shelfId) {

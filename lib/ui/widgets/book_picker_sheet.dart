@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
 
@@ -231,12 +232,11 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
   }
 
   Widget _groupHeader(ThemeData theme, _GroupHeader header) {
-    final accent = theme.colorScheme.primary;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
       child: Row(
         children: [
-          Icon(header.group.icon, size: 16, color: accent),
+          Icon(header.group.icon, size: 16, color: theme.colorScheme.accentText),
           const SizedBox(width: 8),
           Flexible(
             child: Semantics(
@@ -246,7 +246,7 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.labelLarge?.copyWith(
-                  color: accent,
+                  color: theme.colorScheme.accentText,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -319,6 +319,7 @@ class _BookPickerSheetState extends State<_BookPickerSheet> {
                     icon: const Icon(Icons.shuffle, size: 18),
                     label: const Text('Surprise me'),
                     style: FilledButton.styleFrom(
+backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       visualDensity: VisualDensity.compact,
                     ),

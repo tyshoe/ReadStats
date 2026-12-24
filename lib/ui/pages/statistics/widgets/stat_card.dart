@@ -1,6 +1,8 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/cover_shape.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 class StatCard extends StatelessWidget {
   final String title;
@@ -54,7 +56,7 @@ class StatCard extends StatelessWidget {
                       Text(
                         title,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurface.withAlpha(153),
+                          color: theme.colorScheme.mutedText,
                         ),
                       ),
                       const SizedBox(height: 4),

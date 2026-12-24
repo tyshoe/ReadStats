@@ -7,6 +7,7 @@ import 'package:read_stats/data/repositories/session_repository.dart';
 import 'package:read_stats/domain/read_history.dart';
 import 'package:read_stats/ui/pages/sessions/session_form_page.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/read_text.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
@@ -329,7 +330,7 @@ class _BookSessionsContentState extends State<BookSessionsContent> {
               const SizedBox(height: 4),
               Text('Log a session to see it here.',
                   style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7))),
+                      color: theme.colorScheme.mutedText)),
             ],
           ),
         ),

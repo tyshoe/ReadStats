@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:read_stats/data/models/top_books_layout.dart';
 import 'package:read_stats/domain/badges.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 
 /// Ranked covers, each place the same book-cover shape — square audiobook art
@@ -283,11 +284,12 @@ class TopBooksGrid extends StatelessWidget {
     final theme = Theme.of(context);
     final medal = filled ? _medal(i) : null;
     final color = medal ??
-        (i == 0 && filled ? accent : theme.colorScheme.onSurfaceVariant);
+        (i == 0 && filled ? theme.colorScheme.accentText : theme.colorScheme.onSurfaceVariant);
     final text = Text(
       '${i + 1}',
       style: (big ? theme.textTheme.titleSmall : theme.textTheme.labelMedium)
-          ?.copyWith(fontWeight: FontWeight.w700, color: color),
+          ?.copyWith(fontWeight: FontWeight.w700,
+              color: theme.colorScheme.readable(color)),
     );
     if (medal == null) return text;
     return Row(

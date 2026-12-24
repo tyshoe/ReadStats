@@ -20,6 +20,7 @@ import 'package:read_stats/ui/pages/statistics/widgets/top_authors_chart.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/when_you_read_chart.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/year_summary.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/masonry.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/read_text.dart';
@@ -125,7 +126,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
           title.toUpperCase(),
           semanticsLabel: title,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurface.withAlpha(120),
+                color: Theme.of(context).colorScheme.mutedText,
                 letterSpacing: 1.2,
               ),
         ),
@@ -437,7 +438,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                 size: 16,
                 color: selected
                     ? theme.colorScheme.onPrimaryContainer
-                    : theme.colorScheme.onSurface.withAlpha(140),
+                    : theme.colorScheme.mutedText,
               ),
             ),
           ),

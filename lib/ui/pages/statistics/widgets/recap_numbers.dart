@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// The month in three big figures, set straight on the page with hairlines
 /// between them — no cards, so they read as the cover's subtitle rather than
@@ -140,14 +141,18 @@ class RecapNumbers extends StatelessWidget {
                           ? Icons.arrow_upward_rounded
                           : Icons.arrow_downward_rounded,
                       size: 12,
-                      color: delta > 0 ? _rise : cs.onSurfaceVariant,
+                      color: delta > 0
+                          ? cs.readable(_rise)
+                          : cs.onSurfaceVariant,
                     ),
                   Text(
                     delta == 0
                         ? 'Same as ${recap.previousMonthName}'
                         : '${delta.abs()}% vs ${recap.previousMonthName}',
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: delta > 0 ? _rise : cs.onSurfaceVariant,
+                      color: delta > 0
+                          ? cs.readable(_rise)
+                          : cs.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

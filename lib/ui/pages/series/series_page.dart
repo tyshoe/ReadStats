@@ -16,6 +16,7 @@ import 'package:read_stats/ui/pages/series/widgets/series_order_controls.dart';
 import 'package:read_stats/ui/pages/series/widgets/series_overview.dart';
 import 'package:read_stats/ui/pages/series/widgets/series_strip.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_picker_sheet.dart';
@@ -747,7 +748,7 @@ class _SeriesPageState extends State<SeriesPage> {
         style: theme.textTheme.titleSmall?.copyWith(
           fontWeight: FontWeight.w700,
           color: faded
-              ? theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6)
+              ? theme.colorScheme.mutedText
               : theme.colorScheme.onSurfaceVariant,
         ),
       ),
@@ -770,7 +771,7 @@ class _SeriesPageState extends State<SeriesPage> {
           seriesFinishedColor(cs),
         ),
       Shelf.currentlyReading =>
-        (Icons.menu_book_rounded, 'Reading', cs.primary),
+        (Icons.menu_book_rounded, 'Reading', cs.accentText),
       Shelf.unfinished =>
         (Icons.do_not_disturb_on, 'Unfinished', cs.onSurfaceVariant),
       _ => (Icons.bookmark, 'Want to read', cs.onSurfaceVariant),
@@ -1028,7 +1029,7 @@ class _SeriesPageState extends State<SeriesPage> {
               const SizedBox(width: 14),
               Text('Add a book',
                   style: theme.textTheme.bodyLarge?.copyWith(
-                      color: theme.colorScheme.primary,
+                      color: theme.colorScheme.accentText,
                       fontWeight: FontWeight.w600)),
             ],
           ),

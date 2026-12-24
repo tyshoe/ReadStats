@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-
 import 'package:read_stats/data/models/notification_pref.dart' show kAllWeekdays;
 import 'package:read_stats/data/utils/reading_clock.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// When in the week and when in the day reading happens, in one picture: a
 /// track per weekday running through the reading day, shaded where the
@@ -66,7 +66,7 @@ class WhenYouReadChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurface.withAlpha(120);
+    final muted = theme.colorScheme.mutedText;
 
     var maxCell = 0;
     for (final row in grid) {
@@ -151,7 +151,7 @@ class WhenYouReadChart extends StatelessWidget {
 
   Widget _buildRow(ThemeData theme, int day, int maxCell,
       {required bool isPeak}) {
-    final muted = theme.colorScheme.onSurface.withAlpha(120);
+    final muted = theme.colorScheme.mutedText;
     final labelStyle = theme.textTheme.labelSmall?.copyWith(
       color: isPeak ? theme.colorScheme.onSurface : muted,
       fontWeight: isPeak ? FontWeight.bold : null,
@@ -209,7 +209,7 @@ class WhenYouReadChart extends StatelessWidget {
 
   Widget _buildAxis(ThemeData theme) {
     final style = theme.textTheme.labelSmall?.copyWith(
-      color: theme.colorScheme.onSurface.withAlpha(120),
+      color: theme.colorScheme.mutedText,
       fontSize: 10,
     );
     return Padding(

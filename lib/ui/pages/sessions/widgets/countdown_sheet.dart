@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:read_stats/data/services/reading_timer_service.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// A countdown as chosen in the sheet: how long it runs, and what it does when
 /// it gets there. A [duration] of [Duration.zero] clears an existing countdown.
@@ -263,7 +264,7 @@ class _CountdownSheetState extends State<_CountdownSheet> {
               child: FilledButton(
                 onPressed: () => _pop(Duration(minutes: _minutes)),
                 style: FilledButton.styleFrom(
-                  backgroundColor: widget.accent,
+                  backgroundColor: theme.colorScheme.accentFill,
                   minimumSize: const Size.fromHeight(52),
                   textStyle: theme.textTheme.titleSmall
                       ?.copyWith(fontWeight: FontWeight.w600),
@@ -345,7 +346,7 @@ class _ChoiceTile extends StatelessWidget {
     );
 
     return Material(
-      color: selected ? accent : cs.surfaceContainerHighest,
+      color: selected ? theme.colorScheme.accentFill : cs.surfaceContainerHighest,
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
       child: Semantics(

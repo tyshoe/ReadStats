@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:read_stats/data/utils/contrast.dart';
 import 'package:read_stats/ui/widgets/reduced_motion.dart';
 
 class PieChartWidget extends StatelessWidget {
@@ -147,10 +148,16 @@ class PieChartWidget extends StatelessWidget {
                             titlePositionPercentageOffset: 0.75,
                             showTitle: (displayData[sectionIndices[i]]['book_count'] as int) * 100 / total >= 10,
                             title: '${((displayData[sectionIndices[i]]['book_count'] as int) * 100 / total).round()}%',
-                            titleStyle: const TextStyle(
+                            titleStyle: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                              // Some slices are see-through, over the card.
+                              color: inkOn(
+                                Color.alphaBlend(
+                                  colorFor(sectionIndices[i]),
+                                  theme.colorScheme.surfaceContainerLow,
+                                ),
+                              ),
                             ),
                           ),
                       ],

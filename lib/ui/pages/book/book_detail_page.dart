@@ -49,6 +49,7 @@ import 'package:read_stats/ui/pages/sessions/session_form_page.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/live_timer_routes.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/reading_dates_row.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/themes/app_theme.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
 import 'package:read_stats/ui/widgets/book_type.dart';
@@ -674,7 +675,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
     // Over the darkened art the text is white; without art, the theme's.
     final strong = onArt ? Colors.white : cs.onSurface;
     final muted = onArt
-        ? Colors.white.withValues(alpha: 0.75)
+        ? Colors.white.withValues(alpha: 0.85)
         : cs.onSurfaceVariant;
     final narrator = _isAudio
         ? (_book['narrator'] as String? ?? '').trim()
@@ -719,8 +720,9 @@ class _BookDetailPageState extends State<BookDetailPage> {
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            Colors.black.withValues(alpha: 0.5),
-                            Colors.black.withValues(alpha: 0.4),
+                            // Enough that the text reads over a white cover.
+                            Colors.black.withValues(alpha: 0.6),
+                            Colors.black.withValues(alpha: 0.6),
                             cs.surface,
                             cs.surface,
                           ],
@@ -935,7 +937,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
                 Text(
                   'Rate',
                   style: theme.textTheme.labelLarge?.copyWith(
-                    color: strong.withValues(alpha: 0.75),
+                    color: strong.withValues(alpha: 0.85),
                   ),
                 ),
               ],
@@ -1019,6 +1021,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
           onPressed: () =>
               controller.isOpen ? controller.close() : controller.open(),
           style: FilledButton.styleFrom(
+backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
             minimumSize: const Size.fromHeight(height),
             shape: shape,
           ),
@@ -1070,7 +1073,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
             Expanded(
               child: FilledButton.tonalIcon(
                 onPressed: _readAgain,
-                style: primaryStyle,
+                style: primaryStyle.merge(AppTheme.tonalButton(context)),
                 icon: readAgainIcon,
                 label: readAgainLabel,
               ),

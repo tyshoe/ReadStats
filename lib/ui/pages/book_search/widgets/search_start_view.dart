@@ -1,5 +1,6 @@
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:read_stats/ui/themes/readable_colors.dart';
 
 /// The search screen before a search: the reader's recent searches (those
 /// matching what's typed so far) right under the search box, or tips for
@@ -120,7 +121,7 @@ class SearchAddBar extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: onScan,
                   style: FilledButton.styleFrom(
-                    backgroundColor: accent,
+                    backgroundColor: theme.colorScheme.accentFill,
                     minimumSize: const Size.fromHeight(48),
                   ),
                   icon: const Icon(
