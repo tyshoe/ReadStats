@@ -1,0 +1,121 @@
+table book_tags
+  column book_id INTEGER primary key 1
+  column tag_id INTEGER primary key 2
+  foreign key book_id -> books(id) on delete CASCADE on update NO ACTION
+  foreign key tag_id -> tags(id) on delete CASCADE on update NO ACTION
+  index idx_book_tags_tag_id (tag_id)
+table book_types (autoincrement)
+  column id INTEGER primary key 1
+  column name TEXT not null
+table books (autoincrement)
+  column author TEXT
+  column book_type_id INTEGER
+  column cover_path TEXT
+  column cover_shape INTEGER not null default 0
+  column date_added DATETIME default CURRENT_TIMESTAMP
+  column date_finished DATETIME
+  column date_purchased DATETIME
+  column date_started DATETIME
+  column description TEXT
+  column duration_minutes INTEGER default 0
+  column edition_publisher TEXT
+  column edition_year INTEGER
+  column first_published INTEGER
+  column id INTEGER primary key 1
+  column is_favorite INTEGER default 0
+  column isbn TEXT
+  column language TEXT
+  column narrator TEXT
+  column open_library_edition_key TEXT
+  column open_library_key TEXT
+  column page_count INTEGER default 0
+  column price_paid REAL
+  column rating REAL default NULL
+  column series_id INTEGER
+  column series_position REAL
+  column series_timeline REAL
+  column shelf_id INTEGER not null default 2
+  column title TEXT
+  column user_review TEXT
+  column word_count INTEGER default 0
+  foreign key book_type_id -> book_types(id) on delete NO ACTION on update NO ACTION
+  foreign key series_id -> series(id) on delete SET NULL on update NO ACTION
+  foreign key shelf_id -> shelves(id) on delete NO ACTION on update NO ACTION
+  index idx_books_date_finished (date_finished)
+  index idx_books_series_id (series_id)
+table deleted_books
+  column data TEXT not null
+  column deleted_at TEXT not null
+  column id INTEGER primary key 1
+table goal_target_changes (autoincrement)
+  column effective_from TEXT not null
+  column goal_id INTEGER not null
+  column id INTEGER primary key 1
+  column target INTEGER not null
+  foreign key goal_id -> goals(id) on delete CASCADE on update NO ACTION
+  index idx_goal_target_changes_goal (goal_id, effective_from)
+table goals (autoincrement)
+  column created_at TEXT not null
+  column id INTEGER primary key 1
+  column metric TEXT not null
+  column period TEXT not null
+  column target INTEGER not null
+  unique (metric, period)
+table planner_books (autoincrement)
+  column book_id INTEGER not null
+  column date_added TEXT not null
+  column id INTEGER primary key 1
+  column sort_order INTEGER not null default 0
+  foreign key book_id -> books(id) on delete CASCADE on update NO ACTION
+  index idx_planner_books_book_id (book_id)
+table reads (autoincrement)
+  column book_id INTEGER not null
+  column created_at TEXT not null
+  column finished_at TEXT
+  column id INTEGER primary key 1
+  column rating REAL
+  column review TEXT
+  column started_at TEXT
+  column status INTEGER not null
+  foreign key book_id -> books(id) on delete CASCADE on update NO ACTION
+  index idx_reads_book_id (book_id)
+table series (autoincrement)
+  column id INTEGER primary key 1
+  column name TEXT not null
+  column reading_order INTEGER not null default 0
+  unique (name NOCASE)
+table series_placeholders (autoincrement)
+  column id INTEGER primary key 1
+  column position REAL not null
+  column series_id INTEGER not null
+  column timeline REAL
+  column title TEXT
+  foreign key series_id -> series(id) on delete CASCADE on update NO ACTION
+  unique (series_id, position)
+table sessions (autoincrement)
+  column book_id INTEGER
+  column date DATETIME
+  column duration_minutes INTEGER
+  column end_page INTEGER
+  column end_position INTEGER
+  column id INTEGER primary key 1
+  column notes TEXT
+  column pages_read INTEGER
+  column read_id INTEGER
+  column start_page INTEGER
+  column start_position INTEGER
+  foreign key book_id -> books(id) on delete CASCADE on update NO ACTION
+  foreign key read_id -> reads(id) on delete SET NULL on update NO ACTION
+  index idx_sessions_book_id (book_id)
+  index idx_sessions_date (date)
+  index idx_sessions_read_id (read_id)
+table shelves (autoincrement)
+  column id INTEGER primary key 1
+  column is_system INTEGER not null default 0
+  column name TEXT not null
+  column sort_order INTEGER not null default 0
+table tags (autoincrement)
+  column color INTEGER default 0
+  column id INTEGER primary key 1
+  column name TEXT not null
+  unique (name)

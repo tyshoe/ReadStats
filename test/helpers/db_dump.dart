@@ -1,9 +1,13 @@
 import 'package:read_stats/data/database/database_helper.dart';
+import 'package:sqflite/sqflite.dart';
 
 /// Every row of every table, by table name and in primary key order, for
-/// comparing a whole library before and after something.
-Future<Map<String, List<Map<String, Object?>>>> dumpLibrary() async {
-  final db = await DatabaseHelper().database;
+/// comparing a whole library before and after something. The app's own
+/// library, or [of] another database.
+Future<Map<String, List<Map<String, Object?>>>> dumpLibrary({
+  Database? of,
+}) async {
+  final db = of ?? await DatabaseHelper().database;
   final tables = await db.rawQuery(
     "SELECT name FROM sqlite_master WHERE type = 'table' "
     "AND name NOT LIKE 'sqlite_%' AND name <> 'android_metadata' "
