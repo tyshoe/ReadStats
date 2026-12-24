@@ -618,8 +618,12 @@ class _ProfilePageState extends State<ProfilePage> {
       widget.settingsViewModel.profileAvatarNotifier.value,
     );
 
-    return GestureDetector(
+    return Semantics(
+      button: true,
+      label: 'Change profile picture',
+      child: GestureDetector(
       onTap: _editAvatar,
+      child: ExcludeSemantics(
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -664,6 +668,8 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
         ],
+      ),
+      ),
       ),
     );
   }

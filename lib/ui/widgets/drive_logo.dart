@@ -13,6 +13,7 @@ class DriveLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Image.asset(
         asset,
+        excludeFromSemantics: true,
         width: size,
         height: size,
         fit: BoxFit.contain,

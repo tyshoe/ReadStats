@@ -81,6 +81,7 @@ class StatCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4),
                   child: Image.file(
                     File(coverPath!),
+                    excludeFromSemantics: true,
                     width: _coverWidth,
                     height: _coverHeight,
                     fit: BoxFit.cover,

@@ -69,7 +69,9 @@ class UpNextCover extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
+            // The stand-in's printed title would be the label over again.
+            ExcludeSemantics(
+              child: SizedBox(
               width: width,
               height: width * 1.5,
               child: cover != null && cover.isNotEmpty
@@ -89,6 +91,7 @@ class UpNextCover extends StatelessWidget {
                       borderRadius: BorderRadius.circular(6),
                       child: placeholder,
                     ),
+              ),
             ),
             if (_length() case final length?)
               Padding(

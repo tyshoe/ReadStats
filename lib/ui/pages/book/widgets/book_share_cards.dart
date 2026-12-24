@@ -234,6 +234,7 @@ class _CoverCard extends StatelessWidget {
         ],
         ShareCover(
           book: book,
+          semanticLabel: title ? null : book.title,
           maxWidth: env.box.width * 0.86,
           maxHeight: math.min(env.box.height - taken, 372),
         ),
@@ -277,6 +278,7 @@ class _ReadingNowCard extends StatelessWidget {
         const SizedBox(height: 15),
         ShareCover(
           book: book,
+          semanticLabel: title ? null : book.title,
           maxWidth: env.box.width * 0.86,
           maxHeight: env.box.height - taken,
         ),
@@ -454,7 +456,12 @@ class _BookLine extends StatelessWidget {
     final book = data.book;
     return Row(
       children: [
-        ShareCover(book: book, maxWidth: 62, maxHeight: 84),
+        ShareCover(
+          book: book,
+          semanticLabel: null,
+          maxWidth: 62,
+          maxHeight: 84,
+        ),
         const SizedBox(width: 14),
         Expanded(
           child: Column(

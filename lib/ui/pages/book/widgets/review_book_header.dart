@@ -79,6 +79,7 @@ class ReviewBookHeader extends StatelessWidget {
                         ),
                         child: Image.file(
                           File(cover),
+                          excludeFromSemantics: true,
                           fit: BoxFit.cover,
                           errorBuilder: (_, _, _) =>
                               ColoredBox(color: cs.surfaceContainerHighest),

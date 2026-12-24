@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/cover_shape.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
 import 'package:read_stats/ui/pages/share/share_look.dart';
+import 'package:read_stats/ui/widgets/book_cover.dart';
 
 // The pieces share cards are built from, so a book, a month and a ranking
 // come out looking like one family. They take their colors from a ShareLook,
@@ -64,9 +65,14 @@ class ShareCover extends StatelessWidget {
   final double maxHeight;
   final bool shadow;
 
+  /// See [CoverSemantics.label]: the title too when the reader has turned it
+  /// off on the card.
+  final String? semanticLabel;
+
   const ShareCover({
     super.key,
     required this.book,
+    required this.semanticLabel,
     required this.maxWidth,
     required this.maxHeight,
     this.shadow = true,
@@ -83,40 +89,43 @@ class ShareCover extends StatelessWidget {
     final size = sizeOf(book, maxWidth, maxHeight);
     final radius = BorderRadius.circular((size.width * 0.04).clamp(2, 9));
     final jacket = _Jacket(book: book, width: size.width);
-    return Container(
-      width: size.width,
-      height: size.height,
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: shadow
-            ? [
-                // A wide one to lift it, a tight one where it would touch.
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.32),
-                  blurRadius: size.width * 0.18,
-                  offset: Offset(0, size.width * 0.08),
-                ),
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.24),
-                  blurRadius: size.width * 0.035,
-                  offset: Offset(0, size.width * 0.012),
-                ),
-              ]
-            : null,
-      ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: book.hasCover
-            ? Image.file(
-                File(book.coverPath!),
-                fit: BoxFit.cover,
-                filterQuality: FilterQuality.medium,
-                cacheWidth:
-                    (size.width * MediaQuery.devicePixelRatioOf(context))
-                        .round(),
-                errorBuilder: (_, _, _) => jacket,
-              )
-            : jacket,
+    return CoverSemantics(
+      label: semanticLabel,
+      child: Container(
+        width: size.width,
+        height: size.height,
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: shadow
+              ? [
+                  // A wide one to lift it, a tight one where it would touch.
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.32),
+                    blurRadius: size.width * 0.18,
+                    offset: Offset(0, size.width * 0.08),
+                  ),
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.24),
+                    blurRadius: size.width * 0.035,
+                    offset: Offset(0, size.width * 0.012),
+                  ),
+                ]
+              : null,
+        ),
+        child: ClipRRect(
+          borderRadius: radius,
+          child: book.hasCover
+              ? Image.file(
+                  File(book.coverPath!),
+                  fit: BoxFit.cover,
+                  filterQuality: FilterQuality.medium,
+                  cacheWidth:
+                      (size.width * MediaQuery.devicePixelRatioOf(context))
+                          .round(),
+                  errorBuilder: (_, _, _) => jacket,
+                )
+              : jacket,
+        ),
       ),
     );
   }
@@ -430,6 +439,7 @@ class ShareShelves extends StatelessWidget {
                 if (i < shown.length)
                   ShareCover(
                     book: shown[i],
+                    semanticLabel: shown[i].title,
                     maxWidth: width,
                     maxHeight: width * 1.5,
                   )
@@ -539,6 +549,7 @@ class ShareBrand extends StatelessWidget {
       children: [
         Image.asset(
           'assets/icon/readstats_white.png',
+          excludeFromSemantics: true,
           width: height,
           height: height,
           cacheWidth: 100,

@@ -4,10 +4,13 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/cover_shape.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
+import 'package:read_stats/ui/widgets/book_cover.dart';
 
 /// A book's cover as the recap draws it: in the book's own shape, with its
 /// initial on a tint when there is no art, so a coverless book still holds
 /// its place in a fan, on the shelf or in a slice of the time bar.
+///
+/// Never read out: wherever one stands, the recap also names the book in text.
 class RecapCover extends StatelessWidget {
   final RecapBook book;
   final double width;
@@ -37,6 +40,7 @@ class RecapCover extends StatelessWidget {
           ? placeholder
           : Image.file(
               File(path),
+              excludeFromSemantics: true,
               fit: BoxFit.cover,
               cacheWidth: (width * MediaQuery.devicePixelRatioOf(context))
                   .round(),
@@ -47,19 +51,22 @@ class RecapCover extends StatelessWidget {
       borderRadius: BorderRadius.circular(radius),
       child: art,
     );
-    if (!shadow) return clipped;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.28),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
-          ),
-        ],
+    if (!shadow) return CoverSemantics(label: null, child: clipped);
+    return CoverSemantics(
+      label: null,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(radius),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.28),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: clipped,
       ),
-      child: clipped,
     );
   }
 }
@@ -140,6 +147,7 @@ class RecapBackdrop extends StatelessWidget {
                     ),
                     child: Image.file(
                       File(path),
+                      excludeFromSemantics: true,
                       fit: BoxFit.cover,
                       // Blurred this far, a thumbnail looks the same as the
                       // full cover and costs nothing to decode.

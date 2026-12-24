@@ -378,16 +378,23 @@ class WrappedCover extends StatelessWidget {
   final double width;
   final WrappedPalette palette;
 
+  /// See [CoverSemantics.label].
+  final String? semanticLabel;
+
   const WrappedCover({
     super.key,
     required this.book,
+    required this.semanticLabel,
     required this.width,
     required this.palette,
   });
 
   @override
   Widget build(BuildContext context) {
-    final cover = _cover(context);
+    final cover = CoverSemantics(
+      label: semanticLabel,
+      child: _cover(context),
+    );
     // Finished more than once this year: listed once, marked with how often.
     if (book.timesFinished < 2) return cover;
     return Stack(
@@ -502,6 +509,7 @@ class WrappedTimesBadge extends StatelessWidget {
       ),
       child: Text(
         '×${book.timesFinished}',
+        semanticsLabel: 'finished ${book.timesFinished} times',
         style: WrappedType.caption(context).copyWith(
           fontSize: size,
           fontWeight: FontWeight.w800,
@@ -535,6 +543,7 @@ class WrappedBrand extends StatelessWidget {
       mainAxisAlignment: alignment,
       children: [
         Image.asset('assets/icon/readstats_white.png',
+            excludeFromSemantics: true,
             width: iconSize, height: iconSize),
         SizedBox(width: iconSize / 3),
         Text('ReadStats',

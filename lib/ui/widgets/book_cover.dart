@@ -26,15 +26,25 @@ class BookCoverHero extends StatelessWidget {
 
 /// How a screen reader hears a cover: as one picture called [label], or not
 /// at all when there is none — whatever it is drawn from, blur, art or
-/// stand-in.
-Widget _describedCover(String? label, Widget cover) => label == null
-    ? ExcludeSemantics(child: cover)
-    : Semantics(
-        image: true,
-        label: label,
-        excludeSemantics: true,
-        child: cover,
-      );
+/// stand-in. Every widget that draws a cover goes through this.
+class CoverSemantics extends StatelessWidget {
+  /// The book's title where nothing else names the book, null where the title
+  /// is already in text (or in a label) beside it.
+  final String? label;
+  final Widget child;
+
+  const CoverSemantics({super.key, required this.label, required this.child});
+
+  @override
+  Widget build(BuildContext context) => label == null
+      ? ExcludeSemantics(child: child)
+      : Semantics(
+          image: true,
+          label: label,
+          excludeSemantics: true,
+          child: child,
+        );
+}
 
 /// A book's cover, drawn in the shape the user framed it in.
 ///
@@ -44,9 +54,8 @@ Widget _describedCover(String? label, Widget cover) => label == null
 class BookCover extends StatelessWidget {
   final String path;
 
-  /// What a screen reader calls the cover: the book's title where nothing
-  /// else names the book, null where the title is already in text (or in a
-  /// label) beside it. Required, so every new cover makes the choice.
+  /// See [CoverSemantics.label]. Required, so every new cover makes the
+  /// choice.
   final String? semanticLabel;
 
   /// See CoverShape.portrait / coverShapeSquare.
@@ -68,9 +77,9 @@ class BookCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _describedCover(
-      semanticLabel,
-      ClipRRect(
+    return CoverSemantics(
+      label: semanticLabel,
+      child: ClipRRect(
         borderRadius: BorderRadius.circular(borderRadius),
         child: Image.file(
           File(path),
@@ -111,7 +120,7 @@ class BookCoverFill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      _describedCover(semanticLabel, _art());
+      CoverSemantics(label: semanticLabel, child: _art());
 
   Widget _art() {
     final file = File(path);

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/models/cover_shape.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
+import 'package:read_stats/ui/widgets/book_cover.dart';
 
 /// The recap's month as a calendar: each day read carries the cover of what was
 /// read on it, fanned out when there was more than one book, and the day a book
@@ -231,13 +232,21 @@ class _DayCell extends StatelessWidget {
         ),
       );
     } else {
-      area = Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned.fill(child: _buildStack(books, areaHeight)),
-          if (books.length > 1)
-            Positioned(top: -3, right: -2, child: _countBadge(books.length)),
-        ],
+      // Every book of the day, the ones past the three drawn too — so the
+      // count on the corner needn't be read.
+      area = CoverSemantics(
+        label: [
+          for (final book in books)
+            entry!.isFinished(book) ? '${book.title}, finished' : book.title,
+        ].join(', '),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(child: _buildStack(books, areaHeight)),
+            if (books.length > 1)
+              Positioned(top: -3, right: -2, child: _countBadge(books.length)),
+          ],
+        ),
       );
     }
 

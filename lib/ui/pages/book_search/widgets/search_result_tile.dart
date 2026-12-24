@@ -56,6 +56,7 @@ class SearchResultTile extends StatelessWidget {
                 child: result.thumbnailUrl != null
                     ? Image.network(
                         result.thumbnailUrl!,
+                        excludeFromSemantics: true,
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) => _placeholder(theme),
                       )

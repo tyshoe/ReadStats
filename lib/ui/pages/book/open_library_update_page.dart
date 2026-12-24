@@ -306,6 +306,7 @@ class _ComparedWith extends StatelessWidget {
                     ? Icon(Icons.auto_stories, color: muted)
                     : Image.network(
                         edition!.thumbnailUrl!,
+                        excludeFromSemantics: true,
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) =>
                             Icon(Icons.auto_stories, color: muted),
@@ -484,10 +485,11 @@ class _ChangeRowState extends State<_ChangeRow> {
   static bool _isLong(String? text) =>
       text != null && (text.length > 220 || '\n'.allMatches(text).length > 2);
 
-  Widget _yourCover() => Image.file(File(widget.coverPath!), fit: BoxFit.cover);
+  Widget _yourCover() => Image.file(File(widget.coverPath!), excludeFromSemantics: true, fit: BoxFit.cover);
 
   Widget _theirCover(Color muted) => Image.network(
     widget.change.value as String,
+    excludeFromSemantics: true,
     fit: BoxFit.cover,
     loadingBuilder: (context, child, progress) => progress == null
         ? child
@@ -592,6 +594,7 @@ class _ChangeRowState extends State<_ChangeRow> {
           Widget option(bool theirs) => Expanded(
             child: _CoverOption(
               label: theirs ? 'Open Library' : 'Yours',
+              spoken: theirs ? "Open Library's cover" : 'Your cover',
               selected: chosen == theirs,
               onTap: () => widget.onChanged(theirs),
               child: _Thumb(
@@ -761,12 +764,16 @@ class _TextOption extends StatelessWidget {
 /// One side of a changed cover: the cover, with its radio below.
 class _CoverOption extends StatelessWidget {
   final String label;
+
+  /// [label] with what the picture adds, for screen readers.
+  final String spoken;
   final bool selected;
   final VoidCallback onTap;
   final Widget child;
 
   const _CoverOption({
     required this.label,
+    required this.spoken,
     required this.selected,
     required this.onTap,
     required this.child,
@@ -780,7 +787,10 @@ class _CoverOption extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
-        child: Padding(
+        child: Semantics(
+          label: spoken,
+          excludeSemantics: true,
+          child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(
             children: [
@@ -792,6 +802,7 @@ class _CoverOption extends StatelessWidget {
               const SizedBox(height: 8),
               _RadioLabel(label: label, selected: selected),
             ],
+          ),
           ),
         ),
       ),

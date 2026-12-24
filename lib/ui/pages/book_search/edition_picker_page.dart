@@ -748,6 +748,7 @@ class _EditionTile extends StatelessWidget {
                       borderRadius: BorderRadius.circular(4),
                       child: Image.network(
                         url,
+                        excludeFromSemantics: true,
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) => _placeholder(theme),
                       ),
@@ -889,6 +890,7 @@ class _GeneralTile extends StatelessWidget {
                       borderRadius: BorderRadius.circular(4),
                       child: Image.network(
                         url,
+                        excludeFromSemantics: true,
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) => placeholder,
                       ),

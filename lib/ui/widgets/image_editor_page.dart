@@ -382,6 +382,9 @@ class _ImageEditorPageState extends State<ImageEditorPage> {
                                             height: _displaySize.height,
                                             child: Image.file(
                                               widget.imageFile,
+                                              semanticLabel: widget.circleMask
+                                                  ? 'Your picture'
+                                                  : 'Your cover',
                                               fit: BoxFit.fill,
                                             ),
                                           ),

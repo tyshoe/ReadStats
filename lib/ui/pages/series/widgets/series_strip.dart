@@ -217,6 +217,8 @@ class SeriesStrip extends StatelessWidget {
         slot.isPlanned ? 'planned' : 'not in your library',
     }}';
 
+    // The label says the number and the state, so the tile's own don't.
+    body = ExcludeSemantics(child: body);
     if (onTap == null) return Semantics(label: label, child: body);
     return Semantics(
       label: label,

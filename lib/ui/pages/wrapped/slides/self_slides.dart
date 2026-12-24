@@ -634,6 +634,7 @@ class WrappedPoster extends StatelessWidget {
                   angle: 0.05,
                   child: WrappedCover(
                     book: list.first,
+                    semanticLabel: null,
                     width: 78 * k,
                     palette: palette,
                   ),

@@ -246,7 +246,11 @@ class TopBooksGrid extends StatelessWidget {
           const SizedBox(height: _labelGap),
           SizedBox(
             height: big ? _bigLabel : _label,
-            child: Center(child: _rank(context, i, filled, big: big)),
+            // A filled place's number is read with its cover.
+            child: ExcludeSemantics(
+              excluding: filled,
+              child: Center(child: _rank(context, i, filled, big: big)),
+            ),
           ),
         ],
       ),
@@ -297,14 +301,21 @@ class TopBooksGrid extends StatelessWidget {
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(6),
-          child: path != null && path.isNotEmpty
-              ? BookCoverFill(
-                  path: path,
-                  semanticLabel: book['title'] as String?,
-                  shape: book['cover_shape'] as int?,
-                  fallback: fallback,
-                )
-              : fallback,
+          child: CoverSemantics(
+            // Its place and title, unless the list underneath has both and
+            // the cover does nothing.
+            label: layout.showTitles && onCoverTap == null
+                ? null
+                : '${i + 1}, ${book['title'] ?? ''}',
+            child: path != null && path.isNotEmpty
+                ? BookCoverFill(
+                    path: path,
+                    semanticLabel: null,
+                    shape: book['cover_shape'] as int?,
+                    fallback: fallback,
+                  )
+                : fallback,
+          ),
         ),
       ),
     );

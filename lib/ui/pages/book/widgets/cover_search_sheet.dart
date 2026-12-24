@@ -154,6 +154,7 @@ class _CoverSearchSheetState extends State<CoverSearchSheet> {
         final url = _covers[index];
         return _CoverTile(
           url: url,
+          label: 'Cover ${index + 1} of ${_covers.length}',
           onTap: () => Navigator.of(context).pop(url),
         );
       },
@@ -163,9 +164,16 @@ class _CoverSearchSheetState extends State<CoverSearchSheet> {
 
 class _CoverTile extends StatelessWidget {
   final String url;
+
+  /// All that tells one from the next to a screen reader.
+  final String label;
   final VoidCallback onTap;
 
-  const _CoverTile({required this.url, required this.onTap});
+  const _CoverTile({
+    required this.url,
+    required this.label,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -176,7 +184,11 @@ class _CoverTile extends StatelessWidget {
         color: theme.colorScheme.surfaceContainerHighest,
         child: InkWell(
           onTap: onTap,
-          child: Image.network(
+          child: Semantics(
+            button: true,
+            label: label,
+            excludeSemantics: true,
+            child: Image.network(
             url,
             fit: BoxFit.cover,
             loadingBuilder: (_, child, progress) {
@@ -200,6 +212,7 @@ class _CoverTile extends StatelessWidget {
                 Icons.broken_image_outlined,
                 color: theme.colorScheme.outlineVariant,
               ),
+            ),
             ),
           ),
         ),

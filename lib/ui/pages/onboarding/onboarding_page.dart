@@ -224,6 +224,7 @@ class _PageContent extends StatelessWidget {
                     borderRadius: BorderRadius.circular(32),
                     child: Image.asset(
                       data.imagePath!,
+                      excludeFromSemantics: true,
                       width: 180,
                       height: 180,
                       fit: BoxFit.cover,
@@ -507,6 +508,7 @@ class _ImportContentState extends State<_ImportContent> {
               borderRadius: BorderRadius.circular(8),
               child: Image.asset(
                 'assets/icon/goodreads.png',
+                excludeFromSemantics: true,
                 width: 36,
                 height: 36,
                 fit: BoxFit.cover,
@@ -525,6 +527,7 @@ class _ImportContentState extends State<_ImportContent> {
               borderRadius: BorderRadius.circular(8),
               child: Image.asset(
                 'assets/icon/bookmory.png',
+                excludeFromSemantics: true,
                 width: 36,
                 height: 36,
                 fit: BoxFit.cover,
@@ -543,6 +546,7 @@ class _ImportContentState extends State<_ImportContent> {
               borderRadius: BorderRadius.circular(8),
               child: Image.asset(
                 'assets/icon/readstats.png',
+                excludeFromSemantics: true,
                 width: 36,
                 height: 36,
                 fit: BoxFit.cover,

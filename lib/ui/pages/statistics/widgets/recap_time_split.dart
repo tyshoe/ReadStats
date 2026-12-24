@@ -54,28 +54,31 @@ class RecapTimeSplit extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: SizedBox(
-            height: 72,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < shown.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 3),
-                  Expanded(
-                    flex: flex(_valueOf(shown[i])),
-                    child: _Slice(book: shown[i].book),
-                  ),
+        // The rows below say all of it in words.
+        ExcludeSemantics(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: SizedBox(
+              height: 72,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < shown.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 3),
+                    Expanded(
+                      flex: flex(_valueOf(shown[i])),
+                      child: _Slice(book: shown[i].book),
+                    ),
+                  ],
+                  if (othersValue > 0) ...[
+                    const SizedBox(width: 3),
+                    Expanded(
+                      flex: flex(othersValue),
+                      child: ColoredBox(color: cs.surfaceContainerHighest),
+                    ),
+                  ],
                 ],
-                if (othersValue > 0) ...[
-                  const SizedBox(width: 3),
-                  Expanded(
-                    flex: flex(othersValue),
-                    child: ColoredBox(color: cs.surfaceContainerHighest),
-                  ),
-                ],
-              ],
+              ),
             ),
           ),
         ),

@@ -406,6 +406,7 @@ class _CalendarCard extends StatelessWidget {
               angle: 0.1,
               child: ShareCover(
                 book: ShareBook.fromRecap(books[1]),
+                semanticLabel: books[1].title,
                 maxWidth: cell.width * 0.84,
                 maxHeight: cell.height * 0.84,
                 shadow: false,
@@ -416,6 +417,7 @@ class _CalendarCard extends StatelessWidget {
             offset: Offset(-cell.width * 0.06, 0),
             child: ShareCover(
               book: top,
+              semanticLabel: top.title,
               maxWidth: cell.width * 0.88,
               maxHeight: cell.height * 0.88,
             ),
@@ -423,6 +425,7 @@ class _CalendarCard extends StatelessWidget {
         ] else
           ShareCover(
             book: top,
+            semanticLabel: top.title,
             maxWidth: cell.width,
             maxHeight: cell.height,
             shadow: false,
@@ -679,6 +682,7 @@ class _TopBookCard extends StatelessWidget {
         const SizedBox(height: 14),
         ShareCover(
           book: book,
+          semanticLabel: title ? null : book.title,
           maxWidth: env.box.width * 0.86,
           maxHeight: env.box.height - taken,
         ),

@@ -464,7 +464,7 @@ class _ScanReviewSheetState extends State<ScanReviewSheet> {
         child: ValueListenableBuilder<File?>(
           valueListenable: item.cover,
           builder: (_, file, _) => file != null
-              ? Image.file(file, fit: BoxFit.cover)
+              ? Image.file(file, excludeFromSemantics: true, fit: BoxFit.cover)
               : Container(
                   color: theme.colorScheme.surfaceContainerHighest,
                   child: Icon(

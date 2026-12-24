@@ -273,6 +273,7 @@ Future<void> showEditionCompletenessSheet({
                                     borderRadius: BorderRadius.circular(3),
                                     child: Image.network(
                                       edition.thumbnailUrl!,
+                                      semanticLabel: 'Included',
                                       width: 24,
                                       height: 36,
                                       fit: BoxFit.cover,

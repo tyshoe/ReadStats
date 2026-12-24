@@ -195,7 +195,9 @@ class _RandomBookPickerState extends State<RandomBookPicker>
           const SizedBox(height: 14),
           // Small marker pointing down at the card that will land under it.
           Icon(Icons.arrow_drop_down, color: theme.colorScheme.primary, size: 26),
-          _buildReel(theme),
+          // Covers flying past; the one it lands on is named below, and a
+          // flick does what Shuffle again does.
+          ExcludeSemantics(child: _buildReel(theme)),
           const SizedBox(height: 20),
           // Reserve space so the layout doesn't jump when the title appears.
           AnimatedOpacity(

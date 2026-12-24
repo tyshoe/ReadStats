@@ -338,6 +338,7 @@ class _FullscreenTimerPageState extends State<FullscreenTimerPage>
                     imageFilter: ImageFilter.blur(sigmaX: 48, sigmaY: 48),
                     child: Image.file(
                       File(coverPath),
+                      excludeFromSemantics: true,
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) => const SizedBox.shrink(),
                     ),
@@ -471,6 +472,7 @@ class _FullscreenTimerPageState extends State<FullscreenTimerPage>
                     borderRadius: BorderRadius.circular(10),
                     child: Image.file(
                       File(coverPath),
+                      excludeFromSemantics: true,
                       height: 168,
                       fit: BoxFit.contain,
                       errorBuilder: (_, _, _) => const SizedBox.shrink(),

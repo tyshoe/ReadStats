@@ -29,6 +29,7 @@ class BookShareHeader extends StatelessWidget {
         if (book.hasCover) ...[
           ShareCover(
             book: book,
+            semanticLabel: null,
             maxWidth: cover.width,
             maxHeight: cover.height,
           ),

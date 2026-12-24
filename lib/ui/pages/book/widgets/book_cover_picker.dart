@@ -98,7 +98,11 @@ class BookCoverPicker extends StatelessWidget {
               Positioned.fill(
                 child: ImageFiltered(
                   imageFilter: ImageFilter.blur(sigmaX: 60, sigmaY: 60),
-                  child: Image.file(cover, fit: BoxFit.cover),
+                  child: Image.file(
+                    cover,
+                    excludeFromSemantics: true,
+                    fit: BoxFit.cover,
+                  ),
                 ),
               )
             else
@@ -136,6 +140,7 @@ class BookCoverPicker extends StatelessWidget {
                           children: [
                             Image.file(
                               cover,
+                              semanticLabel: 'Book cover',
                               width: coverW,
                               height: coverH,
                               fit: BoxFit.cover,
@@ -145,7 +150,11 @@ class BookCoverPicker extends StatelessWidget {
                             Positioned.fill(
                               child: Material(
                                 type: MaterialType.transparency,
-                                child: InkWell(onTap: onTap),
+                                // Change, below, is the same tap with a name.
+                                child: InkWell(
+                                  excludeFromSemantics: true,
+                                  onTap: onTap,
+                                ),
                               ),
                             ),
                           ],

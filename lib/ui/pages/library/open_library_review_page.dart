@@ -338,6 +338,7 @@ class _DetailLine extends StatelessWidget {
                             borderRadius: BorderRadius.circular(4),
                             child: Image.network(
                               change.value as String,
+                              excludeFromSemantics: true,
                               width: 48,
                               height: 72,
                               fit: BoxFit.cover,

@@ -343,6 +343,8 @@ class SeriesGridTile extends StatelessWidget {
                   ),
                   child: Text(
                     '${books.length}',
+                    semanticsLabel:
+                        '${books.length} ${books.length == 1 ? 'book' : 'books'}',
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: theme.colorScheme.onPrimary,
                       fontWeight: FontWeight.w700,
@@ -366,7 +368,10 @@ class SeriesGridTile extends StatelessWidget {
                           ?.copyWith(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 6),
-                    SeriesProgressBar(progress: progress, height: 4),
+                    // Its count is the line under it.
+                    ExcludeSemantics(
+                      child: SeriesProgressBar(progress: progress, height: 4),
+                    ),
                     const SizedBox(height: 4),
                     Text(
                       '${progress.read} of ${progress.total} read',

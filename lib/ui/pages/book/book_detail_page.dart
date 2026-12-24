@@ -705,7 +705,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
                             sigmaY: 40,
                             tileMode: TileMode.clamp,
                           ),
-                          child: Image.file(File(cover), fit: BoxFit.cover),
+                          child: Image.file(File(cover), excludeFromSemantics: true, fit: BoxFit.cover),
                         ),
                       ),
                     ),

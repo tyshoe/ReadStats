@@ -121,6 +121,7 @@ class _PodiumCard extends StatelessWidget {
       children: [
         ShareCover(
           book: books[i],
+          semanticLabel: names ? null : books[i].title,
           maxWidth: width * scale,
           maxHeight: width * 1.5 * scale,
         ),
@@ -248,6 +249,7 @@ class _ListCard extends StatelessWidget {
                   child: Center(
                     child: ShareCover(
                       book: books[i],
+                      semanticLabel: null,
                       maxWidth: (row - 7) * 2 / 3,
                       maxHeight: row - 7,
                       shadow: false,

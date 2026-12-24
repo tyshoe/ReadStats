@@ -186,6 +186,7 @@ class _ImportExportPageState extends State<ImportExportPage> {
                       borderRadius: BorderRadius.circular(8),
                       child: Image.asset(
                         app.logo,
+                        excludeFromSemantics: true,
                         width: 40,
                         height: 40,
                         fit: BoxFit.cover,

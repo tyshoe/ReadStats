@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:read_stats/domain/year_wrapped.dart';
+import 'package:read_stats/ui/pages/book/widgets/rating_favorite_row.dart';
 import 'package:read_stats/ui/pages/wrapped/slides/wrapped_slide_view.dart';
 import 'package:read_stats/ui/pages/wrapped/wrapped_style.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
@@ -202,8 +203,13 @@ class ByRatingSlide extends StatelessWidget {
                   color: WrappedStars.starColor,
                 ),
               const SizedBox(width: 6),
+              // The stars before it are only drawn.
               Text(
                 '${s.books.length}',
+                semanticsLabel:
+                    '${RatingFavoriteRow.describe(s.stars.toDouble())}, '
+                    '${s.books.length} '
+                    '${s.books.length == 1 ? 'book' : 'books'}',
                 style: WrappedType.caption(context, alpha: 0.8)
                     .copyWith(fontWeight: FontWeight.w700),
               ),
@@ -224,7 +230,8 @@ class ByRatingSlide extends StatelessWidget {
   }
 
   /// Every cover the same book shape — square audiobook art whole on a blur
-  /// of itself — with "½" in the corner for a half rating.
+  /// of itself — with "½" in the corner for a half rating. A screen reader
+  /// hears the title and the marks together, in words.
   Widget _cover(BuildContext context, WrappedBook book, double w) {
     final radius = w * 0.08;
     final art = book.hasCover
@@ -232,15 +239,27 @@ class ByRatingSlide extends StatelessWidget {
             borderRadius: BorderRadius.circular(radius),
             child: BookCoverFill(
               path: book.coverPath!,
-              semanticLabel: book.title,
+              semanticLabel: null,
               shape: book.coverShape,
             ),
           )
-        : WrappedCover(book: book, width: w, palette: palette);
+        : WrappedCover(
+            book: book,
+            semanticLabel: null,
+            width: w,
+            palette: palette,
+          );
     return SizedBox(
       width: w,
       height: w * 1.5,
-      child: Stack(
+      child: CoverSemantics(
+        label: [
+          book.title,
+          RatingFavoriteRow.describe(book.rating),
+          if (book.isFavorite) 'favorite',
+          if (book.timesFinished > 1) 'finished ${book.timesFinished} times',
+        ].join(', '),
+        child: Stack(
         fit: StackFit.expand,
         children: [
           art,
@@ -290,6 +309,7 @@ class ByRatingSlide extends StatelessWidget {
               ),
             ),
         ],
+      ),
       ),
     );
   }
