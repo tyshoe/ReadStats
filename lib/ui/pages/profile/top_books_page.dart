@@ -9,6 +9,7 @@ import 'package:read_stats/ui/pages/profile/widgets/top_books_share_cards.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/book_picker_sheet.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
 /// Ranking the reader's top books, in the grid itself: all time, or any
@@ -300,7 +301,7 @@ class _TopBooksPageState extends State<TopBooksPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SizedBox(
-                  height: kMinInteractiveDimension,
+                  height: chipStripHeight(context),
                   child: ListView(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 16),

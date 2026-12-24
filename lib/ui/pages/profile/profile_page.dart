@@ -643,6 +643,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
 
     return Semantics(
+      container: true,
       button: true,
       label: 'Change profile picture',
       child: GestureDetector(

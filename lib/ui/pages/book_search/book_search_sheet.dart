@@ -13,6 +13,7 @@ import 'package:read_stats/ui/pages/book_search/widgets/search_start_view.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/themes/app_theme.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/tap_area.dart';
 
@@ -387,7 +388,7 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
 
   Widget _buildScopeChips(ThemeData theme) {
     return SizedBox(
-        height: kMinInteractiveDimension,
+        height: chipStripHeight(context),
         child: ListView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),

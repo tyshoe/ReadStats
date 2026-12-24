@@ -7,6 +7,7 @@ import 'package:read_stats/domain/chart_descriptions.dart';
 import 'package:read_stats/ui/themes/readable_colors.dart';
 import 'package:read_stats/ui/widgets/chart_semantics.dart';
 import 'package:read_stats/ui/widgets/goals_summary.dart';
+import 'package:read_stats/ui/widgets/large_text.dart';
 
 class GoalHistoryChart extends StatefulWidget {
   final List<PeriodProgress> periods;
@@ -204,12 +205,9 @@ class _GoalHistoryChartState extends State<GoalHistoryChart> {
         color: theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          Row(
+      child: EndsRow(
+        start: Row(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
@@ -231,13 +229,12 @@ class _GoalHistoryChartState extends State<GoalHistoryChart> {
               ],
             ],
           ),
-          Text(
+        end: Text(
             _fullLabel(p),
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.mutedText,
             ),
           ),
-        ],
       ),
     );
   }

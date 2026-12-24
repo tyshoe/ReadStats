@@ -177,7 +177,9 @@ class _RandomBookPickerState extends State<RandomBookPicker>
       child: Stack(
         alignment: Alignment.topRight,
         children: [
-          Column(
+          // Scrolls where large text makes it taller than the screen.
+          SingleChildScrollView(
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
           Semantics(
@@ -221,7 +223,8 @@ class _RandomBookPickerState extends State<RandomBookPicker>
             opacity: _settled ? 1.0 : 0.0,
             duration: const Duration(milliseconds: 240),
             child: SizedBox(
-              height: 52,
+              // Two lines each with large text, one otherwise.
+              height: hasLargeText(context) ? growWithText(context, 76) : 52,
               child: book == null
                   ? null
                   // Said as it lands: nothing else tells the spin is over.
@@ -284,6 +287,7 @@ class _RandomBookPickerState extends State<RandomBookPicker>
             ),
           ],
             ],
+            ),
           ),
           // Explicit dismiss, even though tapping the barrier also closes it.
           IconButton(
@@ -383,13 +387,13 @@ class _CoverCard extends StatelessWidget {
               path: coverPath,
               semanticLabel: null,
               shape: book['cover_shape'] as int?,
-              fallback: _placeholder(theme),
+              fallback: _placeholder(context, theme),
             )
-          : _placeholder(theme),
+          : _placeholder(context, theme),
     );
   }
 
-  Widget _placeholder(ThemeData theme) {
+  Widget _placeholder(BuildContext context, ThemeData theme) {
     return Container(
       // Fill the card so a coverless book is the same size as one with a cover,
       // regardless of how short the title is.
@@ -400,13 +404,15 @@ class _CoverCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            book['title'] ?? '',
-            style: theme.textTheme.bodySmall,
-            maxLines: 4,
-            overflow: TextOverflow.ellipsis,
+          Expanded(
+            child: Text(
+              book['title'] ?? '',
+              style: theme.textTheme.bodySmall,
+              // Leaves the author room when the text is large.
+              maxLines: hasLargeText(context) ? 3 : 4,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
-          const Spacer(),
           Text(
             book['author'] ?? '',
             style: theme.textTheme.labelSmall?.copyWith(

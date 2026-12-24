@@ -468,7 +468,7 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
     final language = _activeLanguage;
 
     return SizedBox(
-        height: kMinInteractiveDimension,
+        height: chipStripHeight(context),
         child: ListView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),

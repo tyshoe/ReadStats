@@ -135,7 +135,7 @@ class _ActivityPageState extends State<ActivityPage> {
   /// Same chip look as the year filter on Statistics.
   Widget _buildFilters(ThemeData theme, List<_ActivityFilter> filters) {
     return SizedBox(
-        height: kMinInteractiveDimension,
+        height: chipStripHeight(context),
         child: ListView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),
