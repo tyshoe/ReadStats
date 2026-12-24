@@ -475,7 +475,9 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
           children: [
             // First, where it's seen: the other chips run off the screen.
             if (languages.length > 1)
-              PopupMenuButton<String>(
+              // One stop: the menu's name with the language chosen.
+              MergeSemantics(
+                child: PopupMenuButton<String>(
                 tooltip: 'Language',
                 // '' is every language: a null value would read as dismissal.
                 onSelected: _chooseLanguage,
@@ -499,6 +501,7 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
                       menu: true,
                     ),
                   ),
+                ),
                 ),
               ),
             chip(

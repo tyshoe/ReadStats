@@ -152,16 +152,22 @@ class _OnboardingPageState extends State<OnboardingPage> {
             ),
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: SmoothPageIndicator(
-                controller: _controller,
-                count: _totalPages,
-                effect: ExpandingDotsEffect(
-                  dotHeight: 12,
-                  dotWidth: 12,
-                  expansionFactor: 3,
-                  spacing: 6,
-                  dotColor: colorScheme.outlineVariant,
-                  activeDotColor: colorScheme.primary,
+              // The dots, in words for screen readers.
+              child: Semantics(
+                container: true,
+                label: 'Page ${_currentPage + 1} of $_totalPages',
+                excludeSemantics: true,
+                child: SmoothPageIndicator(
+                  controller: _controller,
+                  count: _totalPages,
+                  effect: ExpandingDotsEffect(
+                    dotHeight: 12,
+                    dotWidth: 12,
+                    expansionFactor: 3,
+                    spacing: 6,
+                    dotColor: colorScheme.outlineVariant,
+                    activeDotColor: colorScheme.primary,
+                  ),
                 ),
               ),
             ),

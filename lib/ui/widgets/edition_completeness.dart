@@ -97,6 +97,7 @@ class CompletenessPill extends StatelessWidget {
       button: onTap != null,
       label: has == of ? 'All $of details' : '$has of $of details',
       hint: onTap == null ? null : 'Shows which ones',
+      onTap: onTap,
       excludeSemantics: true,
       child: Material(
         color: color.withValues(alpha: 0.14),
