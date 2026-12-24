@@ -461,7 +461,12 @@ class _ReadingTimerWidgetState extends State<ReadingTimerWidget>
               child: FilledButton.icon(
                 onPressed: _handleStart,
                 icon: const Icon(Icons.play_arrow, size: 22),
-                label: const Text('Start reading'),
+                // As on the book's own page.
+                label: Text(
+                  book?['shelf_id'] == Shelf.currentlyReading
+                      ? 'Continue'
+                      : 'Start reading',
+                ),
                 style: FilledButton.styleFrom(
                   backgroundColor: accent,
                   minimumSize: const Size.fromHeight(52),

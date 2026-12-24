@@ -1142,7 +1142,10 @@ class _BookDetailPageState extends State<BookDetailPage> {
       onPressed: _startReading,
       style: primaryStyle,
       icon: const Icon(Icons.play_arrow, size: 18),
-      label: const Text('Start reading'),
+      // "Continue reading" doesn't fit half a row.
+      label: Text(
+        _shelfId == Shelf.currentlyReading ? 'Continue' : 'Start reading',
+      ),
     );
 
     return Row(
