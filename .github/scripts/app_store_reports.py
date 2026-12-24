@@ -29,6 +29,7 @@ import json
 import os
 import sys
 import time
+import traceback
 
 import jwt
 import requests
@@ -44,6 +45,9 @@ SKIP = ("FRAMEWORK_USAGE", "PERFORMANCE")
 # Same on every row, so not worth a column.
 DROP = ("App Name", "App Apple Identifier")
 PROCESSED = "Processed"
+
+# Platform App Installs has its own name for the Date column.
+RENAME = {"Install Day": "Date"}
 
 BUILDS = "TestFlight builds"
 COUNTS = {  # The column, and Apple's name for it.
@@ -156,7 +160,8 @@ class Apple:
             if not r.ok:
                 raise SystemExit(f"Apple's file download failed ({r.status_code})")
             text = gzip.decompress(r.content).decode("utf-8-sig")
-            rows += csv.DictReader(io.StringIO(text), delimiter="\t")
+            for row in csv.DictReader(io.StringIO(text), delimiter="\t"):
+                rows.append({RENAME.get(k, k): v for k, v in row.items()})
         return rows
 
 
@@ -316,17 +321,25 @@ def fetch(apple, sheet):
                 about = inst["attributes"]
                 if inst["id"] not in have and about["granularity"] == wanted(name):
                     new.setdefault(name, []).append((about["processingDate"], inst["id"]))
+    copied, undated = 0, []
     for name, instances in new.items():
         found = [(day, apple.rows(i)) for day, i in instances]
+        if any("Date" not in r for _, rows in found for r in rows):
+            # Not logged, so it's copied once RENAME knows its date column.
+            undated.append(name)
+            continue
         if any(rows for _, rows in found):
             sheet.write(name, *merge(*sheet.read(name), found))
         # Logged only once the rows are in, so a failed run is simply redone.
         log += [[i, name, day] for day, i in instances]
         sheet.write(LOG, LOG_HEAD, log)
+        copied += len(instances)
     if ready:
-        print(f"Copied {sum(map(len, new.values()))} new files from Apple")
+        print(f"Copied {copied} new files from Apple")
     else:
         print("Apple is still preparing the first files. Nothing to do yet.")
+    if undated:
+        raise SystemExit("No Date column, add its name to RENAME: " + ", ".join(undated))
 
 
 def status(build, detail):
@@ -437,6 +450,9 @@ def main():
             job(apple, sheet)
         except SystemExit as why:  # One part failing shouldn't stop the other.
             print(f"{job.__name__}: {why}")
+            failed.append(job.__name__)
+        except Exception:
+            traceback.print_exc()
             failed.append(job.__name__)
     if failed:
         raise SystemExit("Didn't finish: " + ", ".join(failed))
