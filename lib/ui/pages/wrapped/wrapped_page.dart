@@ -366,6 +366,9 @@ class _WrappedPageState extends State<WrappedPage>
       fit: StackFit.expand,
       children: [
         GestureDetector(
+          // Which way it goes depends on where the finger lands, which a
+          // screen reader can't say; it steps through the bar instead.
+          excludeFromSemantics: true,
           behavior: HitTestBehavior.opaque,
           onTapUp: (details) =>
               _onTapUp(details, MediaQuery.sizeOf(context).width),
@@ -415,7 +418,10 @@ class _WrappedPageState extends State<WrappedPage>
     );
   }
 
+  String _place(int index) => '${index + 1} of ${_slides.length}';
+
   Widget _buildChrome() {
+    final isLast = _index == _slides.length - 1;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Column(
@@ -424,8 +430,19 @@ class _WrappedPageState extends State<WrappedPage>
           // Faded rather than removed, so the slides below don't shift.
           AnimatedOpacity(
             opacity: _slide == WrappedSlide.finale ? 0 : 1,
+            // Still the way back for a screen reader.
+            alwaysIncludeSemantics: true,
             duration: const Duration(milliseconds: 240),
-            child: Row(
+            child: Semantics(
+              container: true,
+              slider: true,
+              label: 'Slide',
+              value: _place(_index),
+              increasedValue: isLast ? null : _place(_index + 1),
+              decreasedValue: _index == 0 ? null : _place(_index - 1),
+              onIncrease: isLast ? null : () => _go(_index + 1),
+              onDecrease: _index == 0 ? null : () => _go(_index - 1),
+              child: Row(
               children: [
                 for (var i = 0; i < _slides.length; i++)
                   Expanded(
@@ -441,6 +458,7 @@ class _WrappedPageState extends State<WrappedPage>
                     ),
                   ),
               ],
+            ),
             ),
           ),
           const SizedBox(height: 4),
@@ -492,9 +510,13 @@ class _WrappedPageState extends State<WrappedPage>
                   style: WrappedType.hero(context, size: 96),
                 ),
                 const SizedBox(height: 12),
-                Text(
-                  'Nothing to wrap yet.',
-                  style: WrappedType.headline(context),
+                Semantics(
+                  container: true,
+                  header: true,
+                  child: Text(
+                    'Nothing to wrap yet.',
+                    style: WrappedType.headline(context),
+                  ),
                 ),
                 const SizedBox(height: 10),
                 Text(
@@ -599,29 +621,33 @@ class _ShareButton extends StatelessWidget {
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(24),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(24),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                FluentIcons.share_16_filled,
-                size: 18,
-                color: Colors.black,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                'Share',
-                style: WrappedType.caption(context, alpha: 1).copyWith(
+      child: Semantics(
+        container: true,
+        button: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(24),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  FluentIcons.share_16_filled,
+                  size: 18,
                   color: Colors.black,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
                 ),
-              ),
-            ],
+                const SizedBox(width: 6),
+                Text(
+                  'Share',
+                  style: WrappedType.caption(context, alpha: 1).copyWith(
+                    color: Colors.black,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

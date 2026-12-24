@@ -107,10 +107,14 @@ class _ActivityPageState extends State<ActivityPage> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
-                child: Text(
-                  DateFormat('MMMM y').format(month),
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
+                child: Semantics(
+                  container: true,
+                  header: true,
+                  child: Text(
+                    DateFormat('MMMM y').format(month),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ),
@@ -223,48 +227,52 @@ class ActivityTile extends StatelessWidget {
     final strong = base?.copyWith(fontWeight: FontWeight.w600);
     final detail = _detail();
 
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Row(
-          children: [
-            SizedBox(
-              width: _leadingSize,
-              child: Center(child: _leading(theme)),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text.rich(
-                    TextSpan(
-                      style: base,
-                      children: _title(strong),
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (detail != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      detail,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                    ),
-                  ],
-                ],
+    return Semantics(
+      container: true,
+      button: onTap != null,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(
+            children: [
+              SizedBox(
+                width: _leadingSize,
+                child: Center(child: _leading(theme)),
               ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              ReadingActivity.dateLabel(entry.date),
-              style: theme.textTheme.labelSmall?.copyWith(color: muted),
-            ),
-          ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text.rich(
+                      TextSpan(
+                        style: base,
+                        children: _title(strong),
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (detail != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        detail,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                ReadingActivity.dateLabel(entry.date),
+                style: theme.textTheme.labelSmall?.copyWith(color: muted),
+              ),
+            ],
+          ),
         ),
       ),
     );

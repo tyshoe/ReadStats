@@ -110,12 +110,18 @@ class _TopNoticeHostState extends State<TopNoticeHost> {
                 onEnd: () {
                   if (!_visible && mounted) setState(() => _current = null);
                 },
-                child: GestureDetector(
-                  onTap: _hide,
-                  onVerticalDragEnd: (details) {
-                    if ((details.primaryVelocity ?? 0) < 0) _hide();
-                  },
-                  child: _NoticeCard(notice: notice),
+                child: Semantics(
+                  // Said as it drops in: it goes by itself after a few seconds.
+                  container: true,
+                  liveRegion: true,
+                  hint: 'Dismisses it',
+                  child: GestureDetector(
+                    onTap: _hide,
+                    onVerticalDragEnd: (details) {
+                      if ((details.primaryVelocity ?? 0) < 0) _hide();
+                    },
+                    child: _NoticeCard(notice: notice),
+                  ),
                 ),
               ),
             ),

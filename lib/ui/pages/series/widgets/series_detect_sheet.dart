@@ -125,7 +125,11 @@ class _SeriesDetectSheetState extends State<_SeriesDetectSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Link Series', style: theme.textTheme.titleLarge),
+                    Semantics(
+                      container: true,
+                      header: true,
+                      child: Text('Link Series', style: theme.textTheme.titleLarge),
+                    ),
                     Text(
                       '${_found.length} ${_found.length == 1 ? 'book' : 'books'}'
                       ' in $seriesCount ${seriesCount == 1 ? 'series' : 'series'}',

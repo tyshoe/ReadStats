@@ -172,6 +172,8 @@ class _Change extends StatelessWidget {
       children: [
         Expanded(
           child: GestureDetector(
+            // The switch below does the same.
+            excludeFromSemantics: true,
             behavior: HitTestBehavior.opaque,
             onTap: before == null ? null : () => onChanged(!now),
             child: Padding(

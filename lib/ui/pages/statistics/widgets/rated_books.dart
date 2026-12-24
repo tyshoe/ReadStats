@@ -77,59 +77,63 @@ class RatedBooksCard extends StatelessWidget {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title,
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: muted.withAlpha(153))),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Text(formatRating(rating),
-                            style: theme.textTheme.bodyLarge
-                                ?.copyWith(fontWeight: FontWeight.bold)),
-                        const SizedBox(width: 2),
-                        const Icon(Icons.star_rounded,
-                            size: 18, color: Color(0xFFFBCB04)),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: muted.withAlpha(179)),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              SizedBox(
-                width: _coverWidth + _overlap * (fan.length - 1),
-                height: _coverWidth / CoverShape.aspectRatio(null),
-                child: Stack(
-                  alignment: Alignment.bottomLeft,
-                  children: [
-                    // Back to front, so the newest sits on top at the left.
-                    for (var i = fan.length - 1; i >= 0; i--)
-                      Positioned(
-                        left: i * _overlap,
-                        bottom: 0,
-                        child: _Cover(book: fan[i], width: _coverWidth),
+      child: Semantics(
+        container: true,
+        button: true,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title,
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: muted.withAlpha(153))),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Text(formatRating(rating),
+                              style: theme.textTheme.bodyLarge
+                                  ?.copyWith(fontWeight: FontWeight.bold)),
+                          const SizedBox(width: 2),
+                          const Icon(Icons.star_rounded,
+                              size: 18, color: Color(0xFFFBCB04)),
+                        ],
                       ),
-                  ],
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(color: muted.withAlpha(179)),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 12),
+                SizedBox(
+                  width: _coverWidth + _overlap * (fan.length - 1),
+                  height: _coverWidth / CoverShape.aspectRatio(null),
+                  child: Stack(
+                    alignment: Alignment.bottomLeft,
+                    children: [
+                      // Back to front, so the newest sits on top at the left.
+                      for (var i = fan.length - 1; i >= 0; i--)
+                        Positioned(
+                          left: i * _overlap,
+                          bottom: 0,
+                          child: _Cover(book: fan[i], width: _coverWidth),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

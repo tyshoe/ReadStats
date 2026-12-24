@@ -265,26 +265,31 @@ class GoalsSummary extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Like Achievements' "See all": the heading opens where goals live.
-          GestureDetector(
-            onTap: onOpen,
-            behavior: HitTestBehavior.opaque,
-            child: Row(
-              children: [
-                Text(
-                  'Goals',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
+          Semantics(
+            container: true,
+            button: true,
+            header: true,
+            child: GestureDetector(
+              onTap: onOpen,
+              behavior: HitTestBehavior.opaque,
+              child: Row(
+                children: [
+                  Text(
+                    'Goals',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
-                const Spacer(),
-                Text(
-                  goals.isEmpty ? 'Set a goal' : 'Manage',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: accent,
-                    fontWeight: FontWeight.w600,
+                  const Spacer(),
+                  Text(
+                    goals.isEmpty ? 'Set a goal' : 'Manage',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: accent,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -295,23 +300,27 @@ class GoalsSummary extends StatelessWidget {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: InkWell(
-                onTap: onOpen,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      Icon(Icons.flag, size: 20, color: muted),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'No goals yet. Tap to set one and track your habit.',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: muted,
+              child: Semantics(
+                container: true,
+                button: true,
+                child: InkWell(
+                  onTap: onOpen,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        Icon(Icons.flag, size: 20, color: muted),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'No goals yet. Tap to set one and track your habit.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: muted,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -323,18 +332,22 @@ class GoalsSummary extends StatelessWidget {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: InkWell(
-                onTap: onOpen,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 4,
-                  ),
-                  child: Column(
-                    children: [
-                      for (final (goal, progress) in goals)
-                        _GoalRow(goal: goal, progress: progress, accent: accent),
-                    ],
+              child: Semantics(
+                container: true,
+                button: true,
+                child: InkWell(
+                  onTap: onOpen,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 4,
+                    ),
+                    child: Column(
+                      children: [
+                        for (final (goal, progress) in goals)
+                          _GoalRow(goal: goal, progress: progress, accent: accent),
+                      ],
+                    ),
                   ),
                 ),
               ),

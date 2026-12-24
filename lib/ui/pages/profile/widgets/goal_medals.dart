@@ -42,58 +42,66 @@ class GoalTile extends StatelessWidget {
     final labelColor =
         started ? theme.colorScheme.onSurface : muted.withAlpha(130);
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SizedBox(
-              width: 54,
-              height: 54,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  SizedBox(
-                    width: 54,
-                    height: 54,
-                    child: CircularProgressIndicator(
-                      value: ringValue,
-                      strokeWidth: 3,
-                      backgroundColor: ringTrack,
-                      valueColor: AlwaysStoppedAnimation(ringColor),
+    return Semantics(
+      // What the medal's colour and dimming show.
+      container: true,
+      button: true,
+      value: started ? badgeTierLabel(tier.tier) : 'Not earned yet',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SizedBox(
+                width: 54,
+                height: 54,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    SizedBox(
+                      width: 54,
+                      height: 54,
+                      child: ExcludeSemantics(
+                        child: CircularProgressIndicator(
+                          value: ringValue,
+                          strokeWidth: 3,
+                          backgroundColor: ringTrack,
+                          valueColor: AlwaysStoppedAnimation(ringColor),
+                        ),
+                      ),
                     ),
-                  ),
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: wellColor,
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: wellColor,
+                      ),
+                      child: Icon(goal.icon, size: 21, color: iconColor),
                     ),
-                    child: Icon(goal.icon, size: 21, color: iconColor),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 6),
-            // A long label in a narrow grid (a season's, five across) shrinks
-            // a touch rather than losing its end.
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                goal.label,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: labelColor,
-                  fontWeight: started ? FontWeight.w600 : FontWeight.normal,
+                  ],
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 6),
+              // A long label in a narrow grid (a season's, five across) shrinks
+              // a touch rather than losing its end.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  goal.label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: labelColor,
+                    fontWeight: started ? FontWeight.w600 : FontWeight.normal,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -194,11 +202,15 @@ class GoalDetailSheet extends StatelessWidget {
                 child: Icon(goal.icon, size: 38, color: headColor),
               ),
               const SizedBox(height: 14),
-              Text(
-                goal.title,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
+              Semantics(
+                container: true,
+                header: true,
+                child: Text(
+                  goal.title,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               if (caption != null) ...[
@@ -305,11 +317,14 @@ class GoalDetailSheet extends StatelessWidget {
                 const SizedBox(height: 12),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: goal.progress(stats),
-                    minHeight: 8,
-                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                    valueColor: AlwaysStoppedAnimation(accent),
+                  child: ExcludeSemantics(
+                    child: LinearProgressIndicator(
+                      value: goal.progress(stats),
+                      minHeight: 8,
+                      backgroundColor:
+                          theme.colorScheme.surfaceContainerHighest,
+                      valueColor: AlwaysStoppedAnimation(accent),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 6),

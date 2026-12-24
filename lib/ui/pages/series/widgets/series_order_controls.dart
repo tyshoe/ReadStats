@@ -35,42 +35,49 @@ class SeriesSortButton extends StatelessWidget {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
 
-    return PopupMenuButton<Object>(
-      tooltip: 'Sort books',
-      position: PopupMenuPosition.under,
-      onSelected: (v) => switch (v) {
-        SeriesOrder o => onOrder(o),
-        SeriesListSort s => onListSort(s),
-        _ => null,
-      },
-      itemBuilder: (_) => [
-        for (final o in SeriesOrder.values)
-          CheckedPopupMenuItem(
-            value: o,
-            checked: listSort == null && order == o,
-            child: Text(o.label),
-          ),
-        if (!editing) ...[
-          const PopupMenuDivider(),
-          for (final s in SeriesListSort.values)
+    return Semantics(
+      container: true,
+      child: PopupMenuButton<Object>(
+        tooltip: 'Sort books',
+        position: PopupMenuPosition.under,
+        onSelected: (v) => switch (v) {
+          SeriesOrder o => onOrder(o),
+          SeriesListSort s => onListSort(s),
+          _ => null,
+        },
+        itemBuilder: (_) => [
+          for (final o in SeriesOrder.values)
             CheckedPopupMenuItem(
-              value: s,
-              checked: listSort == s,
-              child: Text(s.label),
+              value: o,
+              checked: listSort == null && order == o,
+              child: Text(o.label),
             ),
-        ],
-      ],
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.sort, size: 18, color: cs.primary),
-            const SizedBox(width: 6),
-            Text(listSort?.label ?? order.label,
-                style: theme.textTheme.labelLarge?.copyWith(color: cs.primary)),
-            Icon(Icons.arrow_drop_down, size: 20, color: cs.primary),
+          if (!editing) ...[
+            const PopupMenuDivider(),
+            for (final s in SeriesListSort.values)
+              CheckedPopupMenuItem(
+                value: s,
+                checked: listSort == s,
+                child: Text(s.label),
+              ),
           ],
+        ],
+        child: Semantics(
+          // A popup menu around its own label says no role.
+          button: true,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.sort, size: 18, color: cs.primary),
+                const SizedBox(width: 6),
+                Text(listSort?.label ?? order.label,
+                    style: theme.textTheme.labelLarge?.copyWith(color: cs.primary)),
+                Icon(Icons.arrow_drop_down, size: 20, color: cs.primary),
+              ],
+            ),
+          ),
         ),
       ),
     );

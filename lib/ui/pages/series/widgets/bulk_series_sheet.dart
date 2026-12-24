@@ -154,7 +154,11 @@ class _BulkSeriesSheetState extends State<_BulkSeriesSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Add to Series', style: theme.textTheme.titleLarge),
+                      Semantics(
+                        container: true,
+                        header: true,
+                        child: Text('Add to Series', style: theme.textTheme.titleLarge),
+                      ),
                       Text(
                         '$count ${count == 1 ? 'book' : 'books'} selected',
                         style: theme.textTheme.bodySmall?.copyWith(color: muted),

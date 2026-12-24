@@ -20,9 +20,13 @@ void showDateFormatPicker(BuildContext context, SettingsViewModel settingsViewMo
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Date Format',
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+            Semantics(
+              container: true,
+              header: true,
+              child: Text(
+                'Date Format',
+                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              ),
             ),
             const SizedBox(height: 16),
             _DateFormatOption(

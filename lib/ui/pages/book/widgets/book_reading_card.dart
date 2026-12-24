@@ -187,10 +187,12 @@ class BookReadingCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(6),
           child: ProgressOnReturn(
             value: fraction,
-            builder: (context, v) => LinearProgressIndicator(
-              value: v,
-              minHeight: 8,
-              backgroundColor: cs.surfaceContainerHighest,
+            builder: (context, v) => ExcludeSemantics(
+              child: LinearProgressIndicator(
+                value: v,
+                minHeight: 8,
+                backgroundColor: cs.surfaceContainerHighest,
+              ),
             ),
           ),
         ),

@@ -501,16 +501,21 @@ class SettingsPage extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 // Where many look for what changed.
-                InkWell(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () => Navigator.push(context, WhatsNewPage.route()),
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Text(
-                      'ReadStats · v${AppConfig.version} '
-                      '(${AppConfig.buildNumber})',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
+                Semantics(
+                  container: true,
+                  button: true,
+                  hint: "Opens What's New",
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => Navigator.push(context, WhatsNewPage.route()),
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Text(
+                        'ReadStats · v${AppConfig.version} '
+                        '(${AppConfig.buildNumber})',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ),
@@ -799,10 +804,14 @@ class SettingsPage extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text(
-              header,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
+            child: Semantics(
+              container: true,
+              header: true,
+              child: Text(
+                header,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ),

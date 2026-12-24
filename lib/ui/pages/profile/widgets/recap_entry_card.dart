@@ -111,7 +111,11 @@ class RecapEntryCard extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Ink(
         decoration: gradient == null ? null : BoxDecoration(gradient: gradient),
-        child: InkWell(onTap: onTap, child: content),
+        child: Semantics(
+          container: true,
+          button: true,
+          child: InkWell(onTap: onTap, child: content),
+        ),
       ),
     );
   }

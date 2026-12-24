@@ -39,10 +39,14 @@ class RecapShelf extends StatelessWidget {
   Widget _tappable(RecapBook book, Widget child) {
     final tap = onBookTap;
     if (tap == null) return child;
-    return GestureDetector(
-      onTap: () => tap(book.id),
-      behavior: HitTestBehavior.opaque,
-      child: child,
+    return Semantics(
+      container: true,
+      button: true,
+      child: GestureDetector(
+        onTap: () => tap(book.id),
+        behavior: HitTestBehavior.opaque,
+        child: child,
+      ),
     );
   }
 
@@ -235,6 +239,7 @@ class _RereadMark extends StatelessWidget {
     final theme = Theme.of(context);
     return Text(
       '×$times',
+      semanticsLabel: 'Finished $times times',
       style: theme.textTheme.labelSmall?.copyWith(
         fontWeight: FontWeight.w800,
         color: theme.colorScheme.primary,

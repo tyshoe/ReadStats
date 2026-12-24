@@ -69,9 +69,13 @@ class _LayoutSheet extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Top books layout',
-                          style: theme.textTheme.titleLarge,
+                        Semantics(
+                          container: true,
+                          header: true,
+                          child: Text(
+                            'Top books layout',
+                            style: theme.textTheme.titleLarge,
+                          ),
                         ),
                         Text(
                           allTime ? 'All time' : 'Every year',

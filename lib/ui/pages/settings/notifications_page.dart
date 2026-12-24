@@ -357,14 +357,18 @@ class _ScheduleEditor extends StatelessWidget {
                       child: Text(type.thresholdDisplay(days)),
                     ),
                 ],
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(type.thresholdDisplay(pref.thresholdDays),
-                        style: theme.textTheme.bodyMedium),
-                    Icon(Icons.arrow_drop_down,
-                        size: 20, color: colors.onSurfaceVariant),
-                  ],
+                child: Semantics(
+                  // A popup menu around its own label says no role.
+                  button: true,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(type.thresholdDisplay(pref.thresholdDays),
+                          style: theme.textTheme.bodyMedium),
+                      Icon(Icons.arrow_drop_down,
+                          size: 20, color: colors.onSurfaceVariant),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -411,7 +415,7 @@ class _ScheduleEditor extends StatelessWidget {
                 children: [
                   for (final weekday in kAllWeekdays)
                     _DayToggle(
-                      label: _dayInitial(weekday),
+                      name: _dayNames[weekday - 1],
                       selected: pref.weekdays.contains(weekday),
                       onTap: () => onToggleDay(weekday),
                     ),
@@ -424,20 +428,28 @@ class _ScheduleEditor extends StatelessWidget {
     );
   }
 
-  /// Single-letter labels, indexed by `DateTime.monday`..`DateTime.sunday`.
-  static String _dayInitial(int weekday) =>
-      const ['M', 'T', 'W', 'T', 'F', 'S', 'S'][weekday - 1];
+  /// In the order of `DateTime.monday`..`DateTime.sunday`.
+  static const _dayNames = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
 }
 
 /// One circular day button. Reads as selected/unselected by fill, so the row
 /// scans as a week at a glance rather than as seven separate controls.
 class _DayToggle extends StatelessWidget {
-  final String label;
+  /// Shown as its first letter.
+  final String name;
   final bool selected;
   final VoidCallback onTap;
 
   const _DayToggle({
-    required this.label,
+    required this.name,
     required this.selected,
     required this.onTap,
   });
@@ -445,27 +457,35 @@ class _DayToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return InkWell(
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      label: name,
       onTap: onTap,
-      customBorder: const CircleBorder(),
-      child: Container(
-        width: 38,
-        height: 38,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: selected ? Theme.of(context).primaryColor : null,
-          border: Border.all(
-            color: selected
-                ? Theme.of(context).primaryColor
-                : colors.outlineVariant,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 38,
+          height: 38,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: selected ? Theme.of(context).primaryColor : null,
+            border: Border.all(
+              color: selected
+                  ? Theme.of(context).primaryColor
+                  : colors.outlineVariant,
+            ),
           ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: selected ? colors.onPrimary : colors.onSurfaceVariant,
-            fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+          child: Text(
+            name[0],
+            style: TextStyle(
+              color: selected ? colors.onPrimary : colors.onSurfaceVariant,
+              fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+            ),
           ),
         ),
       ),

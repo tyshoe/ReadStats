@@ -121,11 +121,15 @@ class _SpendingPageState extends State<SpendingPage> {
     );
   }
 
-  Widget _heading(ThemeData theme, String text) => Text(
-        text,
-        style:
-            theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-      );
+  Widget _heading(ThemeData theme, String text) => Semantics(
+    container: true,
+    header: true,
+    child: Text(
+          text,
+          style:
+              theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+        ),
+  );
 
   Widget _card({required Widget child, EdgeInsets? padding}) => Card(
         margin: EdgeInsets.zero,
@@ -430,14 +434,19 @@ class _SpendingPageState extends State<SpendingPage> {
             _heading(theme, _showAll ? 'All books' : 'Most expensive'),
             const Spacer(),
             if (s.books.length > _preview)
-              GestureDetector(
-                onTap: () => setState(() => _showAll = !_showAll),
-                behavior: HitTestBehavior.opaque,
-                child: Text(
-                  _showAll ? 'Show less' : 'Show all',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: accent,
-                    fontWeight: FontWeight.w600,
+              Semantics(
+                container: true,
+                button: true,
+                expanded: _showAll,
+                child: GestureDetector(
+                  onTap: () => setState(() => _showAll = !_showAll),
+                  behavior: HitTestBehavior.opaque,
+                  child: Text(
+                    _showAll ? 'Show less' : 'Show all',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: accent,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),

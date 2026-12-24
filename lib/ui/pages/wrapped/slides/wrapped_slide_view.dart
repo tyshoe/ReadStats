@@ -230,8 +230,13 @@ class SlideEyebrow extends StatelessWidget {
       animation: entrance,
       end: 0.35,
       lift: 12,
-      child: Text(text.toUpperCase(),
-          style: WrappedType.eyebrow(context, color: color)),
+      child: Semantics(
+        container: true,
+        header: true,
+        child: Text(text.toUpperCase(),
+            semanticsLabel: text,
+            style: WrappedType.eyebrow(context, color: color)),
+      ),
     );
   }
 }

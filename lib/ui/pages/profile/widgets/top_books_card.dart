@@ -60,10 +60,14 @@ class _TopBooksCardState extends State<TopBooksCard> {
               children: [
                 Row(
                   children: [
-                    Text(
-                      'Top books',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
+                    Semantics(
+                      container: true,
+                      header: true,
+                      child: Text(
+                        'Top books',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                     const Spacer(),
@@ -74,16 +78,20 @@ class _TopBooksCardState extends State<TopBooksCard> {
                       visualDensity: VisualDensity.compact,
                       onPressed: () => widget.onLayout(_key),
                     ),
-                    GestureDetector(
-                      onTap: () => widget.onOpen(_key),
-                      behavior: HitTestBehavior.opaque,
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 4),
-                        child: Text(
-                          'Rank',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: widget.accent,
-                            fontWeight: FontWeight.w600,
+                    Semantics(
+                      container: true,
+                      button: true,
+                      child: GestureDetector(
+                        onTap: () => widget.onOpen(_key),
+                        behavior: HitTestBehavior.opaque,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 4),
+                          child: Text(
+                            'Rank',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: widget.accent,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
@@ -110,30 +118,36 @@ class _TopBooksCardState extends State<TopBooksCard> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: InkWell(
-                    onTap: () => widget.onOpen(_key),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          TopBooksGrid(
-                            books: ranked,
-                            layout: layout,
-                            accent: widget.accent,
-                          ),
-                          if (ranked.isEmpty) ...[
-                            const SizedBox(height: 10),
-                            Text(
-                              _key == TopBooksStore.allTime
-                                  ? 'Rank your favorite books of all time'
-                                  : 'Rank your favorite books of $_key',
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.bodySmall
-                                  ?.copyWith(color: muted),
+                  child: Semantics(
+                    container: true,
+                    button: true,
+                    // The covers in it are read one by one.
+                    label: ranked.isEmpty ? null : 'Rank your top books',
+                    child: InkWell(
+                      onTap: () => widget.onOpen(_key),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            TopBooksGrid(
+                              books: ranked,
+                              layout: layout,
+                              accent: widget.accent,
                             ),
+                            if (ranked.isEmpty) ...[
+                              const SizedBox(height: 10),
+                              Text(
+                                _key == TopBooksStore.allTime
+                                    ? 'Rank your favorite books of all time'
+                                    : 'Rank your favorite books of $_key',
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.bodySmall
+                                    ?.copyWith(color: muted),
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   ),

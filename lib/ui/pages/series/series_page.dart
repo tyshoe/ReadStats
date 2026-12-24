@@ -612,6 +612,7 @@ class _SeriesPageState extends State<SeriesPage> {
             ? const Center(child: CircularProgressIndicator())
             : GestureDetector(
                 // Tapping off a field commits it.
+                excludeFromSemantics: true,
                 onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
                 behavior: HitTestBehavior.translucent,
                 child: _twoColumns
@@ -706,7 +707,11 @@ class _SeriesPageState extends State<SeriesPage> {
       children: [
         Row(
           children: [
-            Text('Books', style: theme.textTheme.titleMedium),
+            Semantics(
+              container: true,
+              header: true,
+              child: Text('Books', style: theme.textTheme.titleMedium),
+            ),
             const Spacer(),
             SeriesSortButton(
               order: _order,
@@ -771,107 +776,112 @@ class _SeriesPageState extends State<SeriesPage> {
       _ => (Icons.bookmark, 'Want to read', cs.onSurfaceVariant),
     };
 
-    return InkWell(
+    return Semantics(
       key: ValueKey('book-${book['id']}'),
-      borderRadius: BorderRadius.circular(12),
-      onTap: _editing ? null : () => _openBook(book),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          children: [
-            if (_editing)
-              _editNumber(
-                theme,
-                dragIndex,
-                // An unnumbered book can be given one in either order, to
-                // join the list.
-                _numbersEditable || position == null
-                    ? InlineNumberField(
-                        value: position,
-                        allowEmpty: true,
-                        onCommit: (n) => _renumberBook(book, n),
-                      )
-                    : _number(theme, position),
-              )
-            else
-              _number(theme, position),
-            const SizedBox(width: 8),
-            if (cover != null && cover.isNotEmpty)
-              BookCover(
-                path: cover,
-                semanticLabel: null,
-                shape: book['cover_shape'] as int?,
-                width: 40,
-                borderRadius: 4,
-              )
-            else
-              const MissingCover(width: 40, icon: Icons.menu_book_rounded),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    book['title'] as String? ?? '',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyLarge
-                        ?.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Icon(icon, size: 14, color: color),
-                      const SizedBox(width: 4),
-                      // The check says finished; only the book being
-                      // read has its word in colour too.
-                      Text(label,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                              color: book['shelf_id'] ==
-                                      Shelf.currentlyReading
-                                  ? color
-                                  : cs.onSurfaceVariant)),
-                      if (rating != null && rating > 0) ...[
-                        const SizedBox(width: 10),
-                        const Icon(Icons.star_rounded,
-                            size: 14, color: Color(0xFFFBCB04)),
-                        const SizedBox(width: 2),
-                        Text(rating.toStringAsFixed(rating % 1 == 0 ? 0 : 1),
-                            style: theme.textTheme.bodySmall),
+      // Editing, it is one with the list's row, which holds the move actions.
+      container: !_editing,
+      button: !_editing,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: _editing ? null : () => _openBook(book),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              if (_editing)
+                _editNumber(
+                  theme,
+                  dragIndex,
+                  // An unnumbered book can be given one in either order, to
+                  // join the list.
+                  _numbersEditable || position == null
+                      ? InlineNumberField(
+                          value: position,
+                          allowEmpty: true,
+                          onCommit: (n) => _renumberBook(book, n),
+                        )
+                      : _number(theme, position),
+                )
+              else
+                _number(theme, position),
+              const SizedBox(width: 8),
+              if (cover != null && cover.isNotEmpty)
+                BookCover(
+                  path: cover,
+                  semanticLabel: null,
+                  shape: book['cover_shape'] as int?,
+                  width: 40,
+                  borderRadius: 4,
+                )
+              else
+                const MissingCover(width: 40, icon: Icons.menu_book_rounded),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      book['title'] as String? ?? '',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyLarge
+                          ?.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(icon, size: 14, color: color),
+                        const SizedBox(width: 4),
+                        // The check says finished; only the book being
+                        // read has its word in colour too.
+                        Text(label,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                                color: book['shelf_id'] ==
+                                        Shelf.currentlyReading
+                                    ? color
+                                    : cs.onSurfaceVariant)),
+                        if (rating != null && rating > 0) ...[
+                          const SizedBox(width: 10),
+                          const Icon(Icons.star_rounded,
+                              size: 14, color: Color(0xFFFBCB04)),
+                          const SizedBox(width: 2),
+                          Text(rating.toStringAsFixed(rating % 1 == 0 ? 0 : 1),
+                              style: theme.textTheme.bodySmall),
+                        ],
+                        // When it came out, which is what release order and
+                        // "Newest first" go by.
+                        if (book['first_published'] case final int year) ...[
+                          const SizedBox(width: 10),
+                          Text('$year',
+                              style: theme.textTheme.bodySmall
+                                  ?.copyWith(color: cs.onSurfaceVariant)),
+                        ],
                       ],
-                      // When it came out, which is what release order and
-                      // "Newest first" go by.
-                      if (book['first_published'] case final int year) ...[
-                        const SizedBox(width: 10),
-                        Text('$year',
-                            style: theme.textTheme.bodySmall
-                                ?.copyWith(color: cs.onSurfaceVariant)),
-                      ],
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            if (_editing)
-              IconButton(
-                tooltip: 'Remove from series',
-                icon: Icon(Icons.remove_circle_outline, color: cs.error),
-                onPressed: () => _removeBook(book),
-              )
-            else if (isCurrent)
-              Container(
-                margin: const EdgeInsets.only(left: 8),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: cs.secondaryContainer,
-                  borderRadius: BorderRadius.circular(10),
+                    ),
+                  ],
                 ),
-                child: Text('Viewing',
-                    style: theme.textTheme.labelSmall
-                        ?.copyWith(color: cs.onSecondaryContainer)),
               ),
-          ],
+              if (_editing)
+                IconButton(
+                  tooltip: 'Remove from series',
+                  icon: Icon(Icons.remove_circle_outline, color: cs.error),
+                  onPressed: () => _removeBook(book),
+                )
+              else if (isCurrent)
+                Container(
+                  margin: const EdgeInsets.only(left: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: cs.secondaryContainer,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text('Viewing',
+                      style: theme.textTheme.labelSmall
+                          ?.copyWith(color: cs.onSecondaryContainer)),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -885,79 +895,83 @@ class _SeriesPageState extends State<SeriesPage> {
     final cs = theme.colorScheme;
     final title = ph['title'] as String?;
 
-    return InkWell(
+    return Semantics(
       key: ValueKey('placeholder-${ph['id']}'),
-      borderRadius: BorderRadius.circular(12),
-      onTap: _editing
-          ? null
-          : () => _openAdd(number: position, title: title),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          children: [
-            if (_editing)
-              _editNumber(
-                theme,
-                dragIndex,
-                _numbersEditable
-                    ? InlineNumberField(
-                        value: position,
-                        onCommit: (n) => _editPlaceholder(ph, n, null),
+      container: !_editing,
+      button: !_editing,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: _editing
+            ? null
+            : () => _openAdd(number: position, title: title),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              if (_editing)
+                _editNumber(
+                  theme,
+                  dragIndex,
+                  _numbersEditable
+                      ? InlineNumberField(
+                          value: position,
+                          onCommit: (n) => _editPlaceholder(ph, n, null),
+                        )
+                      : _number(theme, position),
+                )
+              else
+                _number(theme, position),
+              const SizedBox(width: 8),
+              const MissingCover(width: 40, icon: Icons.schedule),
+              const SizedBox(width: 14),
+              Expanded(
+                child: _editing
+                    ? InlineTextField(
+                        value: title ?? '',
+                        hint: 'Untitled',
+                        onCommit: (t) => _editPlaceholder(ph, null, t),
                       )
-                    : _number(theme, position),
-              )
-            else
-              _number(theme, position),
-            const SizedBox(width: 8),
-            const MissingCover(width: 40, icon: Icons.schedule),
-            const SizedBox(width: 14),
-            Expanded(
-              child: _editing
-                  ? InlineTextField(
-                      value: title ?? '',
-                      hint: 'Untitled',
-                      onCommit: (t) => _editPlaceholder(ph, null, t),
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title ?? 'Untitled',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            fontStyle:
-                                title == null ? FontStyle.italic : null,
-                            color: title == null ? cs.onSurfaceVariant : null,
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title ?? 'Untitled',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              fontStyle:
+                                  title == null ? FontStyle.italic : null,
+                              color: title == null ? cs.onSurfaceVariant : null,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Icon(Icons.schedule,
-                                size: 14, color: cs.onSurfaceVariant),
-                            const SizedBox(width: 4),
-                            Text('Placeholder',
-                                style: theme.textTheme.bodySmall
-                                    ?.copyWith(color: cs.onSurfaceVariant)),
-                          ],
-                        ),
-                      ],
-                    ),
-            ),
-            if (_editing)
-              IconButton(
-                tooltip: 'Remove placeholder',
-                icon: Icon(Icons.remove_circle_outline, color: cs.error),
-                onPressed: () => _removePlaceholder(ph),
-              )
-            else
-              TextButton(
-                onPressed: () => _findOnline(position, title: title),
-                child: const Text('Find'),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Icon(Icons.schedule,
+                                  size: 14, color: cs.onSurfaceVariant),
+                              const SizedBox(width: 4),
+                              Text('Placeholder',
+                                  style: theme.textTheme.bodySmall
+                                      ?.copyWith(color: cs.onSurfaceVariant)),
+                            ],
+                          ),
+                        ],
+                      ),
               ),
-          ],
+              if (_editing)
+                IconButton(
+                  tooltip: 'Remove placeholder',
+                  icon: Icon(Icons.remove_circle_outline, color: cs.error),
+                  onPressed: () => _removePlaceholder(ph),
+                )
+              else
+                TextButton(
+                  onPressed: () => _findOnline(position, title: title),
+                  child: const Text('Find'),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -966,26 +980,30 @@ class _SeriesPageState extends State<SeriesPage> {
   /// A number nobody holds yet. Tapping opens the add panel at it.
   Widget _gapRow(ThemeData theme, SeriesSlot s) {
     final muted = theme.colorScheme.onSurfaceVariant;
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: () => _openAdd(number: s.position),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          children: [
-            _number(theme, s.position, faded: true),
-            const SizedBox(width: 8),
-            const MissingCover(width: 40),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text('Not in your library',
-                  style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
-            ),
-            TextButton(
-              onPressed: () => _openAdd(number: s.position),
-              child: const Text('Add'),
-            ),
-          ],
+    return Semantics(
+      container: true,
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => _openAdd(number: s.position),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              _number(theme, s.position, faded: true),
+              const SizedBox(width: 8),
+              const MissingCover(width: 40),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text('Not in your library',
+                    style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
+              ),
+              TextButton(
+                onPressed: () => _openAdd(number: s.position),
+                child: const Text('Add'),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -994,22 +1012,26 @@ class _SeriesPageState extends State<SeriesPage> {
   /// The closed add panel: a row like the books', ready to tap.
   Widget _addRow(ThemeData theme) {
     final next = _progress!.nextFreeNumber;
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: () => _openAdd(),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          children: [
-            _number(theme, next, faded: true),
-            const SizedBox(width: 8),
-            const MissingCover(width: 40),
-            const SizedBox(width: 14),
-            Text('Add a book',
-                style: theme.textTheme.bodyLarge?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w600)),
-          ],
+    return Semantics(
+      container: true,
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => _openAdd(),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              _number(theme, next, faded: true),
+              const SizedBox(width: 8),
+              const MissingCover(width: 40),
+              const SizedBox(width: 14),
+              Text('Add a book',
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.w600)),
+            ],
+          ),
         ),
       ),
     );

@@ -79,9 +79,13 @@ class _RecapDaySheet extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      DateFormat('EEEE, MMMM d').format(date),
-                      style: theme.textTheme.titleLarge,
+                    Semantics(
+                      container: true,
+                      header: true,
+                      child: Text(
+                        DateFormat('EEEE, MMMM d').format(date),
+                        style: theme.textTheme.titleLarge,
+                      ),
                     ),
                     Text(
                       subtitle,
@@ -111,13 +115,17 @@ class _RecapDaySheet extends StatelessWidget {
               final row = _buildRow(theme, book);
               final tap = onBookTap;
               if (tap == null) return row;
-              return InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: () {
-                  Navigator.pop(context);
-                  tap(book.id);
-                },
-                child: row,
+              return Semantics(
+                container: true,
+                button: true,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () {
+                    Navigator.pop(context);
+                    tap(book.id);
+                  },
+                  child: row,
+                ),
               );
             },
           ),

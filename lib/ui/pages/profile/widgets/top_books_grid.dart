@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:read_stats/data/models/top_books_layout.dart';
 import 'package:read_stats/domain/badges.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
@@ -198,11 +199,30 @@ class TopBooksGrid extends StatelessWidget {
     final filled = i < books.length;
 
     Widget cover = filled
-        ? GestureDetector(
-            onTap: onCoverTap == null ? null : () => onCoverTap!(i),
-            child: _tile(context, books[i], i, w, h),
+        ? Semantics(
+            // In a card that opens as a whole, its covers are part of the card.
+            container: onCoverTap != null,
+            button: onCoverTap != null,
+            // Dragging, for screen readers.
+            customSemanticsActions: {
+              if (onMove != null && i > 0)
+                const CustomSemanticsAction(label: 'Move up a place'): () =>
+                    onMove!(i, i - 1),
+              if (onMove != null && i < books.length - 1)
+                const CustomSemanticsAction(label: 'Move down a place'): () =>
+                    onMove!(i, i + 1),
+            },
+            child: GestureDetector(
+              onTap: onCoverTap == null ? null : () => onCoverTap!(i),
+              child: _tile(context, books[i], i, w, h),
+            ),
           )
-        : GestureDetector(onTap: onEmptyTap, child: _empty(context, w, h));
+        : Semantics(
+            container: onEmptyTap != null,
+            button: onEmptyTap != null,
+            label: onEmptyTap == null ? null : 'Place ${i + 1}, empty',
+            child: GestureDetector(onTap: onEmptyTap, child: _empty(context, w, h)),
+          );
 
     final move = onMove;
     if (move != null) {
@@ -246,9 +266,9 @@ class TopBooksGrid extends StatelessWidget {
           const SizedBox(height: _labelGap),
           SizedBox(
             height: big ? _bigLabel : _label,
-            // A filled place's number is read with its cover.
+            // Read with the cover, or with the slot when it can be tapped.
             child: ExcludeSemantics(
-              excluding: filled,
+              excluding: filled || onEmptyTap != null,
               child: Center(child: _rank(context, i, filled, big: big)),
             ),
           ),

@@ -226,27 +226,31 @@ class _RecapDailyChartState extends State<RecapDailyChart> {
         open != null &&
         (_recap.calendar[day]?.books.isNotEmpty ?? false);
 
-    return InkWell(
-      onTap: canOpen ? () => open(day) : null,
-      borderRadius: BorderRadius.circular(6),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 36),
-        child: Row(
-          children: [
-            Flexible(
-              child: Text(
-                text,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: day == null ? cs.onSurfaceVariant : cs.onSurface,
+    return Semantics(
+      container: true,
+      button: canOpen,
+      child: InkWell(
+        onTap: canOpen ? () => open(day) : null,
+        borderRadius: BorderRadius.circular(6),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 36),
+          child: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: day == null ? cs.onSurfaceVariant : cs.onSurface,
+                  ),
                 ),
               ),
-            ),
-            if (canOpen)
-              Icon(Icons.chevron_right, size: 18, color: cs.onSurfaceVariant),
-          ],
+              if (canOpen)
+                Icon(Icons.chevron_right, size: 18, color: cs.onSurfaceVariant),
+            ],
+          ),
         ),
       ),
     );

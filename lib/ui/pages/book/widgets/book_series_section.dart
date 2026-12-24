@@ -84,11 +84,13 @@ class BookSeriesSection extends StatelessWidget {
               const SizedBox(height: 8),
               ClipRRect(
                 borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: total == 0 ? 0 : series.read / total,
-                  minHeight: 4,
-                  color: finishedColor,
-                  backgroundColor: cs.surfaceContainerHighest,
+                child: ExcludeSemantics(
+                  child: LinearProgressIndicator(
+                    value: total == 0 ? 0 : series.read / total,
+                    minHeight: 4,
+                    color: finishedColor,
+                    backgroundColor: cs.surfaceContainerHighest,
+                  ),
                 ),
               ),
               const SizedBox(height: 14),

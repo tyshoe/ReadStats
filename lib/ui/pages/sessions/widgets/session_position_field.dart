@@ -345,17 +345,21 @@ class SessionPositionField extends StatelessWidget {
         for (var i = 0; i < labels.length; i++)
           PopupMenuItem(value: i, child: Text(labels[i])),
       ],
-      child: Padding(
-        padding: const EdgeInsets.only(left: 8, top: 4, bottom: 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              labels[current],
-              style: theme.textTheme.labelLarge?.copyWith(color: color),
-            ),
-            Icon(Icons.arrow_drop_down, size: 20, color: color),
-          ],
+      child: Semantics(
+        // A popup menu around its own label says no role.
+        button: true,
+        child: Padding(
+          padding: const EdgeInsets.only(left: 8, top: 4, bottom: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                labels[current],
+                style: theme.textTheme.labelLarge?.copyWith(color: color),
+              ),
+              Icon(Icons.arrow_drop_down, size: 20, color: color),
+            ],
+          ),
         ),
       ),
     );

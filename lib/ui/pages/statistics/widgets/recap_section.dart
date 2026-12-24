@@ -40,14 +40,21 @@ class RecapSection extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(
             children: [
-              Text(
-                number.toString().padLeft(2, '0'),
-                style: label?.copyWith(color: cs.primary),
+              ExcludeSemantics(
+                child: Text(
+                  number.toString().padLeft(2, '0'),
+                  style: label?.copyWith(color: cs.primary),
+                ),
               ),
               const SizedBox(width: 10),
-              Text(
-                title.toUpperCase(),
-                style: label?.copyWith(color: cs.onSurface),
+              Semantics(
+                container: true,
+                header: true,
+                child: Text(
+                  title.toUpperCase(),
+                  semanticsLabel: title,
+                  style: label?.copyWith(color: cs.onSurface),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(child: Container(height: 1, color: cs.outlineVariant)),

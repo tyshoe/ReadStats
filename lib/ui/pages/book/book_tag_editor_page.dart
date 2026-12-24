@@ -262,15 +262,19 @@ class _TagSelectorSheetState extends State<TagSelectorSheet> {
                     if (value == 'edit') _editTag(tag);
                     if (value == 'delete') _deleteTag(tag);
                   },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    child: Icon(
-                      Icons.more_vert,
-                      size: 20,
-                      color: theme.colorScheme.onSurfaceVariant,
+                  child: Semantics(
+                    // A popup menu around its own label says no role.
+                    button: true,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      child: Icon(
+                        Icons.more_vert,
+                        size: 20,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                   itemBuilder: (context) => [
@@ -407,24 +411,28 @@ class _TagSelectorSheetState extends State<TagSelectorSheet> {
         tooltip: 'Sort',
         itemBuilder: (context) =>
             _sortOptions.keys.map((value) => item(value)).toList(),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.sort_rounded,
-                size: 18,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 6),
-              Text(label, style: theme.textTheme.bodySmall),
-              Icon(
-                Icons.arrow_drop_down,
-                size: 18,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ],
+        child: Semantics(
+          // A popup menu around its own label says no role.
+          button: true,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.sort_rounded,
+                  size: 18,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 6),
+                Text(label, style: theme.textTheme.bodySmall),
+                Icon(
+                  Icons.arrow_drop_down,
+                  size: 18,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ],
+            ),
           ),
         ),
       ),

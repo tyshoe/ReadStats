@@ -867,28 +867,32 @@ class _EditChip extends StatelessWidget {
     return Material(
       color: Colors.white.withValues(alpha: 0.14),
       shape: const StadiumBorder(),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const StadiumBorder(),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.format_list_numbered,
-                size: 16,
-                color: Colors.white,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                label,
-                style: WrappedType.caption(
-                  context,
-                  alpha: 0.95,
-                ).copyWith(fontWeight: FontWeight.w600),
-              ),
-            ],
+      child: Semantics(
+        container: true,
+        button: true,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const StadiumBorder(),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.format_list_numbered,
+                  size: 16,
+                  color: Colors.white,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  label,
+                  style: WrappedType.caption(
+                    context,
+                    alpha: 0.95,
+                  ).copyWith(fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
           ),
         ),
       ),

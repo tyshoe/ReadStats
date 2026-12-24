@@ -126,10 +126,14 @@ class _RecapsCardState extends State<RecapsCard> {
         children: [
           Row(
             children: [
-              Text(
-                'Recaps',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+              Semantics(
+                container: true,
+                header: true,
+                child: Text(
+                  'Recaps',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               const Spacer(),
@@ -169,11 +173,15 @@ class _RecapsCardState extends State<RecapsCard> {
       for (final year in _years.skip(1))
         PopupMenuItem(value: year, child: Text('$year recap')),
     ],
-    child: Text(
-      'Past years',
-      style: theme.textTheme.bodyMedium?.copyWith(
-        color: widget.accent,
-        fontWeight: FontWeight.w600,
+    child: Semantics(
+      // A popup menu around its own label says no role.
+      button: true,
+      child: Text(
+        'Past years',
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: widget.accent,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     ),
   );

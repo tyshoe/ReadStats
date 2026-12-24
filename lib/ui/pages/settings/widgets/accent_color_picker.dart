@@ -40,10 +40,14 @@ class _AccentColorPickerState extends State<AccentColorPicker> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            'Choose Accent Color',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w500,
+          Semantics(
+            container: true,
+            header: true,
+            child: Text(
+              'Choose Accent Color',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
           const SizedBox(height: 16),

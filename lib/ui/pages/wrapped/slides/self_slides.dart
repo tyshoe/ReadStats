@@ -454,39 +454,43 @@ class _JumpCard extends StatelessWidget {
         ),
         child: Material(
           type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: radius,
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 10, 8, 9),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.black.withValues(alpha: 0.22),
+          child: Semantics(
+            container: true,
+            button: true,
+            child: InkWell(
+              borderRadius: radius,
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 10, 8, 9),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.black.withValues(alpha: 0.22),
+                      ),
+                      child: Icon(
+                        icon,
+                        size: 17,
+                        color: p?.accent ?? Colors.white,
+                      ),
                     ),
-                    child: Icon(
-                      icon,
-                      size: 17,
-                      color: p?.accent ?? Colors.white,
+                    const Spacer(),
+                    Text(
+                      label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: WrappedType.caption(context, alpha: 1).copyWith(
+                        fontSize: 12,
+                        height: 1.15,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: WrappedType.caption(context, alpha: 1).copyWith(
-                      fontSize: 12,
-                      height: 1.15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -690,14 +694,16 @@ class WrappedPoster extends StatelessWidget {
                   start: 0.3 + (list.length - 1 - i) * 0.07,
                   end: 0.55 + (list.length - 1 - i) * 0.07,
                   lift: 14,
-                  child: _ListRow(
-                    rank: i + 1,
-                    book: b,
-                    palette: palette,
-                    numbered: list.length > 1,
-                    // Titles run long; they stay near the card's size so
-                    // fewer are cut short.
-                    scale: framed ? 1 : 1.04,
+                  child: MergeSemantics(
+                    child: _ListRow(
+                      rank: i + 1,
+                      book: b,
+                      palette: palette,
+                      numbered: list.length > 1,
+                      // Titles run long; they stay near the card's size so
+                      // fewer are cut short.
+                      scale: framed ? 1 : 1.04,
+                    ),
                   ),
                 ),
               ),
@@ -741,33 +747,36 @@ class _StatRow extends StatelessWidget {
         for (var i = 0; i < 3; i++)
           Expanded(
             child: i < cells.length
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: CountUp(
-                          animation: animation,
-                          value: cells[i].$1,
-                          format: cells[i].$2,
-                          start: 0.1 + i * 0.06,
-                          end: 0.65 + i * 0.06,
-                          style: WrappedType.hero(context, size: size),
+                ? MergeSemantics(
+                    // A figure with its label.
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: CountUp(
+                            animation: animation,
+                            value: cells[i].$1,
+                            format: cells[i].$2,
+                            start: 0.1 + i * 0.06,
+                            end: 0.65 + i * 0.06,
+                            style: WrappedType.hero(context, size: size),
+                          ),
                         ),
+                        const SizedBox(height: 1),
+                        Text(
+                          cells[i].$3,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: WrappedType.caption(context, alpha: 0.7)
+                              .copyWith(
+                                fontSize: labelSize,
+                                fontWeight: FontWeight.w600,
+                              ),
+                        ),
+                      ],
                       ),
-                      const SizedBox(height: 1),
-                      Text(
-                        cells[i].$3,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: WrappedType.caption(context, alpha: 0.7)
-                            .copyWith(
-                              fontSize: labelSize,
-                              fontWeight: FontWeight.w600,
-                            ),
-                      ),
-                    ],
                   )
                 : const SizedBox(),
           ),

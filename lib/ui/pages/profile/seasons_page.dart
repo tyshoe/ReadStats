@@ -103,10 +103,14 @@ class SeasonsList extends StatelessWidget {
                   children: [
                     Icon(season.icon, size: 18, color: season.color),
                     const SizedBox(width: 8),
-                    Text(
-                      season.name,
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.bold),
+                    Semantics(
+                      container: true,
+                      header: true,
+                      child: Text(
+                        season.name,
+                        style: theme.textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                      ),
                     ),
                     const Spacer(),
                     Text(

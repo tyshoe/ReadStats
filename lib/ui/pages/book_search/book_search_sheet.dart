@@ -361,6 +361,7 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
       ),
       body: PageFrame(
         child: GestureDetector(
+        excludeFromSemantics: true,
         behavior: HitTestBehavior.translucent,
         onTap: _dismissKeyboard,
         child: Column(
@@ -515,18 +516,22 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
                           ),
                         ))
                     .toList(),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Sort: ${_sort.label}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w500,
+                child: Semantics(
+                  // A popup menu around its own label says no role.
+                  button: true,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Sort: ${_sort.label}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
-                    ),
-                    Icon(Icons.arrow_drop_down, size: 18, color: theme.colorScheme.primary),
-                  ],
+                      Icon(Icons.arrow_drop_down, size: 18, color: theme.colorScheme.primary),
+                    ],
+                  ),
                 ),
               ),
             ],

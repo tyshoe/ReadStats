@@ -387,6 +387,8 @@ class _SharePageState extends State<SharePage> {
                   color: page.withValues(alpha: i == _index ? 0 : 0.35),
                 ),
                 child: GestureDetector(
+                  // The names under the preview do the same.
+                  excludeFromSemantics: true,
                   onTap: i == _index ? null : () => _goTo(i),
                   child: _buildCard(i),
                 ),

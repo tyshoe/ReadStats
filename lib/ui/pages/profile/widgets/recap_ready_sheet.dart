@@ -226,12 +226,16 @@ class RecapReadySheet extends StatelessWidget {
                   ),
                   const SizedBox(height: 24),
                 ],
-                Text(
-                  ready.title,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: ink,
+                Semantics(
+                  container: true,
+                  header: true,
+                  child: Text(
+                    ready.title,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: ink,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 6),

@@ -85,17 +85,21 @@ class RecapMonthButton extends StatelessWidget {
           ),
           Material(
             type: MaterialType.transparency,
-            child: InkWell(
-              onTap: onTap,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 72),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  child: Row(
-                    children: older ? content : content.reversed.toList(),
+            child: Semantics(
+              container: true,
+              button: true,
+              child: InkWell(
+                onTap: onTap,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 72),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    child: Row(
+                      children: older ? content : content.reversed.toList(),
+                    ),
                   ),
                 ),
               ),

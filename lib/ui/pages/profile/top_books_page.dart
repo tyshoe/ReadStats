@@ -215,11 +215,15 @@ class _TopBooksPageState extends State<TopBooksPage> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-              child: Text(
-                '#${i + 1} · ${book['title'] ?? ''}',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium,
+              child: Semantics(
+                container: true,
+                header: true,
+                child: Text(
+                  '#${i + 1} · ${book['title'] ?? ''}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium,
+                ),
               ),
             ),
             if (i > 0)

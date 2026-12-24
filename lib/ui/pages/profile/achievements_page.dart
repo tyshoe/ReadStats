@@ -143,10 +143,14 @@ class AchievementsPage extends StatelessWidget {
                 const SizedBox(height: 28),
                 Row(
                   children: [
-                    Text(
-                      'Just for fun',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
+                    Semantics(
+                      container: true,
+                      header: true,
+                      child: Text(
+                        'Just for fun',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                     const Spacer(),

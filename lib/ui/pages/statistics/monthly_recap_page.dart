@@ -300,6 +300,8 @@ class _MonthlyRecapPageState extends State<MonthlyRecapPage> {
       ),
       // The whole month is swipeable, empty state included.
       body: GestureDetector(
+        // The arrows beside the month's name do the same.
+        excludeFromSemantics: true,
         onHorizontalDragEnd: _onSwipe,
         behavior: HitTestBehavior.opaque,
         // Clipped because the two months are side by side while they cross.

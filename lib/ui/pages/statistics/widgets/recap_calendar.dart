@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:read_stats/data/models/cover_shape.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
 import 'package:read_stats/ui/widgets/book_cover.dart';
@@ -94,6 +95,9 @@ class RecapCalendar extends StatelessWidget {
           final entry = recap.calendar[day];
           final cell = _DayCell(
             day: day,
+            spokenDay: DateFormat(
+              'MMMM d',
+            ).format(DateTime(recap.year, recap.month, day)),
             entry: entry,
             isFuture: today != null && day > today,
             width: cellWidth,
@@ -103,40 +107,51 @@ class RecapCalendar extends StatelessWidget {
             background: background,
             accentColor: accentColor,
           );
-          if (onDayTap == null || entry == null || entry.books.isEmpty) {
-            return cell;
+          // A bare number for every day not read says nothing.
+          if (entry == null || entry.books.isEmpty) {
+            return ExcludeSemantics(child: cell);
           }
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => onDayTap!(day),
-            child: cell,
+          if (onDayTap == null) {
+            return Semantics(container: true, child: cell);
+          }
+          return Semantics(
+            container: true,
+            button: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onDayTap!(day),
+              child: cell,
+            ),
           );
         }
 
         final grid = Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              height: _weekdayRowHeight,
-              child: Row(
-                children: [
-                  for (var i = 0; i < 7; i++) ...[
-                    if (i > 0) const SizedBox(width: _spacing),
-                    SizedBox(
-                      width: cellWidth,
-                      child: Text(
-                        const ['S', 'M', 'T', 'W', 'T', 'F', 'S'][i],
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.6,
-                          color: mutedColor,
+            // Each day read says its own date.
+            ExcludeSemantics(
+              child: SizedBox(
+                height: _weekdayRowHeight,
+                child: Row(
+                  children: [
+                    for (var i = 0; i < 7; i++) ...[
+                      if (i > 0) const SizedBox(width: _spacing),
+                      SizedBox(
+                        width: cellWidth,
+                        child: Text(
+                          const ['S', 'M', 'T', 'W', 'T', 'F', 'S'][i],
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.6,
+                            color: mutedColor,
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
             for (var week = 0; week < _weeks; week++) ...[
@@ -176,6 +191,9 @@ class RecapCalendar extends StatelessWidget {
 
 class _DayCell extends StatelessWidget {
   final int day;
+
+  /// "March 5", for screen readers.
+  final String spokenDay;
   final RecapCalendarDay? entry;
   final bool isFuture;
   final double width;
@@ -187,6 +205,7 @@ class _DayCell extends StatelessWidget {
 
   const _DayCell({
     required this.day,
+    required this.spokenDay,
     required this.entry,
     required this.isFuture,
     required this.width,
@@ -257,6 +276,7 @@ class _DayCell extends StatelessWidget {
           child: Center(
             child: Text(
               '$day',
+              semanticsLabel: spokenDay,
               style: TextStyle(
                 fontSize: 10,
                 // A day read is set in full colour and weight, so the numbers
@@ -426,6 +446,7 @@ class _DayCell extends StatelessWidget {
             const SizedBox(width: 1),
             Text(
               book.rating.toStringAsFixed(1),
+              semanticsLabel: '${book.rating.toStringAsFixed(1)} stars',
               style: TextStyle(
                 fontSize: 9,
                 fontWeight: FontWeight.w700,

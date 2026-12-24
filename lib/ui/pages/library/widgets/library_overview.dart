@@ -225,21 +225,25 @@ class _LinkRing extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          CircularProgressIndicator(
-            value: linked,
-            strokeWidth: 8,
-            strokeCap: StrokeCap.butt,
-            color: workColor,
-            backgroundColor: theme.colorScheme.onSurfaceVariant.withValues(
-              alpha: 0.15,
+          ExcludeSemantics(
+            child: CircularProgressIndicator(
+              value: linked,
+              strokeWidth: 8,
+              strokeCap: StrokeCap.butt,
+              color: workColor,
+              backgroundColor: theme.colorScheme.onSurfaceVariant.withValues(
+                alpha: 0.15,
+              ),
             ),
           ),
-          CircularProgressIndicator(
-            value: full,
-            strokeWidth: 8,
-            strokeCap: StrokeCap.butt,
-            color: fullColor,
-            backgroundColor: Colors.transparent,
+          ExcludeSemantics(
+            child: CircularProgressIndicator(
+              value: full,
+              strokeWidth: 8,
+              strokeCap: StrokeCap.butt,
+              color: fullColor,
+              backgroundColor: Colors.transparent,
+            ),
           ),
           Center(
             child: Text(

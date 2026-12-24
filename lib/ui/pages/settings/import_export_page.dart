@@ -163,10 +163,14 @@ class _ImportExportPageState extends State<ImportExportPage> {
         children: [
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text(
-              header,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
+            child: Semantics(
+              container: true,
+              header: true,
+              child: Text(
+                header,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ),

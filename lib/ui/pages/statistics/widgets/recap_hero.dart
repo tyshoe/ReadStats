@@ -89,43 +89,49 @@ class RecapHero extends StatelessWidget {
                   _buildStep(cs, older: true),
                   Expanded(
                     child: Center(
-                      child: InkWell(
-                        key: monthKey,
-                        onTap: onMonthTap,
-                        borderRadius: BorderRadius.circular(12),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
-                              children: [
-                                Text(
-                                  recap.monthNameOnly,
-                                  style: theme.textTheme.displayMedium
-                                      ?.copyWith(
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: -1.5,
-                                        height: 1.1,
-                                        color: cs.onSurface,
-                                      ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  '${recap.year}',
-                                  style: theme.textTheme.titleLarge?.copyWith(
-                                    fontWeight: FontWeight.w600,
+                      child: Semantics(
+                        container: true,
+                        button: true,
+                        header: true,
+                        hint: 'Picks another month',
+                        child: InkWell(
+                          key: monthKey,
+                          onTap: onMonthTap,
+                          borderRadius: BorderRadius.circular(12),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.baseline,
+                                textBaseline: TextBaseline.alphabetic,
+                                children: [
+                                  Text(
+                                    recap.monthNameOnly,
+                                    style: theme.textTheme.displayMedium
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: -1.5,
+                                          height: 1.1,
+                                          color: cs.onSurface,
+                                        ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    '${recap.year}',
+                                    style: theme.textTheme.titleLarge?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      color: cs.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.arrow_drop_down,
+                                    size: 22,
                                     color: cs.onSurfaceVariant,
                                   ),
-                                ),
-                                Icon(
-                                  Icons.arrow_drop_down,
-                                  size: 22,
-                                  color: cs.onSurfaceVariant,
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),

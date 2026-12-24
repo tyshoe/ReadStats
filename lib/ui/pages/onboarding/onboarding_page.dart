@@ -233,12 +233,16 @@ class _PageContent extends StatelessWidget {
                 : Icon(data.icon, size: 80, color: colorScheme.primary),
           ),
           const SizedBox(height: 40),
-          Text(
-            data.title,
-            style: textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.bold,
+          Semantics(
+            container: true,
+            header: true,
+            child: Text(
+              data.title,
+              style: textTheme.headlineMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+              textAlign: TextAlign.center,
             ),
-            textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),
           Text(
@@ -386,7 +390,11 @@ class _ImportContentState extends State<_ImportContent> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Restore a backup', style: theme.textTheme.titleLarge),
+                  Semantics(
+                    container: true,
+                    header: true,
+                    child: Text('Restore a backup', style: theme.textTheme.titleLarge),
+                  ),
                   Text(
                     'Where did ReadStats save it?',
                     style: theme.textTheme.bodySmall
@@ -486,12 +494,16 @@ class _ImportContentState extends State<_ImportContent> {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-          Text(
-            'Import Your Books',
-            style: textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.bold,
+          Semantics(
+            container: true,
+            header: true,
+            child: Text(
+              'Import Your Books',
+              style: textTheme.headlineMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+              textAlign: TextAlign.center,
             ),
-            textAlign: TextAlign.center,
           ),
           const SizedBox(height: 8),
           Text(
@@ -806,12 +818,16 @@ class _BackupContentState extends State<_BackupContent> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
-                'Keep Your Library Safe',
-                style: textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+              Semantics(
+                container: true,
+                header: true,
+                child: Text(
+                  'Keep Your Library Safe',
+                  style: textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               Text(
@@ -907,12 +923,16 @@ class _SupportContent extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 40),
-              Text(
-                'Support ReadStats',
-                style: textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+              Semantics(
+                container: true,
+                header: true,
+                child: Text(
+                  'Support ReadStats',
+                  style: textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
               Text(

@@ -876,20 +876,24 @@ class _SortFilterViewState extends State<_SortFilterView> {
                 ),
             ],
           ],
-          child: SizedBox(
-            height: 44,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 14, right: 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      sortLabel(_o.sortOption),
-                      style: theme.textTheme.bodyMedium,
+          child: Semantics(
+            // A popup menu around its own label says no role.
+            button: true,
+            child: SizedBox(
+              height: 44,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 14, right: 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        sortLabel(_o.sortOption),
+                        style: theme.textTheme.bodyMedium,
+                      ),
                     ),
-                  ),
-                  Icon(Icons.arrow_drop_down, color: _colors.onSurfaceVariant),
-                ],
+                    Icon(Icons.arrow_drop_down, color: _colors.onSurfaceVariant),
+                  ],
+                ),
               ),
             ),
           ),

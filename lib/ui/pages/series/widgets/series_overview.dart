@@ -40,10 +40,14 @@ class SeriesHeader extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
-                p.name,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
+              Semantics(
+                container: true,
+                header: true,
+                child: Text(
+                  p.name,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               if (p.author != null) ...[
@@ -204,59 +208,63 @@ class SeriesUpNextCard extends StatelessWidget {
       color: theme.colorScheme.surfaceContainerHigh,
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: book == null ? onAdd : () => onOpenBook(book),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              if (next.isMissing)
-                MissingCover(
-                  width: 44,
-                  icon: next.isPlanned ? Icons.schedule : Icons.search,
-                )
-              else if (cover != null && cover.isNotEmpty)
-                BookCover(
-                  path: cover,
-                  semanticLabel: null,
-                  shape: book!['cover_shape'] as int?,
-                  width: 44,
-                  borderRadius: 4,
-                )
-              else
-                const MissingCover(width: 44, icon: Icons.menu_book_rounded),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${reading ? 'READING NOW' : 'UP NEXT'} · '
-                      '${SeriesProgress.label(next.position).toUpperCase()}',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.primary,
-                        letterSpacing: 0.8,
-                        fontWeight: FontWeight.w700,
+      child: Semantics(
+        container: true,
+        button: true,
+        child: InkWell(
+          onTap: book == null ? onAdd : () => onOpenBook(book),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                if (next.isMissing)
+                  MissingCover(
+                    width: 44,
+                    icon: next.isPlanned ? Icons.schedule : Icons.search,
+                  )
+                else if (cover != null && cover.isNotEmpty)
+                  BookCover(
+                    path: cover,
+                    semanticLabel: null,
+                    shape: book!['cover_shape'] as int?,
+                    width: 44,
+                    borderRadius: 4,
+                  )
+                else
+                  const MissingCover(width: 44, icon: Icons.menu_book_rounded),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${reading ? 'READING NOW' : 'UP NEXT'} · '
+                        '${SeriesProgress.label(next.position).toUpperCase()}',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.primary,
+                          letterSpacing: 0.8,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      title,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: book == null && next.plannedTitle == null
-                            ? muted
-                            : null,
+                      const SizedBox(height: 4),
+                      Text(
+                        title,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: book == null && next.plannedTitle == null
+                              ? muted
+                              : null,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              action,
-            ],
+                const SizedBox(width: 12),
+                action,
+              ],
+            ),
           ),
         ),
       ),

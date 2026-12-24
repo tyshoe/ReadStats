@@ -270,7 +270,11 @@ class _RestoreSheetState extends State<_RestoreSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: theme.textTheme.titleLarge),
+                      Semantics(
+                        container: true,
+                        header: true,
+                        child: Text(title, style: theme.textTheme.titleLarge),
+                      ),
                       Text(
                         subtitle,
                         style: theme.textTheme.bodySmall?.copyWith(

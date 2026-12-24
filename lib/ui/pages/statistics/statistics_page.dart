@@ -118,12 +118,17 @@ class _StatisticsPageState extends State<StatisticsPage> {
   Widget _buildSectionHeader(String title) {
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: Text(
-        title.toUpperCase(),
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurface.withAlpha(120),
-              letterSpacing: 1.2,
-            ),
+      child: Semantics(
+        container: true,
+        header: true,
+        child: Text(
+          title.toUpperCase(),
+          semanticsLabel: title,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurface.withAlpha(120),
+                letterSpacing: 1.2,
+              ),
+        ),
       ),
     );
   }
@@ -408,28 +413,32 @@ class _StatisticsPageState extends State<StatisticsPage> {
       final selected = _chartStyle == style;
       return Tooltip(
         message: tooltip,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () {
-            if (_chartStyle == style) return;
-            setState(() => _chartStyle = style);
-            widget.settingsViewModel.setStatsChartStyle(style);
-          },
-          child: Container(
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: selected
-                  ? theme.colorScheme.primaryContainer
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Icon(
-              icon,
-              size: 16,
-              color: selected
-                  ? theme.colorScheme.onPrimaryContainer
-                  : theme.colorScheme.onSurface.withAlpha(140),
+        child: Semantics(
+          button: true,
+          selected: selected,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              if (_chartStyle == style) return;
+              setState(() => _chartStyle = style);
+              widget.settingsViewModel.setStatsChartStyle(style);
+            },
+            child: Container(
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                color: selected
+                    ? theme.colorScheme.primaryContainer
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Icon(
+                icon,
+                size: 16,
+                color: selected
+                    ? theme.colorScheme.onPrimaryContainer
+                    : theme.colorScheme.onSurface.withAlpha(140),
+              ),
             ),
           ),
         ),

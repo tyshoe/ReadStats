@@ -215,7 +215,11 @@ class _ImportSheetState extends State<_ImportSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(title, style: theme.textTheme.titleLarge),
+                        Semantics(
+                          container: true,
+                          header: true,
+                          child: Text(title, style: theme.textTheme.titleLarge),
+                        ),
                         Text(
                           subtitle,
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -363,30 +367,37 @@ class _ImportSheetState extends State<_ImportSheet> {
         _chosen.addAll(rows);
       }
     });
-    return InkWell(
-      onTap: rows.isEmpty ? null : toggle,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(4, 0, 16, 0),
-        child: Row(
-          children: [
-            Checkbox(
-              value: value,
-              tristate: true,
-              onChanged: rows.isEmpty ? null : (_) => toggle(),
-            ),
-            Expanded(
-              child: Text(
-                _query.isEmpty ? 'Select all' : 'Select all shown',
-                style: theme.textTheme.bodyMedium,
+    return Semantics(
+      container: true,
+      checked: value ?? false,
+      mixed: value == null,
+      child: InkWell(
+        onTap: rows.isEmpty ? null : toggle,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 16, 0),
+          child: Row(
+            children: [
+              ExcludeSemantics(
+                child: Checkbox(
+                  value: value,
+                  tristate: true,
+                  onChanged: rows.isEmpty ? null : (_) => toggle(),
+                ),
               ),
-            ),
-            Text(
-              '${_chosen.length} of ${_candidates.length} selected',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+              Expanded(
+                child: Text(
+                  _query.isEmpty ? 'Select all' : 'Select all shown',
+                  style: theme.textTheme.bodyMedium,
+                ),
               ),
-            ),
-          ],
+              Text(
+                '${_chosen.length} of ${_candidates.length} selected',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -421,64 +432,70 @@ class _ImportSheetState extends State<_ImportSheet> {
       _ => null,
     };
 
-    return ListTile(
-      onTap: choosing
-          ? () => setState(() {
-              if (!_chosen.remove(i)) _chosen.add(i);
-            })
-          : null,
-      contentPadding: const EdgeInsets.fromLTRB(4, 0, 16, 0),
-      leading: SizedBox(
-        width: 48,
-        child: Center(
-          child: choosing
-              ? Checkbox(
-                  value: _chosen.contains(i),
-                  onChanged: (v) => setState(() {
-                    if (v == true) {
-                      _chosen.add(i);
-                    } else {
-                      _chosen.remove(i);
-                    }
-                  }),
-                )
-              : _statusIcon(colors, status),
+    return Semantics(
+      // Ticked by the row, so its box isn't a second stop.
+      checked: choosing ? _chosen.contains(i) : null,
+      child: ListTile(
+        onTap: choosing
+            ? () => setState(() {
+                if (!_chosen.remove(i)) _chosen.add(i);
+              })
+            : null,
+        contentPadding: const EdgeInsets.fromLTRB(4, 0, 16, 0),
+        leading: SizedBox(
+          width: 48,
+          child: Center(
+            child: choosing
+                ? ExcludeSemantics(
+                    child: Checkbox(
+                      value: _chosen.contains(i),
+                      onChanged: (v) => setState(() {
+                        if (v == true) {
+                          _chosen.add(i);
+                        } else {
+                          _chosen.remove(i);
+                        }
+                      }),
+                    ),
+                  )
+                : _statusIcon(colors, status),
+          ),
         ),
-      ),
-      title: Text(c.book.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(details, maxLines: 1, overflow: TextOverflow.ellipsis),
-          if (flag != null)
-            Text(
-              flag.$1,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(color: flag.$2),
-            ),
-        ],
-      ),
-      // The format, as the book pickers show it: one width for all, so the
-      // icons share a centre line down the list.
-      trailing: SizedBox(
-        width: 60,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
+        title: Text(c.book.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(typeIcon, size: 16, color: colors.onSurfaceVariant),
-            const SizedBox(height: 2),
-            Text(
-              typeLabel,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.visible,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: colors.onSurfaceVariant,
+            Text(details, maxLines: 1, overflow: TextOverflow.ellipsis),
+            if (flag != null)
+              Text(
+                flag.$1,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(color: flag.$2),
               ),
-            ),
           ],
+        ),
+        // The format, as the book pickers show it: one width for all, so the
+        // icons share a centre line down the list.
+        trailing: SizedBox(
+          width: 60,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(typeIcon, size: 16, color: colors.onSurfaceVariant),
+              const SizedBox(height: 2),
+              Text(
+                typeLabel,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.visible,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

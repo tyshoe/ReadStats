@@ -379,11 +379,15 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
           ),
         ),
         const SizedBox(height: 20),
-        Text(
-          'Keep your library safe',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.bold,
+        Semantics(
+          container: true,
+          header: true,
+          child: Text(
+            'Keep your library safe',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
         const SizedBox(height: 8),
@@ -627,16 +631,25 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
                         const SizedBox(height: 2),
                         // The account shows in full on a tap, so a screen
                         // shown to someone doesn't give it away.
-                        GestureDetector(
-                          onTap: drive
-                              ? () => setState(() => _showEmail = !_showEmail)
-                              : null,
-                          child: Text(
-                            where,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: colors.onSurfaceVariant,
+                        Semantics(
+                          container: true,
+                          button: drive,
+                          hint: !drive
+                              ? null
+                              : _showEmail
+                              ? 'Hides the address'
+                              : 'Shows the full address',
+                          child: GestureDetector(
+                            onTap: drive
+                                ? () => setState(() => _showEmail = !_showEmail)
+                                : null,
+                            child: Text(
+                              where,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
                             ),
                           ),
                         ),
@@ -902,11 +915,15 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
         children: [
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text(
-              header,
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+            child: Semantics(
+              container: true,
+              header: true,
+              child: Text(
+                header,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              ),
             ),
           ),
           Card(

@@ -238,33 +238,38 @@ class _FontOption extends StatelessWidget {
       color: isSelected
           ? colors.primary.withAlpha(26)
           : colors.surfaceContainer,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: isSelected
-                ? Border.all(color: colors.primary, width: 1.5)
-                : null,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  fontName,
-                  style: GoogleFonts.getFont(
+      child: Semantics(
+        container: true,
+        button: true,
+        selected: isSelected,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: isSelected
+                  ? Border.all(color: colors.primary, width: 1.5)
+                  : null,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
                     fontName,
-                    fontSize: 16,
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                    color: isSelected ? colors.primary : colors.onSurface,
+                    style: GoogleFonts.getFont(
+                      fontName,
+                      fontSize: 16,
+                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                      color: isSelected ? colors.primary : colors.onSurface,
+                    ),
                   ),
                 ),
-              ),
-              if (isSelected)
-                Icon(Icons.check_circle_rounded, color: colors.primary, size: 20),
-            ],
+                if (isSelected)
+                  Icon(Icons.check_circle_rounded, color: colors.primary, size: 20),
+              ],
+            ),
           ),
         ),
       ),
