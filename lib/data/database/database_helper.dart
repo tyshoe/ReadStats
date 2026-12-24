@@ -162,6 +162,7 @@ class DatabaseHelper {
     await database;
     booksChanged.notify();
     sessionsChanged.notify();
+    plannerChanged.notify();
     if (kDebugMode) print('Database rolled back to its snapshot');
   }
 

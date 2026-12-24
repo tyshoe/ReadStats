@@ -379,6 +379,12 @@ class ImportExportService {
       for (final r in await SeriesRepository().readingOrderRows())
         [r['series_name'].toString(), r['reading_order'].toString()],
     ]);
+    // Up Next, in the reader's order. Older versions ignore the file.
+    addCsv('planner_data', [
+      ['book_id', 'date_added'],
+      for (final b in await PlannerRepository().getPlannerBooks())
+        [b.bookId.toString(), b.dateAdded],
+    ]);
     addCsv('wrapped_picks_data', [
       ['year', 'book_id'],
       for (final e in RecapStore.instance.bookOfYearPicks.entries)
@@ -995,6 +1001,7 @@ class ImportExportService {
             'reading_order': int.tryParse(row[1].toString()),
           },
     ]);
+    await _parseAndInsertPlanner(csvRows('planner_data'));
     // Book ids survive a restore, so the picks point at the same books.
     // Replaced even when the backup has none: whatever was chosen before
     // pointed at the books just replaced.
@@ -1368,5 +1375,20 @@ class ImportExportService {
     return bookTags.length;
   }
 
+  /// Up Next from a backup, its rows already in order. Absent from backups
+  /// made before it was included, which leave it empty. A row whose book
+  /// didn't come back is left out rather than failing the restore.
+  Future<void> _parseAndInsertPlanner(List<List<dynamic>> rows) async {
+    if (rows.isEmpty) return;
+    final books = {for (final b in await bookRepository.getBooks()) b.id};
+    for (final row in rows) {
+      if (row.length < 2) continue;
+      final id = int.tryParse(row[0].toString());
+      // Removed as it is added, so a book listed twice goes in once.
+      if (id == null || !books.remove(id)) continue;
+      await PlannerRepository()
+          .addPlannerRow({'book_id': id, 'date_added': row[1].toString()});
+    }
+  }
 
 }
