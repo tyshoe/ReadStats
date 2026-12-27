@@ -9,12 +9,15 @@ import 'package:read_stats/data/repositories/series_repository.dart';
 import 'package:read_stats/data/repositories/session_repository.dart';
 import 'package:read_stats/data/repositories/tag_repository.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
+import 'package:read_stats/data/services/import_export_service.dart';
 import 'package:read_stats/domain/library_filter.dart';
 import 'package:read_stats/domain/series_progress.dart';
 import 'package:read_stats/ui/pages/book/book_detail_page.dart';
 import 'package:read_stats/ui/pages/book/book_form_page.dart';
+import 'package:read_stats/ui/pages/book_search/add_first_book.dart';
 import 'package:read_stats/ui/pages/book_search/book_search_sheet.dart';
 import 'package:read_stats/ui/pages/library/library_health_page.dart';
+import 'package:read_stats/ui/pages/library/load_demo_library.dart';
 import 'package:read_stats/ui/pages/library/widgets/active_filter_chips.dart';
 import 'package:read_stats/ui/pages/library/widgets/book_grid.dart';
 import 'package:read_stats/ui/pages/library/widgets/book_row.dart';
@@ -24,6 +27,7 @@ import 'package:read_stats/ui/pages/library/widgets/library_empty_states.dart';
 import 'package:read_stats/ui/pages/library/widgets/library_menu.dart';
 import 'package:read_stats/ui/pages/library/widgets/library_share_card.dart';
 import 'package:read_stats/ui/pages/library/widgets/planner_banner.dart';
+import 'package:read_stats/ui/pages/library/widgets/pulse_rings.dart';
 import 'package:read_stats/ui/pages/library/widgets/selection_actions.dart';
 import 'package:read_stats/ui/pages/library/widgets/shelf_chips.dart';
 import 'package:read_stats/ui/pages/library/widgets/up_next_section.dart';
@@ -34,6 +38,7 @@ import 'package:read_stats/ui/pages/series/widgets/next_in_series_sheet.dart';
 import 'package:read_stats/ui/pages/series/widgets/series_detect_sheet.dart';
 import 'package:read_stats/ui/pages/series/widgets/series_row.dart';
 import 'package:read_stats/ui/pages/sessions/session_form_page.dart';
+import 'package:read_stats/ui/pages/settings/import_export_page.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/delete_books_with_undo.dart';
@@ -43,6 +48,10 @@ import 'package:share_plus/share_plus.dart';
 
 class LibraryPage extends StatefulWidget {
   final List<Map<String, dynamic>> books;
+
+  /// Whether [books] has been read yet, or is only empty until it is.
+  final bool booksLoaded;
+  final ImportExportService importExportService;
   final Function() refreshBooks;
   final Function() refreshSessions;
   final SettingsViewModel settingsViewModel;
@@ -52,6 +61,8 @@ class LibraryPage extends StatefulWidget {
   const LibraryPage({
     super.key,
     required this.books,
+    required this.booksLoaded,
+    required this.importExportService,
     required this.refreshBooks,
     required this.refreshSessions,
     required this.settingsViewModel,
@@ -186,6 +197,8 @@ class _LibraryPageState extends State<LibraryPage> {
   void didUpdateWidget(covariant LibraryPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.books != oldWidget.books) {
+      // The last book went while searching, and the search bar with it.
+      if (_noBooks && _isSearching) _toggleSearch();
       _searchBooks();
       // Placeholder edits announce themselves as book changes.
       _loadPlaceholders();
@@ -462,6 +475,33 @@ class _LibraryPageState extends State<LibraryPage> {
         books: widget.books,
         onOpenBook: (book) => _openBookPage(context, book),
         onOpenPlanner: _navigateToPlannerPage,
+      ),
+    );
+  }
+
+  /// Nothing to search, sort or share: the page's buttons are greyed out, all
+  /// but the one that adds a book.
+  bool get _noBooks => widget.booksLoaded && widget.books.isEmpty;
+
+  void _addFirstBook() {
+    AnalyticsService.instance.firstBookStarted('library');
+    addFirstBook(
+      context,
+      settingsViewModel: widget.settingsViewModel,
+      onChanged: () {
+        widget.refreshBooks();
+        _refreshTags();
+      },
+    );
+  }
+
+  void _importFirstBooks() {
+    AnalyticsService.instance.firstBookStarted('import');
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        settings: FullWidthPage.settings,
+        builder: (_) => ImportExportPage(service: widget.importExportService),
       ),
     );
   }
@@ -950,7 +990,7 @@ class _LibraryPageState extends State<LibraryPage> {
           IconButton(
             icon: Icon(_isSearching ? Icons.close : Icons.search),
             tooltip: _isSearching ? 'Close search' : 'Search',
-            onPressed: _toggleSearch,
+            onPressed: _noBooks ? null : _toggleSearch,
           ),
           // Layout, sort and filters: how the books are shown.
           IconButton(
@@ -961,9 +1001,10 @@ class _LibraryPageState extends State<LibraryPage> {
               child: const Icon(Icons.tune),
             ),
             tooltip: 'View',
-            onPressed: _showSortFilterModal,
+            onPressed: _noBooks ? null : _showSortFilterModal,
           ),
           LibraryMenu(
+            enabled: !_noBooks,
             onSelected: (action) => switch (action) {
               LibraryMenuAction.planner => _navigateToPlannerPage(),
               LibraryMenuAction.health => _navigateToHealthPage(),
@@ -975,8 +1016,16 @@ class _LibraryPageState extends State<LibraryPage> {
         ],
       ),
       ),
-      body: widget.books.isEmpty
-                    ? const EmptyLibrary()
+      body: _noBooks
+                    ? EmptyLibrary(
+                        onImport: _importFirstBooks,
+                        onDemo: () => loadDemoLibrary(
+                          context,
+                          widget.importExportService,
+                        ),
+                      )
+                    : !widget.booksLoaded
+                    ? const SizedBox.shrink()
                     : NotificationListener<ScrollNotification>(
                   onNotification: _onBodyScroll,
                   child: Padding(
@@ -1234,15 +1283,17 @@ class _LibraryPageState extends State<LibraryPage> {
               onAddToSeries: _addSelectedToSeries,
               onTag: _tagSelectedBooks,
             )
-          : FloatingActionButton(
-        heroTag: 'add',
-        backgroundColor: accentColor,
-        onPressed: _navigateToAddBookPage,
-        child: Icon(
-          Icons.add,
-          color: Theme.of(context).colorScheme.onPrimary,
-        ),
-      ),
+          : PulseRings(
+              active: _noBooks,
+              color: accentColor,
+              child: FloatingActionButton(
+                heroTag: 'add',
+                tooltip: 'Add book',
+                backgroundColor: accentColor,
+                onPressed: _noBooks ? _addFirstBook : _navigateToAddBookPage,
+                child: Icon(Icons.add, color: theme.colorScheme.onPrimary),
+              ),
+            ),
     );
   }
 }

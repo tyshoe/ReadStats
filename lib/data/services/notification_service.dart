@@ -209,9 +209,9 @@ class NotificationService {
   /// asking — so without this, the one default-on reminder would silently never
   /// arrive on Android 13+ and iOS, where notifications start denied.
   ///
-  /// Called at the end of onboarding for new installs and on the first launch
-  /// after updating for everyone else. Both routes are safe to call repeatedly:
-  /// the prompt is spent at most once.
+  /// Called once there is a streak to remind about: after the first session,
+  /// or on opening the app with sessions logged. Safe to call repeatedly: the
+  /// prompt is spent at most once.
   Future<void> ensurePermissionRequested() async {
     if (!_initialized) return;
     final store = NotificationPrefsStore.instance;

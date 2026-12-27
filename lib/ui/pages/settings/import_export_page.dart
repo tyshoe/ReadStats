@@ -11,16 +11,19 @@ import 'package:read_stats/ui/widgets/page_frame.dart';
 /// Every app keeps different details; the note at the top says not
 /// everything comes across, and points to Backup & Restore for a complete
 /// copy.
+///
+/// Without [onExportGoodreads] it only imports, for a library with nothing to
+/// export yet, and closes once books have come in.
 class ImportExportPage extends StatefulWidget {
   final ImportExportService service;
 
   /// Settings' Goodreads export: the CSV to the share sheet.
-  final VoidCallback onExportGoodreads;
+  final VoidCallback? onExportGoodreads;
 
   const ImportExportPage({
     super.key,
     required this.service,
-    required this.onExportGoodreads,
+    this.onExportGoodreads,
   });
 
   @override
@@ -49,48 +52,51 @@ class _ImportExportPageState extends State<ImportExportPage> {
     AnalyticsService.instance.screen('import_export');
   }
 
+  Future<void> _import(ImportSource source) async {
+    final outcome = await showImportSheet(
+      context,
+      io: widget.service,
+      source: source,
+    );
+    if (widget.onExportGoodreads != null || !mounted) return;
+    if ((outcome?.books ?? 0) > 0) Navigator.pop(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final service = widget.service;
+    final onExportGoodreads = widget.onExportGoodreads;
 
     final imports = [
       _App(
         logo: 'assets/icon/goodreads.png',
         name: 'Goodreads',
         file: 'Use its library export (.csv)',
-        onTap: () => showImportSheet(
-          context,
-          io: service,
-          source: ImportSource.goodreads,
-        ),
+        onTap: () => _import(ImportSource.goodreads),
       ),
       _App(
         logo: 'assets/icon/bookmory.png',
         name: 'Bookmory',
         file: 'Use its Database export (.db) or a backup',
-        onTap: () => showImportSheet(
-          context,
-          io: service,
-          source: ImportSource.bookmory,
-        ),
+        onTap: () => _import(ImportSource.bookmory),
       ),
     ];
     final exports = [
-      _App(
-        logo: 'assets/icon/goodreads.png',
-        // Open Library's only import is Goodreads' CSV, so this one file
-        // is for both; Goodreads is the name people look for.
-        name: 'Goodreads',
-        file: 'A library export (.csv). Open Library can import it too',
-        onTap: widget.onExportGoodreads,
-      ),
+      if (onExportGoodreads != null)
+        _App(
+          logo: 'assets/icon/goodreads.png',
+          // Open Library's only import is Goodreads' CSV, so this one file
+          // is for both; Goodreads is the name people look for.
+          name: 'Goodreads',
+          file: 'A library export (.csv). Open Library can import it too',
+          onTap: onExportGoodreads,
+        ),
     ];
 
     return Scaffold(
       appBar: GutteredAppBar(
         child: AppBar(
-        title: const Text('Import & Export'),
+        title: Text(exports.isEmpty ? 'Import Books' : 'Import & Export'),
         backgroundColor: colors.surfaceContainer,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -103,7 +109,7 @@ class _ImportExportPageState extends State<ImportExportPage> {
         children: [
           _note(context),
           _section(context, 'Import', imports),
-          _section(context, 'Export', exports),
+          if (exports.isNotEmpty) _section(context, 'Export', exports),
         ],
         ),
       ),

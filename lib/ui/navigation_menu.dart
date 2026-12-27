@@ -26,6 +26,12 @@ class NavigationMenu extends StatefulWidget {
   final Function() refreshBooks;
   final Function() refreshSessions;
   final List<Map<String, dynamic>> books;
+
+  /// Whether [books] has been read yet, or is only empty until it is.
+  final bool booksLoaded;
+
+  /// The same for [sessions].
+  final bool sessionsLoaded;
   final List<Map<String, dynamic>> sessions;
   final BookRepository bookRepository;
   final SessionRepository sessionRepository;
@@ -40,6 +46,8 @@ class NavigationMenu extends StatefulWidget {
     required this.toggleTheme,
     required this.themeMode,
     required this.books,
+    required this.booksLoaded,
+    required this.sessionsLoaded,
     required this.addBook,
     required this.refreshBooks,
     required this.refreshSessions,
@@ -340,6 +348,8 @@ class _NavigationMenuState extends State<NavigationMenu> {
       case 0:
         return LibraryPage(
           books: widget.books,
+          booksLoaded: widget.booksLoaded,
+          importExportService: widget.importExportService,
           refreshBooks: widget.refreshBooks,
           refreshSessions: widget.refreshSessions,
           settingsViewModel: widget.settingsViewModel,
@@ -364,12 +374,16 @@ class _NavigationMenuState extends State<NavigationMenu> {
           settingsViewModel: widget.settingsViewModel,
           books: widget.books,
           sessions: widget.sessions,
+          loaded: widget.booksLoaded && widget.sessionsLoaded,
+          refreshBooks: widget.refreshBooks,
+          refreshSessions: widget.refreshSessions,
         );
       case 3:
       default:
         return ProfilePage(
           books: widget.books,
           sessions: widget.sessions,
+          loaded: widget.booksLoaded && widget.sessionsLoaded,
           settingsViewModel: widget.settingsViewModel,
           goalRepository: widget.goalRepository,
           onOpenSettings: (ctx) {

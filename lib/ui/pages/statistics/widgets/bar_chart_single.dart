@@ -21,6 +21,10 @@ class BarChartWidget extends StatefulWidget {
   /// line at daily resolution. Required when [cumulative] is true.
   final Map<DateTime, int>? dailyData;
 
+  /// Said under the title in place of the totals and the chart when there is
+  /// nothing to draw, so a blank chart doesn't take a chart's room.
+  final String emptyMessage;
+
   const BarChartWidget({
     super.key,
     required this.data,
@@ -34,6 +38,7 @@ class BarChartWidget extends StatefulWidget {
     this.shortFormatter,
     this.cumulative = false,
     this.dailyData,
+    required this.emptyMessage,
   });
 
   @override
@@ -75,6 +80,9 @@ class _BarChartWidgetState extends State<BarChartWidget> {
     }
 
     final maxVal = displayData.isEmpty ? 0 : displayData.values.reduce(max);
+    final empty = widget.cumulative
+        ? (widget.dailyData?.values.every((v) => v == 0) ?? true)
+        : maxVal == 0;
 
     return Card(
       margin: EdgeInsets.zero,
@@ -94,7 +102,7 @@ class _BarChartWidgetState extends State<BarChartWidget> {
                     ),
               ),
             ),
-          if (widget.subtitleValue != null)
+          if (widget.subtitleValue != null && !empty)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
               child: Row(
@@ -140,23 +148,24 @@ class _BarChartWidgetState extends State<BarChartWidget> {
                 ],
               ),
             ),
-          SizedBox(
-            height: 180,
-            child: (widget.cumulative
-                    ? (widget.dailyData?.isEmpty ?? true)
-                    : keys.isEmpty)
-                ? Center(
-                    child: Text(
-                      'No data available',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Theme.of(context).hintColor,
-                          ),
-                    ),
-                  )
-                : widget.cumulative
-                    ? _buildLine(context)
-                    : _buildBars(context, keys, displayData, maxVal),
-          ),
+          if (empty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+              child: Text(
+                widget.emptyMessage,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).hintColor,
+                ),
+              ),
+            )
+          else
+            SizedBox(
+              height: 180,
+              child: widget.cumulative
+                  ? _buildLine(context)
+                  : _buildBars(context, keys, displayData, maxVal),
+            ),
         ],
       ),
     );

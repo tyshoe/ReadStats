@@ -1,22 +1,78 @@
 import 'package:flutter/material.dart';
 
-/// The library with no books at all: Carl, asking for one.
+/// The library with no books at all: sends the reader to the page's own +
+/// button, shown in the words and set off by a [PulseRings], so adding the
+/// first book is learned where every later one is added. Under it, quieter,
+/// the ways to start with a whole library.
 class EmptyLibrary extends StatelessWidget {
-  const EmptyLibrary({super.key});
+  /// Brings books in from another app.
+  final VoidCallback onImport;
+
+  /// Fills the library with the demo one.
+  final VoidCallback onDemo;
+
+  const EmptyLibrary({
+    super.key,
+    required this.onImport,
+    required this.onDemo,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Image.asset('assets/images/carl.png', width: 100, height: 100),
-          const SizedBox(height: 16),
-          Text(
-            'Carl is hungry, add a book to your library',
-            style: Theme.of(context).textTheme.bodyLarge,
-          ),
-        ],
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          children: [
+            Text(
+              'Add your first book',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text.rich(
+              TextSpan(
+                children: [
+                  const TextSpan(text: 'Tap '),
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        Icons.add,
+                        size: 18,
+                        color: theme.colorScheme.onPrimary,
+                      ),
+                    ),
+                  ),
+                  const TextSpan(text: ' to get started'),
+                ],
+              ),
+              semanticsLabel: 'Tap Add book to get started',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 32),
+            TextButton(
+              onPressed: onImport,
+              child: const Text('Import from Another App'),
+            ),
+            TextButton(
+              onPressed: onDemo,
+              child: const Text('Explore with Demo Data'),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -20,6 +20,7 @@ import 'package:read_stats/ui/pages/profile/activity_page.dart';
 import 'package:read_stats/ui/pages/profile/spending_page.dart';
 import 'package:read_stats/ui/pages/profile/top_books_page.dart';
 import 'package:read_stats/ui/pages/profile/widgets/achievements_card.dart';
+import 'package:read_stats/ui/pages/profile/widgets/coming_card.dart';
 import 'package:read_stats/ui/pages/profile/widgets/preset_avatar_option.dart';
 import 'package:read_stats/ui/pages/profile/widgets/recaps_card.dart';
 import 'package:read_stats/ui/pages/profile/widgets/top_books_card.dart';
@@ -38,6 +39,9 @@ import 'package:read_stats/ui/widgets/page_frame.dart';
 class ProfilePage extends StatefulWidget {
   final List<Map<String, dynamic>> books;
   final List<Map<String, dynamic>> sessions;
+
+  /// Whether both lists have been read yet, or are only empty until they are.
+  final bool loaded;
   final SettingsViewModel settingsViewModel;
   final GoalRepository goalRepository;
 
@@ -48,6 +52,7 @@ class ProfilePage extends StatefulWidget {
     super.key,
     required this.books,
     required this.sessions,
+    required this.loaded,
     required this.settingsViewModel,
     required this.goalRepository,
     required this.onOpenSettings,
@@ -462,33 +467,44 @@ class _ProfilePageState extends State<ProfilePage> {
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           _buildHeader(theme, accent, gutter),
+          // Before the first book, only what a new reader can use: a goal to
+          // set. The rest is named in one card.
           for (final child in _arrange(twoColumns, [
-            RecapsCard(
-            books: widget.books,
-            sessions: widget.sessions,
-            accent: accent,
-            onBookTap: (id) => openBookById(
-              context,
-              id,
-              settingsViewModel: widget.settingsViewModel,
-            ),
-          ),
-          const SizedBox(height: 16),
-          _buildHeroStats(theme),
+            if (_hasLibrary) ...[
+              RecapsCard(
+                books: widget.books,
+                sessions: widget.sessions,
+                accent: accent,
+                onBookTap: (id) => openBookById(
+                  context,
+                  id,
+                  settingsViewModel: widget.settingsViewModel,
+                ),
+              ),
+              // Four zeros would say nothing, so the totals wait for a
+              // finished book or a session.
+              if (!_stats.isEmpty) ...[
+                const SizedBox(height: 16),
+                _buildHeroStats(theme),
+              ],
+            ],
           _buildSpending(theme, accent),
           _buildGoals(theme, accent),
-          AchievementsCard(
-            books: widget.books,
-            sessions: widget.sessions,
-            stats: _stats,
-            activity: _activity,
-            accent: accent,
-            onOpen: () => _openAchievements(accent),
-            onMedalTap: _showMedal,
-          ),
+          if (_hasLibrary)
+            AchievementsCard(
+              books: widget.books,
+              sessions: widget.sessions,
+              stats: _stats,
+              activity: _activity,
+              accent: accent,
+              onOpen: () => _openAchievements(accent),
+              onMedalTap: _showMedal,
+            ),
           // A showcase that changes a few times a year: below the goals that
           // move daily, beside the medals as the reader's own trophy case.
-          TopBooksCard(
+          // Only finished books can be ranked, so it waits for one.
+          if (_stats.booksFinished > 0)
+            TopBooksCard(
             books: widget.books,
             accent: accent,
             onOpen: (key) => Navigator.of(context).push(
@@ -507,6 +523,7 @@ class _ProfilePageState extends State<ProfilePage> {
               listKey: key,
             ),
           ),
+          if (!_hasLibrary && widget.loaded) const ComingCard(),
           _buildActivity(theme, accent),
           ]))
             column(child),
@@ -515,11 +532,20 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  /// One book is enough for Profile to open up, read or not, as on Stats.
+  bool get _hasLibrary =>
+      widget.books.isNotEmpty || widget.sessions.isNotEmpty;
+
   /// The sections one under another, as on a phone; or in two columns,
   /// under the recaps and headline numbers that run across both.
   List<Widget> _arrange(bool twoColumns, List<Widget> sections) {
-    // The recaps, the space under them and the headline numbers.
-    const across = 3;
+    // The recaps, the space under them and the headline numbers, which wait
+    // for the first book and for some reading.
+    final across = !_hasLibrary
+        ? 0
+        : _stats.isEmpty
+        ? 1
+        : 3;
     if (!twoColumns) return sections;
     return [
       ...sections.take(across),
@@ -596,9 +622,12 @@ class _ProfilePageState extends State<ProfilePage> {
                   children: [
                     Icon(Icons.auto_stories, size: 13, color: muted),
                     const SizedBox(width: 6),
-                    Text(
-                      _readingSinceLabel(),
-                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                    Flexible(
+                      child: Text(
+                        _readingSinceLabel(),
+                        style:
+                            theme.textTheme.bodySmall?.copyWith(color: muted),
+                      ),
                     ),
                   ],
                 ),

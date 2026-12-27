@@ -5,8 +5,10 @@ import 'package:read_stats/data/models/notification_pref.dart';
 import 'package:read_stats/data/models/read_state.dart';
 import 'package:read_stats/data/repositories/book_repository.dart';
 import 'package:read_stats/data/repositories/session_repository.dart';
+import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/utils/reading_clock.dart';
 import 'package:read_stats/ui/pages/book/open_book.dart';
+import 'package:read_stats/ui/pages/book_search/add_first_book.dart';
 import 'package:read_stats/ui/pages/statistics/stats_data.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/activity_heatmap.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/bar_chart_single.dart';
@@ -19,6 +21,7 @@ import 'package:read_stats/ui/pages/statistics/widgets/top_authors_chart.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/when_you_read_chart.dart';
 import 'package:read_stats/ui/pages/statistics/widgets/year_summary.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/widgets/empty_tab.dart';
 import 'package:read_stats/ui/widgets/masonry.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:read_stats/ui/widgets/read_text.dart';
@@ -32,6 +35,11 @@ class StatisticsPage extends StatefulWidget {
   final List<Map<String, dynamic>> books;
   final List<Map<String, dynamic>> sessions;
 
+  /// Whether both lists have been read yet, or are only empty until they are.
+  final bool loaded;
+  final VoidCallback refreshBooks;
+  final VoidCallback refreshSessions;
+
   const StatisticsPage({
     super.key,
     required this.bookRepository,
@@ -39,6 +47,9 @@ class StatisticsPage extends StatefulWidget {
     required this.settingsViewModel,
     required this.books,
     required this.sessions,
+    required this.loaded,
+    required this.refreshBooks,
+    required this.refreshSessions,
   });
 
   @override
@@ -88,6 +99,54 @@ class _StatisticsPageState extends State<StatisticsPage> {
     _chartStyle = widget.settingsViewModel.statsChartStyleNotifier.value;
     WidgetsBinding.instance.addPostFrameCallback((_) => loadStats());
   }
+
+  @override
+  void didUpdateWidget(covariant StatisticsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.books != widget.books ||
+        oldWidget.sessions != widget.sessions) {
+      loadStats();
+    }
+  }
+
+  /// One book is enough to show stats. Sessions add to them, and what only
+  /// sessions can fill waits for the first one: see [_hasSessions].
+  bool get _isEmpty => widget.books.isEmpty && !_hasSessions;
+
+  /// Any session at all, in any year: a year without one still says so.
+  bool get _hasSessions => widget.sessions.isNotEmpty;
+
+  void _addFirstBook() {
+    AnalyticsService.instance.firstBookStarted('stats');
+    addFirstBook(
+      context,
+      settingsViewModel: widget.settingsViewModel,
+      onChanged: () {
+        widget.refreshBooks();
+        widget.refreshSessions();
+      },
+    );
+  }
+
+  Widget _buildEmpty() => EmptyTab(
+    text: 'Add a book to see your stats',
+    buttonLabel: 'Add a Book',
+    buttonIcon: Icons.add,
+    onPressed: _addFirstBook,
+  );
+
+  /// Says what the sections left out are waiting for.
+  Widget _buildSessionsHint() => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    child: Text(
+      'Log a session to see your reading time, pages and habits',
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    ),
+  );
 
   /// Single entry point for (re)loading the page: refresh the available years,
   /// validate the selected year, then recompute the full payload in one pass.
@@ -209,6 +268,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
       tooltipFormatter: StatsData.formatMinutes,
       cumulative: _cumulative,
       dailyData: _data!.readingTimeDaily,
+      emptyMessage: 'No reading time logged',
     );
   }
 
@@ -229,6 +289,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
       averageLabel: _averageLabel,
       cumulative: _cumulative,
       dailyData: _data!.pagesDaily,
+      emptyMessage: 'No pages logged',
     );
   }
 
@@ -255,6 +316,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
       averageLabel: _averageLabel,
       cumulative: _cumulative,
       dailyData: _data!.booksDaily,
+      emptyMessage: 'No books finished',
     );
   }
 
@@ -339,6 +401,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
       averageLabel: _averageLabel,
       cumulative: _cumulative,
       dailyData: _data!.sessionsDaily,
+      emptyMessage: 'No sessions',
     );
   }
 
@@ -573,7 +636,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
         toolbarHeight: 40,
         ),
       ),
-      body: NotificationListener<ScrollNotification>(
+      body: widget.loaded && _isEmpty
+          ? _buildEmpty()
+          : NotificationListener<ScrollNotification>(
         onNotification: _onStatsScroll,
         child: Column(
         children: [
@@ -652,19 +717,30 @@ class _StatisticsPageState extends State<StatisticsPage> {
                   _buildSectionHeader('Overview'),
                   _buildBookTypeChart(),
                   _buildBooksChart(),
-                  _buildSessionsChart(),
-                  _buildActivityHeatmap(),
-                  _buildTopAuthorsChart(),
-                  _buildSectionHeader('Reading Habits'),
-                  _buildWhenYouReadChart(),
-                  _buildWeekdayChart(),
-                  _buildDaypartChart(),
-                  _buildSectionHeader('Ratings'),
-                  _buildRatingSummary(),
-                  _buildRatingExtremes(),
-                  _buildSectionHeader('Reading Time'),
-                  _buildReadingTimeChart(),
-                  _buildPair(
+                  if (_hasSessions) ...[
+                    _buildSessionsChart(),
+                    _buildActivityHeatmap(),
+                  ],
+                  if (_data!.topAuthors.isNotEmpty) _buildTopAuthorsChart(),
+                  if (_hasSessions) ...[
+                    _buildSectionHeader('Reading Habits'),
+                    _buildWhenYouReadChart(),
+                    _buildWeekdayChart(),
+                    _buildDaypartChart(),
+                  ],
+                  // A record or an average with nothing behind it would read
+                  // as a real zero, so each waits for its first book.
+                  if (_data!.ratingDist.values.any((n) => n > 0)) ...[
+                    _buildSectionHeader('Ratings'),
+                    _buildRatingSummary(),
+                    _buildRatingExtremes(),
+                  ],
+                  if (_hasSessions) ...[
+                    _buildSectionHeader('Reading Time'),
+                    _buildReadingTimeChart(),
+                  ],
+                  if (_stats['fastestReadBookId'] != null)
+                    _buildPair(
                     StatCard(
                       title: 'Fastest Read',
                       value: _stats['fastestReadTime'].toString(),
@@ -682,9 +758,11 @@ class _StatisticsPageState extends State<StatisticsPage> {
                       onTap: () => _onStatCardTap(_stats['slowestReadBookId']),
                     ),
                   ),
-                  _buildSectionHeader('Pages'),
-                  _buildPagesChart(),
-                  _buildPair(
+                  if (_hasSessions || _stats['lowestPagesBookId'] != null)
+                    _buildSectionHeader('Pages'),
+                  if (_hasSessions) _buildPagesChart(),
+                  if (_stats['lowestPagesBookId'] != null)
+                    _buildPair(
                     StatCard(
                       title: 'Shortest Book',
                       value: _stats['lowestPages'].toString(),
@@ -702,10 +780,12 @@ class _StatisticsPageState extends State<StatisticsPage> {
                       onTap: () => _onStatCardTap(_stats['highestPagesBookId']),
                     ),
                   ),
-                  StatCard(
+                  if (_stats['avgPagesPerMinute'] > 0)
+                    StatCard(
                     title: 'Avg Pages/Hour',
                     value: (_stats['avgPagesPerMinute'] * 60).round().toString(),
                   ),
+                  if (!_hasSessions) _buildSessionsHint(),
                 ]),
               ),
             ),

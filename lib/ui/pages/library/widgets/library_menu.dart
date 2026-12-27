@@ -11,11 +11,15 @@ enum LibraryMenuAction { planner, health, shareImage, shareText, findSeries }
 class LibraryMenu extends StatelessWidget {
   final ValueChanged<LibraryMenuAction> onSelected;
 
-  const LibraryMenu({super.key, required this.onSelected});
+  /// Greyed out when false: a library with no books.
+  final bool enabled;
+
+  const LibraryMenu({super.key, required this.onSelected, this.enabled = true});
 
   @override
   Widget build(BuildContext context) {
     return PopupMenuButton<LibraryMenuAction>(
+      enabled: enabled,
       icon: const Icon(Icons.more_vert),
       onSelected: onSelected,
       itemBuilder: (context) => const [

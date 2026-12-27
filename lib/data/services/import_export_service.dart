@@ -133,8 +133,8 @@ class ImportExportService {
 
   /// Replace everything with the generated demo library (see [DemoData]).
   ///
-  /// With [onlyIfEmpty], refuses when the library already has books — the
-  /// onboarding entry, which has no confirmation step of its own.
+  /// With [onlyIfEmpty], refuses when the library already has books — for the
+  /// empty Library's link, which doesn't ask about replacing any.
   Future<ImportExportResult> loadDemoData({
     bool onlyIfEmpty = false,
     ImportProgressCallback? onProgress,

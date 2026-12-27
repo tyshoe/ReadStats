@@ -438,12 +438,6 @@ class SettingsPage extends StatelessWidget {
                 title: 'Join our Discord',
                 onTap: () => _launchUrl('https://discord.gg/cA6CDkUY4x'),
               ),
-              _buildActionTile(
-                context,
-                icon: Icons.play_circle,
-                title: 'Replay Tutorial',
-                onTap: () => _replayOnboarding(context),
-              ),
             ],
           ),
 
@@ -489,6 +483,13 @@ class SettingsPage extends StatelessWidget {
                   title: 'Preview Note',
                   subtitle: 'The sheet any note opens with',
                   onTap: () => showNoteTester(context),
+                ),
+                _buildActionTile(
+                  context,
+                  icon: Icons.waving_hand,
+                  title: 'Preview First Setup',
+                  subtitle: 'As a new reader sees it, changing nothing',
+                  onTap: () => _previewOnboarding(context),
                 ),
               ],
             ),
@@ -901,7 +902,7 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  void _replayOnboarding(BuildContext context) {
+  void _previewOnboarding(BuildContext context) {
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -909,8 +910,8 @@ class SettingsPage extends StatelessWidget {
         builder: (ctx) => OnboardingPage(
           onDone: () => Navigator.of(ctx).pop(),
           importExportService: importExportService,
-          // Skip the first-run CSV import step; this is just a tour replay.
-          hasBooks: true,
+          hasBooks: false,
+          preview: true,
         ),
       ),
     );

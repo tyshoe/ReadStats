@@ -273,13 +273,14 @@ class GoalsSummary extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                Text(
-                  goals.isEmpty ? 'Set a goal' : 'Manage',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: accent,
-                    fontWeight: FontWeight.w600,
+                if (goals.isNotEmpty)
+                  Text(
+                    'Manage',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: accent,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -294,19 +295,40 @@ class GoalsSummary extends StatelessWidget {
               child: InkWell(
                 onTap: onOpen,
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
                   child: Row(
                     children: [
-                      Icon(Icons.flag, size: 20, color: muted),
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: accent.withAlpha(38),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(Icons.flag, size: 19, color: accent),
+                      ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Text(
-                          'No goals yet. Tap to set one and track your habit.',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: muted,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Set a reading goal',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Books, pages or time, by week, month or year',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: muted,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
+                      Icon(Icons.chevron_right, size: 22, color: muted),
                     ],
                   ),
                 ),

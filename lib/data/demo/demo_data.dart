@@ -12,7 +12,7 @@ import 'package:read_stats/data/models/tag.dart';
 import 'package:read_stats/data/services/top_books_store.dart';
 
 /// A sample library for exploring and testing the app without real data:
-/// Settings → Data → Load Demo Data, or the demo option during onboarding.
+/// Settings → Data → Load Demo Data, or the empty Library's link.
 ///
 /// Generated, not stored, and anchored to [DemoData.generate]'s `now`, so the
 /// streak is always alive, last month always has a recap and last year always

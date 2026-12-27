@@ -4,31 +4,36 @@ import 'dart:io';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:read_stats/app_config.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/auto_backup_service.dart';
 import 'package:read_stats/data/services/import_export_service.dart';
 import 'package:read_stats/data/services/milestone_service.dart';
-import 'package:read_stats/data/services/notification_service.dart';
 import 'package:read_stats/ui/pages/settings/widgets/import_sheet.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/drive_logo.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
-import 'package:smooth_page_indicator/smooth_page_indicator.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-enum _ImportState { idle, loading, success, error }
+enum _TileState { idle, loading, success, error }
 
+/// The first run, in two pages: where the reader's books are now, which takes
+/// them straight to bringing those in, then automatic backup. What the app
+/// does is learned in the app, where each empty tab says what to do.
 class OnboardingPage extends StatefulWidget {
   final VoidCallback onDone;
   final ImportExportService importExportService;
   final bool hasBooks;
+
+  /// Shows both pages as a new reader sees them, changing nothing: for
+  /// Settings → Developer.
+  final bool preview;
 
   const OnboardingPage({
     super.key,
     required this.onDone,
     required this.importExportService,
     required this.hasBooks,
+    this.preview = false,
   });
 
   @override
@@ -36,83 +41,60 @@ class OnboardingPage extends StatefulWidget {
 }
 
 class _OnboardingPageState extends State<OnboardingPage> {
+  final _controller = PageController();
+  int _page = 0;
+
   @override
   void initState() {
     super.initState();
+    if (widget.preview) return;
     AnalyticsService.instance.screen('onboarding');
+    AnalyticsService.instance.onboardingStep('welcome');
   }
 
-  final _controller = PageController();
-  int _currentPage = 0;
-  bool _hasImported = false;
+  bool _backupLogged = false;
 
-  static const _infoPages = [
-    _OnboardingData(
-      imagePath: 'assets/icon/readstats.png',
-      title: 'Welcome to ReadStats',
-      body: 'Track your books, understand your habits, and turn reading into something you can actually measure.',
-    ),
-    _OnboardingData(
-      icon: FluentIcons.library_24_filled,
-      title: 'Build Your Library',
-      body: 'Add books with covers, ratings, and reviews. Keep everything organized with shelves, tags, and favorites.',
-    ),
-    _OnboardingData(
-      icon: FluentIcons.calendar_24_filled,
-      title: 'Log Reading Sessions',
-      body: 'Log your reading sessions and watch your progress grow over time. Visualize your habits with a simple calendar view.',
-    ),
-    _OnboardingData(
-      icon: FluentIcons.data_pie_24_filled,
-      title: 'Track Your Progress',
-      body: 'Compare months, uncover trends, and see exactly how your reading has evolved over time.',
-    ),
-  ];
+  void _onPageChanged(int page) {
+    setState(() => _page = page);
+    if (page != 1 || _backupLogged || widget.preview) return;
+    _backupLogged = true;
+    AnalyticsService.instance.onboardingStep('backup');
+  }
 
-  /// Whether to offer automatic backup — not when it's already set up (a
-  /// tour replayed from Settings). Decided once, so the page count holds
-  /// still while the reader sets it up on that very page.
-  late final bool _offerBackup =
-      !AutoBackupService.instance.status.value.connected;
+  /// On to backup, or into the app when that is already set up: restoring
+  /// from Drive or a folder chooses it.
+  void _afterWelcome() {
+    if (!widget.preview &&
+        AutoBackupService.instance.status.value.connected) {
+      _finish();
+      return;
+    }
+    _turnTo(1);
+  }
 
-  /// Whether to offer importing, decided once for the same reason: [hasBooks]
-  /// turns true the moment an import here lands, and dropping the page then
-  /// would shift the reader onto the next one.
-  late final bool _offerImport = !widget.hasBooks;
-
-  // Info slides, the first-run import step, the backup step, then the support
-  // page last (not on iOS) — the ask comes only after the tour has shown what
-  // the app actually does. Backup follows import so there is a library to
-  // protect.
-  int get _importPage => _offerImport ? _infoPages.length : -1;
-  int get _backupPage => !_offerBackup
-      ? -1
-      : _infoPages.length + (_offerImport ? 1 : 0);
-  int get _totalPages =>
-      _infoPages.length +
-      (_offerImport ? 1 : 0) +
-      (_offerBackup ? 1 : 0) +
-      (AppConfig.asksForTips ? 1 : 0);
-
-  bool get _isLastPage => _currentPage == _totalPages - 1;
+  void _turnTo(int page) => _controller.animateToPage(
+    page,
+    duration: const Duration(milliseconds: 300),
+    curve: Curves.easeInOut,
+  );
 
   Future<void> _finish() async {
-    await SettingsViewModel.setHasSeenOnboarding();
-    AnalyticsService.instance.onboardingFinished();
-    // The streak reminder ships switched on, so permission is asked for here —
-    // at the end of the tour that just explained what the app tracks, which is
-    // the most context this request will ever have. Awaited so the reader
-    // answers the dialog before the app appears behind it.
-    await NotificationService.instance.ensurePermissionRequested();
+    if (!widget.preview) {
+      await SettingsViewModel.setHasSeenOnboarding();
+      AnalyticsService.instance.onboardingFinished();
+    }
     widget.onDone();
   }
 
-  Future<void> _openSupport() async {
-    await launchUrl(
-      Uri.parse(AppConfig.supportUrl),
-      mode: LaunchMode.externalApplication,
-    );
-  }
+  /// What a choice does in a preview, where it can't be carried out: says so,
+  /// and offers the way out.
+  void _showPreviewOnly() => AppSnackbar.show(
+    'Not in a preview.',
+    actionLabel: 'Close',
+    onAction: () {
+      if (mounted) _finish();
+    },
+  );
 
   @override
   void dispose() {
@@ -124,74 +106,60 @@ class _OnboardingPageState extends State<OnboardingPage> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      backgroundColor: colorScheme.surface,
-      // A tablet keeps the pages and button to a phone-like column; a swipe
-      // on either side still turns the page.
-      body: PageFrame(
-        color: colorScheme.surface,
-        child: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: PageView.builder(
-                controller: _controller,
-                itemCount: _totalPages,
-                onPageChanged: (i) => setState(() => _currentPage = i),
-                itemBuilder: (context, i) {
-                  if (i < _infoPages.length) {
-                    return _PageContent(data: _infoPages[i]);
-                  }
-                  if (i == _importPage) {
-                    return _ImportContent(
-                      importExportService: widget.importExportService,
-                      onImportSuccess: () => setState(() => _hasImported = true),
-                    );
-                  }
-                  if (i == _backupPage) return const _BackupContent();
-                  return _SupportContent(onSupport: _openSupport);
-                },
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: SmoothPageIndicator(
-                controller: _controller,
-                count: _totalPages,
-                effect: ExpandingDotsEffect(
-                  dotHeight: 12,
-                  dotWidth: 12,
-                  expansionFactor: 3,
-                  spacing: 6,
-                  dotColor: colorScheme.outlineVariant,
-                  activeDotColor: colorScheme.primary,
+    return PopScope(
+      canPop: _page == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) return _turnTo(0);
+        // Its Close button has nothing left to close.
+        if (widget.preview) {
+          scaffoldMessengerKey.currentState?.hideCurrentSnackBar();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: colorScheme.surface,
+        // A tablet keeps the pages to a phone-like column.
+        body: PageFrame(
+          color: colorScheme.surface,
+          child: SafeArea(
+            child: PageView(
+              controller: _controller,
+              // An answer turns the page: a swipe would skip the question.
+              physics: const NeverScrollableScrollPhysics(),
+              onPageChanged: _onPageChanged,
+              children: [
+                _WelcomeContent(
+                  importExportService: widget.importExportService,
+                  hasBooks: widget.hasBooks && !widget.preview,
+                  onPreviewTap: widget.preview ? _showPreviewOnly : null,
+                  onNext: _afterWelcome,
                 ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              child: FilledButton(
-                onPressed: _isLastPage
-                    ? _finish
-                    : () => _controller.nextPage(
-                          duration: const Duration(milliseconds: 300),
-                          curve: Curves.easeInOut,
-                        ),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(56),
-                  textStyle: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
+                Column(
+                  children: [
+                    Expanded(
+                      child: _BackupContent(
+                        onPreviewTap: widget.preview ? _showPreviewOnly : null,
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                      child: ValueListenableBuilder(
+                        valueListenable: AutoBackupService.instance.status,
+                        builder: (context, status, _) => status.connected
+                            ? _WideButton(
+                                label: 'Go to My Library',
+                                onPressed: _finish,
+                              )
+                            : _WideButton(
+                                label: 'Not Now',
+                                quiet: true,
+                                onPressed: _finish,
+                              ),
+                      ),
+                    ),
+                  ],
                 ),
-                child: Text(
-                  _isLastPage
-                      ? (_hasImported ? 'Go to My Library' : 'Get Started')
-                      : 'Continue',
-                ),
-              ),
+              ],
             ),
-          ],
           ),
         ),
       ),
@@ -199,240 +167,281 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 }
 
-// ─── Info page ────────────────────────────────────────────────────────────────
+class _WideButton extends StatelessWidget {
+  final String label;
+  final VoidCallback onPressed;
 
-class _PageContent extends StatelessWidget {
-  final _OnboardingData data;
+  /// For passing on what the page offers, rather than going along with it.
+  final bool quiet;
 
-  const _PageContent({required this.data});
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 32),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 180,
-            height: 180,
-            decoration: BoxDecoration(
-              color: colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(32),
-            ),
-            child: data.imagePath != null
-                ? ClipRRect(
-                    borderRadius: BorderRadius.circular(32),
-                    child: Image.asset(
-                      data.imagePath!,
-                      width: 180,
-                      height: 180,
-                      fit: BoxFit.cover,
-                    ),
-                  )
-                : Icon(data.icon, size: 80, color: colorScheme.primary),
-          ),
-          const SizedBox(height: 40),
-          Text(
-            data.title,
-            style: textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            data.body,
-            style: textTheme.bodyLarge?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-              height: 1.5,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─── Import page ──────────────────────────────────────────────────────────────
-
-class _ImportContent extends StatefulWidget {
-  final ImportExportService importExportService;
-  final VoidCallback onImportSuccess;
-
-  const _ImportContent({
-    required this.importExportService,
-    required this.onImportSuccess,
+  const _WideButton({
+    required this.label,
+    required this.onPressed,
+    this.quiet = false,
   });
 
   @override
-  State<_ImportContent> createState() => _ImportContentState();
+  Widget build(BuildContext context) {
+    const size = Size.fromHeight(56);
+    const text = TextStyle(fontSize: 16, fontWeight: FontWeight.bold);
+    return quiet
+        ? TextButton(
+            onPressed: onPressed,
+            style: TextButton.styleFrom(minimumSize: size, textStyle: text),
+            child: Text(label),
+          )
+        : FilledButton(
+            onPressed: onPressed,
+            style: FilledButton.styleFrom(minimumSize: size, textStyle: text),
+            child: Text(label),
+          );
+  }
 }
 
-class _ImportContentState extends State<_ImportContent> {
-  final Map<String, _ImportState> _states = {
-    'goodreads': _ImportState.idle,
-    'bookmory': _ImportState.idle,
-    'books': _ImportState.idle,
-    'demo': _ImportState.idle,
-  };
-  final Map<String, String> _messages = {};
+// ─── Welcome page ─────────────────────────────────────────────────────────────
 
-  /// How far along the import that is running is, for its tile.
-  final Map<String, ImportProgress> _progress = {};
+/// One place books can be brought in from, in the sheet an answer opens.
+class _Source {
+  final Widget leading;
+  final String title;
+  final String hint;
+  final VoidCallback onTap;
 
-  Future<void> _runImport(
-    String key,
-    Future<ImportExportResult> Function(ImportProgressCallback report) fn,
-  ) async {
-    setState(() => _states[key] = _ImportState.loading);
-    final result = await fn((progress) {
-      if (mounted) setState(() => _progress[key] = progress);
-    });
-    if (!mounted) return;
-    _progress.remove(key);
-    // Backing out of a picker or sign-in isn't a failure: the tile is just as
-    // it was.
-    if (!result.success && result.message == 'Cancelled.') {
-      setState(() => _states[key] = _ImportState.idle);
-      return;
-    }
-    final importedZero = result.success && result.message.startsWith('Imported 0');
-    setState(() {
-      _states[key] = importedZero
-          ? _ImportState.error
-          : result.success
-              ? _ImportState.success
-              : _ImportState.error;
-      _messages[key] = importedZero ? 'No books found. Try a different file.' : result.message;
-    });
-    if (result.success && !importedZero) widget.onImportSuccess();
+  const _Source({
+    required this.leading,
+    required this.title,
+    required this.hint,
+    required this.onTap,
+  });
+}
+
+/// Says what the app is for, then asks where the reader's books are now. Each
+/// answer goes straight to it: the next page, an import or a restore.
+class _WelcomeContent extends StatefulWidget {
+  final ImportExportService importExportService;
+
+  /// Nothing to ask someone whose books are already here.
+  final bool hasBooks;
+
+  /// Stands in for every import and restore in a preview; null otherwise.
+  final VoidCallback? onPreviewTap;
+  final VoidCallback onNext;
+
+  const _WelcomeContent({
+    required this.importExportService,
+    required this.hasBooks,
+    required this.onPreviewTap,
+    required this.onNext,
+  });
+
+  @override
+  State<_WelcomeContent> createState() => _WelcomeContentState();
+}
+
+class _WelcomeContentState extends State<_WelcomeContent> {
+  _TileState _restore = _TileState.idle;
+  String? _restoreMessage;
+  ImportProgress? _progress;
+
+  bool get _restoring => _restore == _TileState.loading;
+
+  final _loggedAnswers = <String>{};
+
+  void _log(String answer) {
+    if (widget.onPreviewTap != null || !_loggedAnswers.add(answer)) return;
+    AnalyticsService.instance.onboardingAnswered(answer);
   }
 
-  /// Imports another app's library through the import sheet, where the
-  /// books are chosen and each one's import shown; the tile then says how
-  /// many came in.
-  Future<void> _openImportSheet(String key, ImportSource source) async {
+  void _startFresh() {
+    _log('fresh');
+    widget.onNext();
+  }
+
+  void _chooseApp() {
+    _log('app');
+    _showSources(
+      title: 'Import your books',
+      subtitle: 'Which app are they in?',
+      sources: [
+        _Source(
+          leading: const _AppLogo('assets/icon/goodreads.png', size: 32),
+          title: 'Goodreads',
+          hint: 'Use its library export (.csv)',
+          onTap: () => _import(ImportSource.goodreads),
+        ),
+        _Source(
+          leading: const _AppLogo('assets/icon/bookmory.png', size: 32),
+          title: 'Bookmory',
+          hint: 'Use its Database export (.db) or a backup',
+          onTap: () => _import(ImportSource.bookmory),
+        ),
+      ],
+    );
+  }
+
+  /// Where a ReadStats backup can come from — after a reinstall or on a new
+  /// phone, most likely the automatic backups in Drive or a folder.
+  void _chooseBackup() {
+    _log('backup');
+    final service = AutoBackupService.instance;
+    _showSources(
+      title: 'Restore a backup',
+      subtitle: 'Where did ReadStats save it?',
+      sources: [
+        _Source(
+          // Icon-sized, level with the folder and file icons below.
+          leading: const DriveLogo(size: 24),
+          title: 'Google Drive',
+          hint: 'Your automatic backups',
+          onTap: () => _runRestore(
+            (report) => _restoreFromAutoBackup(
+              () => service.useDrive().then((_) => true),
+              report,
+            ),
+          ),
+        ),
+        _Source(
+          leading: const Icon(Icons.folder),
+          title: Platform.isIOS ? 'A folder in Files' : 'A folder',
+          hint: 'Pick the folder your backups are in',
+          onTap: () => _runRestore(
+            (report) => _restoreFromAutoBackup(service.useFolder, report),
+          ),
+        ),
+        _Source(
+          leading: const Icon(Icons.insert_drive_file),
+          title: 'A file',
+          hint: 'A backup you exported (.zip)',
+          // Also takes a legacy books-only CSV export.
+          onTap: () => _runRestore(
+            (report) =>
+                widget.importExportService.importBackup(onProgress: report),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showSources({
+    required String title,
+    required String subtitle,
+    required List<_Source> sources,
+  }) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheet) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 12),
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: colors.onSurfaceVariant.withAlpha(80),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: theme.textTheme.titleLarge),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Divider(height: 1),
+              const SizedBox(height: 4),
+              for (final source in sources)
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                  leading: IconTheme.merge(
+                    data: IconThemeData(color: colors.onSurfaceVariant),
+                    child: source.leading,
+                  ),
+                  title: Text(
+                    source.title,
+                    style: TextStyle(color: colors.onSurface),
+                  ),
+                  subtitle: Text(
+                    source.hint,
+                    style: TextStyle(color: colors.onSurfaceVariant),
+                  ),
+                  trailing: Icon(
+                    Icons.chevron_right,
+                    color: colors.onSurfaceVariant,
+                  ),
+                  onTap: () {
+                    Navigator.pop(sheet);
+                    (widget.onPreviewTap ?? source.onTap)();
+                  },
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Through the import sheet, where the books are chosen and it says how each
+  /// one went; with some in, there is nothing left to ask here.
+  Future<void> _import(ImportSource source) async {
     final outcome = await showImportSheet(
       context,
       io: widget.importExportService,
       source: source,
     );
-    if (!mounted || outcome == null) return;
-    final n = outcome.books;
-    setState(() {
-      _states[key] = n > 0 ? _ImportState.success : _ImportState.error;
-      _messages[key] = n > 0
-          ? 'Imported $n ${n == 1 ? 'book' : 'books'}'
-          : 'No books were added.';
-    });
-    if (n > 0) widget.onImportSuccess();
+    if (mounted && (outcome?.books ?? 0) > 0) widget.onNext();
   }
 
-  /// Where a ReadStats backup can come from — after a reinstall or on a new
-  /// phone, most likely the automatic backups in Drive or a folder.
-  void _showRestoreSheet() {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final service = AutoBackupService.instance;
-
-    Widget source(
-      BuildContext sheet, {
-      required IconData icon,
-      Widget? logo,
-      required String title,
-      required String hint,
-      required Future<ImportExportResult> Function(ImportProgressCallback) run,
-    }) =>
-        ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-          leading: logo ?? Icon(icon, color: colors.onSurfaceVariant),
-          title: Text(title, style: TextStyle(color: colors.onSurface)),
-          subtitle:
-              Text(hint, style: TextStyle(color: colors.onSurfaceVariant)),
-          trailing: Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
-          onTap: () {
-            Navigator.pop(sheet);
-            _runImport('books', run);
-          },
-        );
-
-    showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: 12),
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: colors.onSurfaceVariant.withAlpha(80),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Restore a backup', style: theme.textTheme.titleLarge),
-                  Text(
-                    'Where did ReadStats save it?',
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: colors.onSurfaceVariant),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            const Divider(height: 1),
-            const SizedBox(height: 4),
-            source(
-              sheet,
-              icon: Icons.add_to_drive,
-              // Icon-sized, level with the folder and file icons below.
-              logo: const DriveLogo(size: 24),
-              title: 'Google Drive',
-              hint: 'Your automatic backups',
-              run: (report) => _restoreFromAutoBackup(
-                  () => service.useDrive().then((_) => true), report),
-            ),
-            source(
-              sheet,
-              icon: Icons.folder,
-              title: Platform.isIOS ? 'A folder in Files' : 'A folder',
-              hint: 'Pick the folder your backups are in',
-              run: (report) =>
-                  _restoreFromAutoBackup(service.useFolder, report),
-            ),
-            source(
-              sheet,
-              icon: Icons.insert_drive_file,
-              title: 'A file',
-              hint: 'A backup you exported (.zip)',
-              // Also takes a legacy books-only CSV export.
-              run: (report) =>
-                  widget.importExportService.importBackup(onProgress: report),
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
+  /// Runs [restore] with its progress on the answer's own tile, then goes on.
+  Future<void> _runRestore(
+    Future<ImportExportResult> Function(ImportProgressCallback report) restore,
+  ) async {
+    setState(() {
+      _restore = _TileState.loading;
+      _restoreMessage = null;
+    });
+    final result = await restore((progress) {
+      if (mounted) setState(() => _progress = progress);
+    });
+    if (!mounted) return;
+    final empty = result.success && result.message.startsWith('Imported 0');
+    // Backing out of a picker or sign-in isn't a failure: the tile is just as
+    // it was.
+    final canceled = !result.success && result.message == 'Cancelled.';
+    final failed = empty || !result.success;
+    setState(() {
+      _progress = null;
+      _restore = failed && !canceled ? _TileState.error : _TileState.idle;
+      _restoreMessage = empty
+          ? 'No books found. Try a different file.'
+          : result.message;
+    });
+    if (failed) return;
+    AppSnackbar.show(result.message);
+    widget.onNext();
   }
 
   /// Points automatic backup at Drive or a folder via [choose], then restores
@@ -482,148 +491,124 @@ class _ImportContentState extends State<_ImportContent> {
 
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
         child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          constraints: BoxConstraints(minHeight: constraints.maxHeight - 32),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-          Text(
-            'Import Your Books',
-            style: textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'To help you get started, you can import your existing books now or any time later in Settings.',
-            style: textTheme.bodyLarge?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-              height: 1.5,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 28),
-          _ImportTile(
-            leading: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.asset(
-                'assets/icon/goodreads.png',
-                width: 36,
-                height: 36,
-                fit: BoxFit.cover,
-              ),
-            ),
-            title: 'Import from Goodreads',
-            subtitle: null,
-            state: _states['goodreads']!,
-            message: _messages['goodreads'],
-            progress: _progress['goodreads'],
-            onTap: () => _openImportSheet('goodreads', ImportSource.goodreads),
-          ),
-          const SizedBox(height: 16),
-          _ImportTile(
-            leading: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.asset(
-                'assets/icon/bookmory.png',
-                width: 36,
-                height: 36,
-                fit: BoxFit.cover,
-              ),
-            ),
-            title: 'Import from Bookmory',
-            subtitle: "Use Bookmory's Database export (.db) or a backup",
-            state: _states['bookmory']!,
-            message: _messages['bookmory'],
-            progress: _progress['bookmory'],
-            onTap: () => _openImportSheet('bookmory', ImportSource.bookmory),
-          ),
-          const SizedBox(height: 16),
-          _ImportTile(
-            leading: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.asset(
-                'assets/icon/readstats.png',
-                width: 36,
-                height: 36,
-                fit: BoxFit.cover,
-              ),
-            ),
-            title: 'Restore a ReadStats Backup',
-            subtitle: 'From Google Drive, a folder or a file',
-            state: _states['books']!,
-            message: _messages['books'],
-            progress: _progress['books'],
-            onTap: _showRestoreSheet,
-          ),
-          const SizedBox(height: 16),
-          _ImportTile(
-            leading: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(
-                Icons.science,
-                size: 20,
-                color: colorScheme.onPrimaryContainer,
-              ),
-            ),
-            title: 'Explore with demo data',
-            subtitle: 'A sample library you can replace any time',
-            state: _states['demo']!,
-            message: _messages['demo'],
-            progress: _progress['demo'],
-            onTap: () => _runImport('demo', (report) async {
-              // A whole library at once isn't something to celebrate medal by
-              // medal — adopt it, as Settings does for its bulk changes.
-              MilestoneService.beginBulkChange();
-              try {
-                return await widget.importExportService
-                    .loadDemoData(onlyIfEmpty: true, onProgress: report);
-              } finally {
-                MilestoneService.endBulkChange();
-              }
-            }),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                FluentIcons.info_16_regular,
-                size: 14,
-                color: colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 6),
+              const _AppLogo('assets/icon/readstats.png', size: 112),
+              const SizedBox(height: 24),
               Text(
-                'You can also restore a backup later in Settings',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
+                'Welcome to ReadStats',
+                style: textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+                textAlign: TextAlign.center,
               ),
+              const SizedBox(height: 8),
+              Text(
+                'Track your books and see your reading add up.',
+                style: textTheme.bodyLarge?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  height: 1.5,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 40),
+              // A restore's books land before it is done.
+              if (widget.hasBooks && !_restoring)
+                _WideButton(label: 'Continue', onPressed: widget.onNext)
+              else ...[
+                Text(
+                  'Where are your books now?',
+                  style: textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                _ChoiceTile(
+                  leading: const _Badge(Icons.add),
+                  title: 'I’m starting fresh',
+                  subtitle: 'Add them as you read',
+                  state: _TileState.idle,
+                  message: null,
+                  onTap: _restoring ? null : _startFresh,
+                ),
+                const SizedBox(height: 12),
+                _ChoiceTile(
+                  leading: const _Badge(Icons.move_to_inbox),
+                  title: 'In another app',
+                  subtitle: 'Goodreads or Bookmory',
+                  state: _TileState.idle,
+                  message: null,
+                  onTap: _restoring ? null : _chooseApp,
+                ),
+                const SizedBox(height: 12),
+                _ChoiceTile(
+                  leading: const _Badge(Icons.restore),
+                  title: 'In a ReadStats backup',
+                  subtitle: 'From Drive, a folder or a file',
+                  state: _restore,
+                  message: _restoreMessage,
+                  progress: _progress,
+                  onTap: _chooseBackup,
+                ),
+              ],
             ],
-          ),
-          const SizedBox(height: 16),
-        ],
           ),
         ),
       ),
     );
   }
-
 }
 
-class _ImportTile extends StatelessWidget {
+class _AppLogo extends StatelessWidget {
+  final String asset;
+  final double size;
+
+  const _AppLogo(this.asset, {required this.size});
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(size * 0.22),
+    child: Image.asset(
+      asset,
+      width: size,
+      height: size,
+      fit: BoxFit.cover,
+      excludeFromSemantics: true,
+    ),
+  );
+}
+
+/// An icon the size of the apps' own.
+class _Badge extends StatelessWidget {
+  final IconData icon;
+
+  const _Badge(this.icon);
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: colorScheme.primaryContainer,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Icon(icon, size: 20, color: colorScheme.onPrimaryContainer),
+    );
+  }
+}
+
+class _ChoiceTile extends StatelessWidget {
   final Widget leading;
   final String title;
   final String? subtitle;
-  final _ImportState state;
+  final _TileState state;
   final String? message;
 
   /// What the running import is doing, shown in place of the subtitle.
@@ -632,7 +617,7 @@ class _ImportTile extends StatelessWidget {
   /// Null while another tile's choice rules this one out — it greys out.
   final VoidCallback? onTap;
 
-  const _ImportTile({
+  const _ChoiceTile({
     required this.leading,
     required this.title,
     required this.subtitle,
@@ -645,18 +630,18 @@ class _ImportTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final isLoading = state == _ImportState.loading;
+    final isLoading = state == _TileState.loading;
 
     return Card(
       margin: EdgeInsets.zero,
       child: ListTile(
         leading: leading,
         title: Text(title),
-        subtitle: (state == _ImportState.success || state == _ImportState.error) && message != null
+        subtitle: (state == _TileState.success || state == _TileState.error) && message != null
             ? Text(
                 message!,
                 style: TextStyle(
-                  color: state == _ImportState.success ? Colors.green : colorScheme.error,
+                  color: state == _TileState.success ? Colors.green : colorScheme.error,
                 ),
               )
             : isLoading && progress != null
@@ -676,16 +661,16 @@ class _ImportTile extends StatelessWidget {
                   color: colorScheme.primary,
                 ),
               )
-            : state == _ImportState.success
+            : state == _TileState.success
                 ? const Icon(Icons.check_circle, color: Colors.green)
-                : state == _ImportState.error
+                : state == _TileState.error
                     ? Icon(Icons.error, color: colorScheme.error)
                     : Icon(
                         FluentIcons.chevron_right_24_filled,
                         color: colorScheme.onSurfaceVariant,
                       ),
-        enabled: onTap != null || state != _ImportState.idle,
-        onTap: isLoading || state == _ImportState.success ? null : onTap,
+        enabled: onTap != null || state != _TileState.idle,
+        onTap: isLoading || state == _TileState.success ? null : onTap,
       ),
     );
   }
@@ -693,31 +678,33 @@ class _ImportTile extends StatelessWidget {
 
 // ─── Backup page ──────────────────────────────────────────────────────────────
 
-/// Offers automatic backup, to Google Drive or a folder, the same way the
-/// import step offers its sources. Skipping is just Continue; the hint says
-/// where to find it later.
+/// Offers automatic backup, to Google Drive or a folder. Skipping is the
+/// page's own button; the hint says where to find it later.
 class _BackupContent extends StatefulWidget {
-  const _BackupContent();
+  /// Stands in for choosing a destination in a preview; null otherwise.
+  final VoidCallback? onPreviewTap;
+
+  const _BackupContent({required this.onPreviewTap});
 
   @override
   State<_BackupContent> createState() => _BackupContentState();
 }
 
 class _BackupContentState extends State<_BackupContent> {
-  final Map<BackupDestinationKind, _ImportState> _states = {
-    BackupDestinationKind.drive: _ImportState.idle,
-    BackupDestinationKind.folder: _ImportState.idle,
+  final Map<BackupDestinationKind, _TileState> _states = {
+    BackupDestinationKind.drive: _TileState.idle,
+    BackupDestinationKind.folder: _TileState.idle,
   };
   final Map<BackupDestinationKind, String> _messages = {};
 
   @override
   void initState() {
     super.initState();
-    // Restoring from Drive or a folder on the import step already chose it.
+    // Back again after choosing one, or a preview with backup set up.
     final status = AutoBackupService.instance.status.value;
     final kind = status.kind;
     if (kind != null) {
-      _states[kind] = _ImportState.success;
+      _states[kind] = _TileState.success;
       _messages[kind] = _doneMessage(kind, status.label ?? '');
     }
   }
@@ -730,12 +717,14 @@ class _BackupContentState extends State<_BackupContent> {
   /// One destination at a time: once one is chosen, or while one is being
   /// chosen, the other is out.
   bool get _settled => _states.values
-      .any((s) => s == _ImportState.loading || s == _ImportState.success);
+      .any((s) => s == _TileState.loading || s == _TileState.success);
 
   Future<void> _choose(BackupDestinationKind kind) async {
+    final onPreviewTap = widget.onPreviewTap;
+    if (onPreviewTap != null) return onPreviewTap();
     final service = AutoBackupService.instance;
     setState(() {
-      _states[kind] = _ImportState.loading;
+      _states[kind] = _TileState.loading;
       _messages.remove(kind);
     });
     try {
@@ -746,7 +735,7 @@ class _BackupContentState extends State<_BackupContent> {
       };
       if (!mounted) return;
       if (!chosen) {
-        setState(() => _states[kind] = _ImportState.idle);
+        setState(() => _states[kind] = _TileState.idle);
         return;
       }
       // In the background: the tour shouldn't wait on packing covers. Skips
@@ -754,7 +743,7 @@ class _BackupContentState extends State<_BackupContent> {
       // there with nothing.
       unawaited(service.backUpIfWorthIt().catchError((_) => false));
       setState(() {
-        _states[kind] = _ImportState.success;
+        _states[kind] = _TileState.success;
         _messages[kind] =
             _doneMessage(kind, service.status.value.label ?? '');
       });
@@ -762,7 +751,7 @@ class _BackupContentState extends State<_BackupContent> {
       if (!mounted) return;
       final canceled = e.code == GoogleSignInExceptionCode.canceled;
       setState(() {
-        _states[kind] = canceled ? _ImportState.idle : _ImportState.error;
+        _states[kind] = canceled ? _TileState.idle : _TileState.error;
         if (!canceled) {
           _messages[kind] =
               'Couldn’t connect: ${e.description ?? e.code.name}';
@@ -771,7 +760,7 @@ class _BackupContentState extends State<_BackupContent> {
     } on BackupException catch (e) {
       if (!mounted) return;
       setState(() {
-        _states[kind] = _ImportState.error;
+        _states[kind] = _TileState.error;
         _messages[kind] = e.message;
       });
     }
@@ -783,18 +772,8 @@ class _BackupContentState extends State<_BackupContent> {
     final textTheme = Theme.of(context).textTheme;
     final ios = Platform.isIOS;
 
-    Widget badge(IconData icon) => Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: colorScheme.primaryContainer,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(icon, size: 20, color: colorScheme.onPrimaryContainer),
-        );
-
     VoidCallback? tap(BackupDestinationKind kind) =>
-        _settled && _states[kind] == _ImportState.idle
+        _settled && _states[kind] == _TileState.idle
             ? null
             : () => _choose(kind);
 
@@ -824,7 +803,7 @@ class _BackupContentState extends State<_BackupContent> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 28),
-              _ImportTile(
+              _ChoiceTile(
                 // Drive's own icon, as the import tiles show Goodreads'.
                 leading: const DriveLogo(),
                 title: 'Back up to Google Drive',
@@ -834,8 +813,8 @@ class _BackupContentState extends State<_BackupContent> {
                 onTap: tap(BackupDestinationKind.drive),
               ),
               const SizedBox(height: 16),
-              _ImportTile(
-                leading: badge(Icons.folder),
+              _ChoiceTile(
+                leading: const _Badge(Icons.folder),
                 title: 'Back up to a folder',
                 subtitle: ios
                     ? 'In Files or iCloud Drive, no account needed'
@@ -871,105 +850,4 @@ class _BackupContentState extends State<_BackupContent> {
       ),
     );
   }
-}
-
-// ─── Support page ─────────────────────────────────────────────────────────────
-
-class _SupportContent extends StatelessWidget {
-  final VoidCallback onSupport;
-
-  const _SupportContent({required this.onSupport});
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: constraints.maxHeight),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 180,
-                height: 180,
-                decoration: BoxDecoration(
-                  color: colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(32),
-                ),
-                child: Icon(
-                  FluentIcons.drink_coffee_24_filled,
-                  size: 80,
-                  color: colorScheme.primary,
-                ),
-              ),
-              const SizedBox(height: 40),
-              Text(
-                'Support ReadStats',
-                style: textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'ReadStats is free and ad-free, built and maintained by one '
-                'person in their spare time. If you find it useful, a coffee '
-                'helps cover the developer fees that keep it on the store.',
-                style: textTheme.bodyLarge?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  height: 1.5,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 28),
-              // Deliberately not full-width: the bottom CTA is the primary
-              // action on this page, and skipping must stay the easy path.
-              FilledButton.tonalIcon(
-                onPressed: onSupport,
-                icon: const Icon(FluentIcons.drink_coffee_24_regular, size: 20),
-                label: const Text('Buy Me a Coffee'),
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 16,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              // States the zero-reciprocity rule in the UI itself. Keep this
-              // true — see AppConfig.supportUrl for why it matters.
-              Text(
-                'Completely optional — every feature stays free either way.',
-                style: textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ─── Data class ───────────────────────────────────────────────────────────────
-
-class _OnboardingData {
-  final IconData? icon;
-  final String? imagePath;
-  final String title;
-  final String body;
-
-  const _OnboardingData({
-    this.icon,
-    this.imagePath,
-    required this.title,
-    required this.body,
-  });
 }

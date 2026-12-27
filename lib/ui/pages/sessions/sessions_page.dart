@@ -3,8 +3,10 @@ import 'package:intl/intl.dart';
 import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/data/repositories/book_repository.dart';
 import 'package:read_stats/data/repositories/session_repository.dart';
+import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/reading_timer_service.dart';
 import 'package:read_stats/domain/reading_stats.dart';
+import 'package:read_stats/ui/pages/book_search/add_first_book.dart';
 import 'package:read_stats/ui/pages/series/widgets/next_in_series_sheet.dart';
 import 'package:read_stats/ui/pages/sessions/session_book_options.dart';
 import 'package:read_stats/ui/pages/sessions/session_form_page.dart';
@@ -13,6 +15,7 @@ import 'package:read_stats/ui/pages/sessions/widgets/reading_timer_widget.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/session_calendar.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/session_day_group.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
+import 'package:read_stats/ui/widgets/empty_tab.dart';
 import 'package:read_stats/ui/widgets/month_picker_popup.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
@@ -135,6 +138,18 @@ class _SessionsPageState extends State<SessionsPage> {
         ),
       );
     }
+  }
+
+  void _addFirstBook() {
+    AnalyticsService.instance.firstBookStarted('sessions');
+    addFirstBook(
+      context,
+      settingsViewModel: widget.settingsViewModel,
+      onChanged: () {
+        widget.refreshBooks();
+        widget.refreshSessions();
+      },
+    );
   }
 
   void _navigateToAddSessionPage() async {
@@ -567,22 +582,26 @@ class _SessionsPageState extends State<SessionsPage> {
       min: twoColumns ? 8 : 0,
     );
     final Widget sessionsContent;
-    if (widget.sessions.isEmpty) {
+    if (widget.books.isEmpty && widget.sessions.isEmpty) {
+      // Nothing to time yet either.
+      sessionsContent = EmptyTab(
+        text: 'Add a book to your library to start tracking',
+        buttonLabel: 'Add a Book',
+        buttonIcon: Icons.add,
+        onPressed: _addFirstBook,
+      );
+    } else if (widget.sessions.isEmpty) {
       sessionsContent = Padding(
         padding: EdgeInsets.symmetric(horizontal: gutter),
         child: Column(
         children: [
-          // With no books there's nothing to time — the message below says
-          // what to do instead.
-          if (widget.books.isNotEmpty) timer,
+          timer,
           Expanded(
             child: Center(
               child: Padding(
                 padding: const EdgeInsets.all(32),
                 child: Text(
-                  widget.books.isEmpty
-                      ? 'Add a book to your library to start tracking'
-                      : 'No sessions yet. Time to get cozy and read a few pages.',
+                  'No sessions yet. Time to get cozy and read a few pages.',
                   style: theme.textTheme.bodyLarge?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),

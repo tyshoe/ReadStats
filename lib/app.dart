@@ -123,9 +123,10 @@ class _StackUnwindObserver extends NavigatorObserver {
 
 class _ReadStatsAppState extends State<ReadStatsApp> {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
-  late final _StackUnwindObserver _stackObserver = _StackUnwindObserver(
-    _flushMilestones,
-  );
+  late final _StackUnwindObserver _stackObserver = _StackUnwindObserver(() {
+    _flushMilestones();
+    _askForReminders();
+  });
   final _liveTimerObserver = LiveTimerRouteObserver();
   late SettingsViewModel _settingsViewModel;
   bool _isReady = false;
@@ -274,22 +275,9 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
       );
       _isReady = true;
     });
-    // Anyone already past onboarding never passes through the request there,
-    // so the first launch after updating is where they get asked. Deferred to
-    // after the frame that _isReady unblocks, so the system dialog lands over
+    // After the frame that _isReady unblocks, so the system dialog lands over
     // the app rather than over the blank scaffold shown while settings load.
-    // A recap to announce waits for the answer.
-    if (_hasSeenOnboarding) {
-      _askingPermission = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        try {
-          await NotificationService.instance.ensurePermissionRequested();
-        } finally {
-          _askingPermission = false;
-          _announceRecap();
-        }
-      });
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _afterMilestones());
   }
 
   @override
@@ -427,6 +415,37 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
 
   /// The system's notification request may be up; the recap waits for it.
   bool _askingPermission = false;
+
+  /// Set by the reader's first session, or by opening the app with some
+  /// logged, until notifications have been asked for. The reminder that ships
+  /// switched on is about a reading streak, so before that there is nothing
+  /// to say yes to.
+  bool _permissionDue = false;
+
+  /// Asks for notifications when that is due and nothing else is up: a medal
+  /// for the same first session goes first.
+  Future<void> _askForReminders() async {
+    if (!mounted || !_permissionDue || !_isReady || !_hasSeenOnboarding) return;
+    if (_checkingMilestones || _pendingCelebrations.isNotEmpty) return;
+    if (_celebrating || CelebrationHold.held.value > 0) return;
+    if (!_stackObserver.isSettled) return;
+
+    _permissionDue = false;
+    _askingPermission = true;
+    try {
+      await NotificationService.instance.ensurePermissionRequested();
+    } finally {
+      _askingPermission = false;
+      _announceRecap();
+    }
+  }
+
+  /// With no medal left to show, what waited for them: the notification
+  /// request, then a recap to announce, which waits for the answer.
+  void _afterMilestones() {
+    _askForReminders();
+    _announceRecap();
+  }
 
   /// A celebration is up; the recap waits for it to close.
   bool _celebrating = false;
@@ -587,7 +606,7 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
       _flushMilestones();
     } finally {
       _checkingMilestones = false;
-      _announceRecap();
+      _afterMilestones();
     }
   }
 
@@ -619,16 +638,19 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
         .whenComplete(() {
           _celebrating = false;
           // Once it has gone from the stack.
-          WidgetsBinding.instance.addPostFrameCallback((_) => _announceRecap());
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => _afterMilestones(),
+          );
         });
   }
 
   void _onCelebrationHold() {
     if (CelebrationHold.held.value > 0) return;
     // After the frame, so the flow's last screen has finished closing.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _flushMilestones(anywhere: true),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _flushMilestones(anywhere: true);
+      _askForReminders();
+    });
   }
 
   // A single save can touch several rows (book + cover path, session + book
@@ -702,6 +724,16 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
   Future<void> _loadSessions() async {
     final sessions = await widget.sessionRepository.getSessionRows();
     if (!mounted) return;
+    // Ones that came with a restore, an import or the demo library wait for
+    // the next visit.
+    final logged =
+        _hasSeenOnboarding &&
+        !MilestoneService.bulkInProgress &&
+        _sessions.isEmpty &&
+        sessions.length == 1;
+    if (_sessionsLoaded ? logged : sessions.isNotEmpty) {
+      _permissionDue = true;
+    }
     setState(() {
       _sessions = sessions;
     });
@@ -767,6 +799,8 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
                           toggleTheme: _settingsViewModel.toggleTheme,
                           themeMode: themeMode,
                           books: _books,
+                          booksLoaded: _booksLoaded,
+                          sessionsLoaded: _sessionsLoaded,
                           addBook: _addBook,
                           refreshBooks: _refreshBooks,
                           refreshSessions: _refreshSessions,
