@@ -1,11 +1,18 @@
 import 'dart:async';
 
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:read_stats/data/models/book.dart';
 import 'package:read_stats/data/models/book_type.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
 import 'package:read_stats/ui/pages/book_search/barcode_scanner_page.dart';
+import 'package:read_stats/ui/pages/book_search/owned_books.dart';
+import 'package:read_stats/ui/pages/book_search/widgets/owned_section.dart';
+import 'package:read_stats/ui/pages/book_search/widgets/search_field.dart';
+import 'package:read_stats/ui/pages/book_search/widgets/search_result_tile.dart';
+import 'package:read_stats/ui/pages/book_search/widgets/step_heading.dart';
 import 'package:read_stats/ui/widgets/edition_completeness.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,10 +25,12 @@ typedef EditionChoice = ({BookEdition? edition, String? workKey});
 /// An edition in the list, which unlike an [EditionChoice] always is one.
 typedef _Listed = ({BookEdition edition, String? workKey});
 
-/// Full-screen picker for which edition of a book the reader has: the
+/// Full-screen picker for which edition of a book the reader has. The book
+/// itself is settled, and stays at the top to say so; under it are the
 /// editions Open Library lists for the work, narrowed by cover, format and
 /// language, or found outright by the ISBN on the reader's copy. Returns an
-/// [EditionChoice] via [Navigator.pop], or null if dismissed.
+/// [EditionChoice] via [Navigator.pop], or null if dismissed — unless
+/// [onChosen] takes it.
 ///
 /// A work can have thousands of editions, which Open Library returns a page
 /// at a time in no useful order and can't filter. So the filters here work
@@ -36,9 +45,19 @@ class EditionPickerPage extends StatefulWidget {
   final String? isbn;
 
   /// The book as the search found it, when the picker is the step between
-  /// choosing a book and filling in its form. Offered first, as "Any
-  /// edition", so a reader who doesn't mind which is one tap from the form.
+  /// choosing a book and filling in its form. A button along the bottom goes
+  /// on with it, so a reader who doesn't mind which is one tap from the form.
   final BookSearchResult? general;
+
+  /// Takes the choice in place of [Navigator.pop], leaving this page open
+  /// under whatever comes next, for the reader to come back to and choose
+  /// again.
+  final ValueChanged<EditionChoice>? onChosen;
+
+  /// With [general], what the reader already has: their copies of this book
+  /// come first, and open with [onOpenBook].
+  final ValueListenable<OwnedBooks>? library;
+  final ValueChanged<Book>? onOpenBook;
 
   /// The book's title and author, which find the work when neither
   /// [workKey] nor [isbn] does — a book typed in by hand.
@@ -50,6 +69,9 @@ class EditionPickerPage extends StatefulWidget {
     this.workKey,
     this.isbn,
     this.general,
+    this.onChosen,
+    this.library,
+    this.onOpenBook,
     this.title,
     this.author,
   });
@@ -101,6 +123,7 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
   void initState() {
     super.initState();
     AnalyticsService.instance.screen('edition_picker');
+    widget.library?.addListener(_onLibraryChanged);
     _workKey = widget.workKey;
     _currentIsbn = widget.isbn == null
         ? null
@@ -133,8 +156,18 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
     return _editions.any((e) => e.language == language) ? language : null;
   }
 
+  void _onLibraryChanged() => setState(() {});
+
+  /// The copies of this book the reader already has.
+  List<Book> get _owned {
+    final general = widget.general;
+    if (general == null) return const [];
+    return widget.library?.value.copiesOf(general) ?? const [];
+  }
+
   @override
   void dispose() {
+    widget.library?.removeListener(_onLibraryChanged);
     _filterController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -320,8 +353,14 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
   /// wasn't opened with that to fall back on.
   VoidCallback? get _skip => widget.general == null
       ? null
-      : () => Navigator.of(context)
-          .pop<EditionChoice>((edition: null, workKey: _workKey));
+      : () => _choose((edition: null, workKey: _workKey));
+
+  void _choose(EditionChoice choice) {
+    final onChosen = widget.onChosen;
+    if (onChosen == null) return Navigator.of(context).pop(choice);
+    FocusManager.instance.primaryFocus?.unfocus();
+    onChosen(choice);
+  }
 
   List<BookEdition> _matching() {
     // A whole ISBN names one edition, whatever the other filters say.
@@ -369,50 +408,108 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
     return found;
   }
 
+  String get _bookTitle => (widget.general?.title ?? widget.title ?? '').trim();
+  String get _bookAuthor =>
+      (widget.general?.author ?? widget.author ?? '').trim();
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final hasText = _filterController.text.isNotEmpty;
+    final skip = _skip;
+    final owned = _owned;
 
     return Scaffold(
       appBar: GutteredAppBar(
         child: AppBar(
-        backgroundColor: theme.colorScheme.surfaceContainerHighest,
-        titleSpacing: 0,
-        title: TextField(
-          controller: _filterController,
-          decoration: InputDecoration(
-            hintText: 'ISBN, publisher or year…',
-            border: InputBorder.none,
-            hintStyle: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-          ),
-          textInputAction: TextInputAction.search,
-          onChanged: (_) => _onFilterChanged(),
+          title: const Text('Choose Your Edition'),
+          backgroundColor: theme.colorScheme.surfaceContainer,
+          elevation: 0,
+          scrolledUnderElevation: 0,
         ),
-        actions: [
-          if (hasText)
-            IconButton(
-              icon: const Icon(Icons.close),
-              onPressed: () {
-                _filterController.clear();
-                _onFilterChanged();
-              },
-            ),
-          IconButton(
-            icon: const Icon(FluentIcons.barcode_scanner_24_regular),
-            tooltip: 'Scan the ISBN on your copy',
-            onPressed: _scan,
-          ),
-        ],
-      ),
       ),
       body: PageFrame(
         child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (_editions.isNotEmpty) _buildFilters(theme),
-          Expanded(child: _buildBody(theme)),
-        ],
+          children: [
+            Expanded(
+              child: Scrollbar(
+                controller: _scrollController,
+                child: CustomScrollView(
+                  controller: _scrollController,
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  slivers: [
+                    if (_bookTitle.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: _ChosenBook(
+                          title: _bookTitle,
+                          author: _bookAuthor,
+                          coverUrl: widget.general?.thumbnailUrl,
+                        ),
+                      ),
+                    if (owned.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: OwnedSection(
+                          books: owned,
+                          onOpen: (book) => widget.onOpenBook?.call(book),
+                        ),
+                      ),
+                    SliverToBoxAdapter(
+                      child: _Question(
+                        isStep: widget.general != null,
+                        another: owned.isNotEmpty,
+                      ),
+                    ),
+                    PinnedHeaderSliver(
+                      child: ColoredBox(
+                        color: theme.scaffoldBackgroundColor,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SearchField(
+                              controller: _filterController,
+                              hint: 'ISBN, publisher or year',
+                              icon: Icons.filter_list,
+                              onChanged: (_) => _onFilterChanged(),
+                              onClear: () {
+                                _filterController.clear();
+                                _onFilterChanged();
+                              },
+                              trailing: IconButton(
+                                icon: const Icon(
+                                  FluentIcons.barcode_scanner_24_regular,
+                                ),
+                                tooltip: 'Scan the ISBN on your copy',
+                                onPressed: _scan,
+                              ),
+                            ),
+                            if (_editions.isNotEmpty) _buildFilters(theme),
+                          ],
+                        ),
+                      ),
+                    ),
+                    ..._buildBody(theme),
+                  ],
+                ),
+              ),
+            ),
+            if (skip != null)
+              Material(
+                color: theme.colorScheme.surfaceContainer,
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    child: FilledButton.tonal(
+                      onPressed: skip,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                      ),
+                      child: const Text('Not Sure? Use Any Edition'),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -467,7 +564,7 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 4),
       child: SizedBox(
-        height: 32,
+        height: MediaQuery.textScalerOf(context).scale(32),
         child: ListView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -513,9 +610,15 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
     );
   }
 
-  Widget _buildBody(ThemeData theme) {
+  /// A spinner or a message, in the space under the filters.
+  Widget _filling(Widget child) =>
+      SliverFillRemaining(hasScrollBody: false, child: child);
+
+  /// The slivers under the filters.
+  List<Widget> _buildBody(ThemeData theme) {
+    const loading = Center(child: CircularProgressIndicator());
     if (_starting || (_editions.isEmpty && _loadingMore)) {
-      return const Center(child: CircularProgressIndicator());
+      return [_filling(loading)];
     }
 
     final matches = _matching();
@@ -526,52 +629,45 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
         : null;
 
     if (_editions.isEmpty && pinned == null) {
-      if (_isbnLooking) return const Center(child: CircularProgressIndicator());
+      if (_isbnLooking) return [_filling(loading)];
       if (_error != null) {
-        return _Message(
-          icon: Icons.wifi_off,
-          iconColor: theme.colorScheme.error,
-          title: "You're offline",
-          message: _error!,
-          action: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              FilledButton.tonal(
+        return [
+          _filling(
+            _Message(
+              icon: Icons.wifi_off,
+              iconColor: theme.colorScheme.error,
+              title: "You're offline",
+              message: _error!,
+              action: FilledButton.tonal(
                 onPressed: _start,
                 child: const Text('Try Again'),
               ),
-              if (_skip != null)
-                TextButton(
-                  onPressed: _skip,
-                  child: const Text('Continue without an edition'),
-                ),
-            ],
+            ),
           ),
-        );
+        ];
       }
-      return _Message(
-        icon: Icons.menu_book,
-        iconColor: theme.colorScheme.outlineVariant,
-        action: _skip == null
-            ? null
-            : FilledButton.tonal(
-                onPressed: _skip,
-                child: const Text('Continue without an edition'),
-              ),
-        message: _isbnQuery != null
-            ? "Open Library doesn't know that ISBN"
-            : _workKey != null
+      return [
+        _filling(
+          _Message(
+            icon: Icons.menu_book,
+            iconColor: theme.colorScheme.outlineVariant,
+            message: _isbnQuery != null
+                ? "Open Library doesn't know that ISBN"
+                : _workKey != null
                 ? 'Open Library lists no editions for this book'
                 : _currentIsbn != null
-                    ? "Open Library doesn't know this book's ISBN. Scan or "
-                        'type the one on your copy.'
-                    : 'Scan or type the ISBN on your copy to find its edition',
-      );
+                ? "Open Library doesn't know this book's ISBN. Scan or "
+                      'type the one on your copy.'
+                : 'Scan or type the ISBN on your copy to find its edition',
+          ),
+        ),
+      ];
     }
 
     final secondary = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
+    final library = widget.library?.value;
     final current = _currentRow(matches);
     final rows = <_Listed>[
       ?pinned,
@@ -581,53 +677,37 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
           (edition: edition, workKey: _workKey),
     ];
     final shown = rows.length - (pinned == null ? 0 : 1);
-    // Stays put under the filters, which narrow editions and it isn't one.
-    // An ISBN names an edition outright, so it steps aside for that.
-    final general = _isbnQuery == null ? widget.general : null;
-    final lead = general == null ? 0 : 1;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (_isbnQuery == null && _editions.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+    return [
+      if (_isbnQuery == null && _editions.isNotEmpty)
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+          sliver: SliverToBoxAdapter(
             child: Text(
               _hasMore
                   ? '${_count(shown)} shown · ${_count(_offset)} of '
-                      '${_count(_total)} editions loaded'
+                        '${_count(_total)} editions loaded'
                   : '${_count(shown)} of ${_count(_total)} editions',
               style: secondary,
             ),
           ),
-        Expanded(
-          child: Scrollbar(
-            controller: _scrollController,
-            child: ListView.builder(
-              controller: _scrollController,
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              itemCount: lead + rows.length + 1,
-              itemBuilder: (context, index) {
-                if (index < lead) {
-                  return _GeneralTile(book: general!, onTap: _skip!);
-                }
-                index -= lead;
-                if (index == rows.length) {
-                  return _buildFooter(theme, secondary, rows.isEmpty);
-                }
-                final row = rows[index];
-                final isbn = _currentIsbn;
-                return _EditionTile(
-                  edition: row.edition,
-                  isCurrent: isbn != null && row.edition.hasIsbn(isbn),
-                  onTap: () => Navigator.of(context).pop<EditionChoice>(row),
-                );
-              },
-            ),
-          ),
         ),
-      ],
-    );
+      SliverList.builder(
+        itemCount: rows.length,
+        itemBuilder: (context, index) {
+          final row = rows[index];
+          final isbn = _currentIsbn;
+          return _EditionTile(
+            edition: row.edition,
+            showLanguage: row.edition.language != _activeLanguage,
+            isCurrent: isbn != null && row.edition.hasIsbn(isbn),
+            isOwned: library?.hasEdition(row.edition) ?? false,
+            onTap: () => _choose(row),
+          );
+        },
+      ),
+      SliverToBoxAdapter(child: _buildFooter(theme, secondary, rows.isEmpty)),
+    ];
   }
 
   /// What is still to come, under the list: more editions to load, a lookup
@@ -699,13 +779,21 @@ class _EditionPickerPageState extends State<EditionPickerPage> {
 class _EditionTile extends StatelessWidget {
   final BookEdition edition;
 
+  /// Off for the language the list is narrowed to.
+  final bool showLanguage;
+
   /// Whether this is the edition the book's ISBN already names.
   final bool isCurrent;
+
+  /// Whether the reader already has a copy of this very edition.
+  final bool isOwned;
   final VoidCallback onTap;
 
   const _EditionTile({
     required this.edition,
+    required this.showLanguage,
     required this.isCurrent,
+    required this.isOwned,
     required this.onTap,
   });
 
@@ -724,10 +812,15 @@ class _EditionTile extends StatelessWidget {
       if (edition.year != null) edition.publishDate!,
     ];
     final details = [
-      if (edition.formatLabel != null) edition.formatLabel!,
+      ?edition.formatLabel,
       if (edition.pageCount != null) '${edition.pageCount} pages',
       ?edition.durationLabel,
-      if (edition.languageName != null) edition.languageName!,
+      if (showLanguage) ?edition.languageName,
+    ];
+    final title = edition.title.trim();
+    final lines = [
+      if (published.isNotEmpty) published.join(' · '),
+      if (details.isNotEmpty) details.join(' · '),
     ];
     final isbn = edition.isbn;
     final url = edition.thumbnailUrl;
@@ -759,29 +852,23 @@ class _EditionTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    edition.title.isEmpty ? 'Untitled edition' : edition.title,
+                    title.isEmpty ? 'Untitled edition' : title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium
-                        ?.copyWith(fontWeight: FontWeight.w600),
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      height: 1.25,
+                    ),
                   ),
-                  if (published.isNotEmpty) ...[
+                  for (final line in lines) ...[
                     const SizedBox(height: 2),
                     Text(
-                      published.join(' · '),
+                      line,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: secondary),
-                    ),
-                  ],
-                  if (details.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      details.join(' · '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: small,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: secondary,
+                      ),
                     ),
                   ],
                   if (edition.narrator != null) ...[
@@ -806,6 +893,7 @@ class _EditionTile extends StatelessWidget {
                       // How much of the book this edition would fill in;
                       // tapping it explains, and can pick it from there.
                       EditionCompletenessBadge(edition: edition, onUse: onTap),
+                      if (isOwned) const InLibraryBadge('In library'),
                       if (isCurrent)
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -851,79 +939,121 @@ class _EditionTile extends StatelessWidget {
   }
 }
 
-/// The first row when choosing for a new book: no edition in particular,
-/// drawn like one so it can be weighed against them.
-class _GeneralTile extends StatelessWidget {
-  final BookSearchResult book;
-  final VoidCallback onTap;
+/// The book whose editions these are, already chosen: what sets this page
+/// apart from the search results before it.
+class _ChosenBook extends StatelessWidget {
+  final String title;
+  final String author;
+  final String? coverUrl;
 
-  const _GeneralTile({required this.book, required this.onTap});
+  const _ChosenBook({
+    required this.title,
+    required this.author,
+    this.coverUrl,
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final secondary = theme.colorScheme.onSurfaceVariant;
-    final url = book.thumbnailUrl;
-    final placeholder = Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Center(
-        child: Icon(Icons.book, size: 22, color: theme.colorScheme.outlineVariant),
-      ),
-    );
-
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    final cover = coverUrl;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.primaryContainer,
+          borderRadius: BorderRadius.circular(16),
+        ),
         child: Row(
           children: [
-            SizedBox(
-              width: 56,
-              height: 84,
-              child: url != null
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: Image.network(
-                        url,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => placeholder,
-                      ),
-                    )
-                  : placeholder,
-            ),
-            const SizedBox(width: 14),
+            if (cover != null) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: Image.network(
+                  cover,
+                  width: 40,
+                  height: 60,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
+              const SizedBox(width: 12),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Any edition',
-                    style: theme.textTheme.bodyMedium
-                        ?.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    "Skip this and use the book's general cover",
-                    style:
-                        theme.textTheme.bodySmall?.copyWith(color: secondary),
-                  ),
-                  if (book.pageCount != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      '${book.pageCount} pages, typical of its editions',
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: secondary, fontSize: 11),
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: theme.colorScheme.onPrimaryContainer,
                     ),
-                  ],
+                  ),
+                  if (author.isNotEmpty)
+                    Text(
+                      author,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onPrimaryContainer,
+                      ),
+                    ),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right, color: secondary),
+            const SizedBox(width: 12),
+            Icon(
+              Icons.check_circle,
+              color: theme.colorScheme.onPrimaryContainer,
+            ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// What the list under it is for.
+class _Question extends StatelessWidget {
+  /// Follows on from choosing the book in the search results.
+  final bool isStep;
+
+  /// The reader has this book already.
+  final bool another;
+
+  const _Question({required this.isStep, required this.another});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final title = another
+        ? 'Adding another copy? Choose its edition'
+        : 'Which edition do you have?';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (isStep)
+            StepHeading(number: 2, title: title)
+          else
+            Text(
+              title,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          const SizedBox(height: 4),
+          Text(
+            'This sets the cover and page count',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
     );
   }

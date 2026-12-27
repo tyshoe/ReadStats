@@ -105,6 +105,13 @@ class AnalyticsService {
     );
   }
 
+  /// [_log], but not on iOS. Apple wants consent before usage data is sent,
+  /// and these come in a reader's first minutes, before they could have found
+  /// the switch. They can go out there too once setup asks.
+  void _logFirstRun(String name, Map<String, Object> params) {
+    if (defaultTargetPlatform != TargetPlatform.iOS) _log(name, params);
+  }
+
   static String _format(int? bookTypeId) => switch (bookTypeId) {
         BookType.paperback => 'paperback',
         BookType.hardback => 'hardback',
@@ -302,7 +309,23 @@ class AnalyticsService {
   /// how often that prompt leads to the share page.
   void finishShareOpened() => _log('finish_share_opened');
 
+  /// A page of the first setup came up, once each time through. [step]:
+  /// `welcome` or `backup`. Not sent on iOS.
+  void onboardingStep(String step) =>
+      _logFirstRun('onboarding_step', {'step': step});
+
+  /// Where a new reader said their books are, once each per answer. [answer]:
+  /// `fresh`, `app` or `backup`. Not sent on iOS.
+  void onboardingAnswered(String answer) =>
+      _logFirstRun('onboarding_answered', {'answer': answer});
+
   void onboardingFinished() => _log('onboarding_finished');
+
+  /// A button for adding a book to an empty library was pressed; pairs with
+  /// [bookAdded]. [source]: `library`, `sessions` or `stats` for the tab it was
+  /// on, or `import` for the empty library's import link. Not sent on iOS.
+  void firstBookStarted(String source) =>
+      _logFirstRun('first_book_started', {'source': source});
 
   /// A series page's books put in another order: `release`, `timeline`,
   /// `rating` or `newest`.

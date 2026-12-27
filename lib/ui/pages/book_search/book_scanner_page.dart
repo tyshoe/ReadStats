@@ -33,12 +33,17 @@ class BookScannerPage extends StatefulWidget {
     super.key,
     required this.settingsViewModel,
     required this.onSaved,
+    this.closeAfterSave = false,
   });
 
   final SettingsViewModel settingsViewModel;
 
   /// Called after books are persisted so the library can refresh.
   final VoidCallback onSaved;
+
+  /// Closes once a book scanned in single mode is saved, as saving a batch
+  /// does, rather than going back to the camera for the next one.
+  final bool closeAfterSave;
 
   @override
   State<BookScannerPage> createState() => _BookScannerPageState();
@@ -55,7 +60,20 @@ class _BookScannerPageState extends State<BookScannerPage> {
   final Map<String, DateTime> _lastSeen = {};
   static const _reScanGap = Duration(milliseconds: 900);
 
+  /// The same for one already in the batch, when copies are allowed: longer,
+  /// so a barcode lost for a moment isn't taken for a second copy.
+  static const _copyGap = Duration(milliseconds: 1500);
+
+  /// The last ISBN in view.
+  String? _lastIsbn;
+
   _ScanMode _mode = _ScanMode.batch;
+
+  /// Batch mode: scanning a book again adds another copy. Off each time the
+  /// scanner opens, since a book caught twice is likelier than two copies.
+  bool _allowCopies = false;
+
+  bool get _addsCopies => _mode == _ScanMode.batch && _allowCopies;
 
   /// Single mode: a lookup is under way.
   bool _lookingUp = false;
@@ -81,21 +99,24 @@ class _BookScannerPageState extends State<BookScannerPage> {
     final now = DateTime.now();
     final last = _lastSeen[isbn];
     _lastSeen[isbn] = now;
-    if (last != null && now.difference(last) < _reScanGap) return null;
+    _lastIsbn = isbn;
+    final copies = _queue.count(isbn);
+    final gap = _addsCopies && copies > 0 ? _copyGap : _reScanGap;
+    if (last != null && now.difference(last) < gap) return null;
     if (_covered || _saving || _lookingUp) return null;
 
-    // Each book once a batch: a second copy can't be told from the first,
-    // and the same book caught again — still under the camera when the
-    // review closes, or picked up twice — is far the likelier. (In single
-    // mode too, or a book batched before the switch could be added twice.)
-    if (_queue.has(isbn)) return 'Already scanned';
+    // Each book once a batch, unless copies are allowed: a second copy can't
+    // be told from the first, and the same book picked up twice is far the
+    // likelier. (In single mode too, or a book batched before the switch
+    // could be added twice.)
+    if (copies > 0 && !_addsCopies) return 'Already scanned';
     _buzz();
     if (_mode == _ScanMode.single) {
       _handleSingle(isbn);
     } else {
       _lookup(isbn);
     }
-    return null;
+    return copies > 0 ? 'Copy ${copies + 1} added' : null;
   }
 
   /// [isbn] isn't read again until it has left the frame, so a book still
@@ -125,6 +146,9 @@ class _BookScannerPageState extends State<BookScannerPage> {
     final (result, match) = await _find(isbn);
     if (!mounted) return;
     setState(() => _lookingUp = false);
+    // The reader was leaving, or is being asked whether to: a form mustn't
+    // open over that.
+    if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
 
     if (result == null) {
       AppSnackbar.show(
@@ -139,6 +163,7 @@ class _BookScannerPageState extends State<BookScannerPage> {
 
   Future<void> _openForm(String isbn, {BookSearchResult? searchResult}) async {
     setState(() => _covered = true);
+    var saved = false;
     await Navigator.of(context).push(
       MaterialPageRoute(
         settings: FullWidthPage.settings,
@@ -146,12 +171,20 @@ class _BookScannerPageState extends State<BookScannerPage> {
           searchResult: searchResult,
           initialIsbn: searchResult == null ? isbn : null,
           settingsViewModel: widget.settingsViewModel,
-          onSave: (_) => widget.onSaved(),
+          onSave: (_) {
+            saved = true;
+            widget.onSaved();
+          },
           addMethod: 'scan',
         ),
       ),
     );
     if (!mounted) return;
+    // Not with books still queued from batch mode: they'd be lost.
+    if (saved && widget.closeAfterSave && _queue.isEmpty) {
+      Navigator.pop(context);
+      return;
+    }
     _holdOff(isbn);
     setState(() => _covered = false);
   }
@@ -164,7 +197,9 @@ class _BookScannerPageState extends State<BookScannerPage> {
     try {
       final result = await BookSearchService.lookupByIsbn(isbn);
       return (result, result == null ? ScanMatch.notFound : ScanMatch.found);
-    } on IsbnLookupFailed {
+    } catch (_) {
+      // Whatever went wrong, the lookup has to end: one that didn't would
+      // hold up the scanner, or the whole batch.
       return (null, ScanMatch.offline);
     }
   }
@@ -229,6 +264,11 @@ class _BookScannerPageState extends State<BookScannerPage> {
     }
   }
 
+  /// Not while a single book is looked up: its form would open over the
+  /// review.
+  bool get _canReview =>
+      _queue.items.isNotEmpty && !_covered && !_lookingUp && !_saving;
+
   Future<void> _openReview() async {
     setState(() => _covered = true);
     await showModalBottomSheet<void>(
@@ -245,8 +285,11 @@ class _BookScannerPageState extends State<BookScannerPage> {
         onSaveAll: _saveAll,
       ),
     );
-    // Back to scanning, unless the save has taken the scanner away.
-    if (mounted && !_saving) setState(() => _covered = false);
+    if (!mounted) return;
+    // A book still under the camera isn't another copy of itself.
+    final last = _lastIsbn;
+    if (_addsCopies && last != null) _holdOff(last);
+    setState(() => _covered = false);
   }
 
   Future<void> _saveAll(List<int> tagIds) async {
@@ -264,18 +307,20 @@ class _BookScannerPageState extends State<BookScannerPage> {
     final yearsToRefine = <int, String>{};
 
     // Covers, series and descriptions were fetched while scanning, so this
-    // is usually instant. One that fails just leaves the book without it.
+    // is usually instant. One that fails, or takes longer than a cover is
+    // given, just leaves the book without it.
     await Future.wait([
       for (final i in toSave)
         for (final fetch in i.fetches) fetch.catchError((_) {}),
-    ]);
+    ]).timeout(const Duration(seconds: 20), onTimeout: () => const []);
     final seriesRepo = SeriesRepository();
 
     for (final item in toSave) {
       final coverPath = item.cover.value?.path;
-      final book = _bookFor(item, now);
+      final Book book;
       final int id;
       try {
+        book = _bookFor(item, now);
         // Joins a series the reader already has under any spelling of it.
         await seriesRepo.resolveNames([book]);
         id = await _bookRepo.addBook(book);
@@ -310,6 +355,7 @@ class _BookScannerPageState extends State<BookScannerPage> {
     // later. A book edited before saving already had its year settled there.
     PublishedYearService.instance.refine(yearsToRefine);
     if (saved.isNotEmpty) onSaved(); // books appear immediately, covers included
+    if (!mounted) return;
     _queue.removeAll(saved);
 
     if (failed.isEmpty) {
@@ -319,7 +365,6 @@ class _BookScannerPageState extends State<BookScannerPage> {
       return;
     }
     // Some didn't save: they stay queued, and the scanner stays open.
-    if (!mounted) return;
     setState(() => _saving = false);
     navigator.pop(); // the review sheet
     final couldnt = failed.length == 1 ? '1 book' : '${failed.length} books';
@@ -415,9 +460,9 @@ class _BookScannerPageState extends State<BookScannerPage> {
     return ListenableBuilder(
       listenable: _queue,
       builder: (context, _) => PopScope(
-        canPop: _queue.isEmpty || _saving,
+        canPop: _queue.isEmpty && !_saving,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) _confirmLeave();
+          if (!didPop && !_saving) _confirmLeave();
         },
         child: Scaffold(
           backgroundColor: Colors.black,
@@ -425,6 +470,7 @@ class _BookScannerPageState extends State<BookScannerPage> {
           appBar: scannerAppBar(
             title: 'Scan Books',
             actions: [
+              if (batch) _buildCopiesButton(Theme.of(context)),
               ScannerSwitchCameraButton(controller: _controller),
               ScannerTorchButton(controller: _controller),
             ],
@@ -442,9 +488,11 @@ class _BookScannerPageState extends State<BookScannerPage> {
                 // One place in both modes, so a book lined up stays lined up
                 // across a switch; high enough to clear the strip.
                 windowY: -0.28,
-                hint: batch
-                    ? 'Scan each book — they collect below'
-                    : 'Scan a book to add it',
+                hint: !batch
+                    ? 'Scan a book to add it'
+                    : _allowCopies
+                    ? 'Duplicates on: scan a book again to add a copy'
+                    : 'Scan each book — they collect below',
               ),
               SafeArea(
                 child: Padding(
@@ -474,6 +522,28 @@ class _BookScannerPageState extends State<BookScannerPage> {
           ),
         ),
       ),
+    );
+  }
+
+  /// Lets a book be scanned more than once, for a reader with several copies.
+  /// Hidden until the camera runs, like the buttons beside it.
+  Widget _buildCopiesButton(ThemeData theme) {
+    return ValueListenableBuilder(
+      valueListenable: _controller,
+      builder: (context, camera, _) => !camera.isRunning
+          ? const SizedBox.shrink()
+          : IconButton(
+              icon: const Icon(Icons.file_copy),
+              tooltip: _allowCopies ? 'Block duplicates' : 'Allow duplicates',
+              isSelected: _allowCopies,
+              style: _allowCopies
+                  ? IconButton.styleFrom(
+                      backgroundColor: theme.colorScheme.primary,
+                      foregroundColor: theme.colorScheme.onPrimary,
+                    )
+                  : null,
+              onPressed: () => setState(() => _allowCopies = !_allowCopies),
+            ),
     );
   }
 
@@ -511,9 +581,7 @@ class _BookScannerPageState extends State<BookScannerPage> {
         ),
       ],
       selected: {_mode},
-      onSelectionChanged: _lookingUp || _covered || _saving
-          ? null
-          : (s) => setState(() => _mode = s.first),
+      onSelectionChanged: (s) => setState(() => _mode = s.first),
     );
   }
 
@@ -549,7 +617,7 @@ class _BookScannerPageState extends State<BookScannerPage> {
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
               ),
-              onPressed: count > 0 && !_covered ? _openReview : null,
+              onPressed: _canReview ? _openReview : null,
               icon: const Icon(Icons.check),
               label: Text(
                 count == 0
@@ -593,7 +661,7 @@ class _BookScannerPageState extends State<BookScannerPage> {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: GestureDetector(
-        onTap: _queue.items.isNotEmpty && !_covered ? _openReview : null,
+        onTap: _canReview ? _openReview : null,
         child: AspectRatio(
           aspectRatio: 2 / 3,
           child: ClipRRect(

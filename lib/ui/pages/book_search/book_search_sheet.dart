@@ -1,15 +1,20 @@
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/database/database_helper.dart';
-import 'package:read_stats/data/repositories/book_repository.dart';
+import 'package:read_stats/data/models/book.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
 import 'package:read_stats/data/services/recent_searches_service.dart';
 import 'package:read_stats/ui/pages/book/book_form_page.dart';
+import 'package:read_stats/ui/pages/book/open_book.dart';
 import 'package:read_stats/ui/pages/book_search/book_scanner_page.dart';
 import 'package:read_stats/ui/pages/book_search/edition_picker_page.dart';
+import 'package:read_stats/ui/pages/book_search/owned_books.dart';
+import 'package:read_stats/ui/pages/book_search/widgets/owned_section.dart';
+import 'package:read_stats/ui/pages/book_search/widgets/search_field.dart';
 import 'package:read_stats/ui/pages/book_search/widgets/search_result_tile.dart';
 import 'package:read_stats/ui/pages/book_search/widgets/search_start_view.dart';
+import 'package:read_stats/ui/pages/book_search/widgets/step_heading.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
 
@@ -25,6 +30,10 @@ class BookSearchSheet extends StatefulWidget {
   final String? initialSeriesName;
   final double? initialSeriesPosition;
 
+  /// The library has no books yet: says what to do at each step, and closes
+  /// once a book is saved rather than staying to add another.
+  final bool firstBook;
+
   const BookSearchSheet({
     super.key,
     required this.settingsViewModel,
@@ -32,6 +41,7 @@ class BookSearchSheet extends StatefulWidget {
     this.initialQuery,
     this.initialSeriesName,
     this.initialSeriesPosition,
+    this.firstBook = false,
   });
 
   @override
@@ -57,11 +67,11 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
 
   List<String> _recent = const [];
 
-  /// The library's books by Open Library work and by title and author, to
-  /// mark results already in it with the shelf they're on.
-  Map<String, int> _shelfByWork = const {};
-  Map<String, int> _shelfByTitle = const {};
-  Map<int, String> _shelfNames = const {};
+  /// What the reader already has, to show before what they could add.
+  final ValueNotifier<OwnedBooks> _library = ValueNotifier(const OwnedBooks());
+
+  /// What [_results] are for, whatever has been typed since.
+  String _query = '';
 
   @override
   void initState() {
@@ -106,44 +116,17 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
     _searchController.dispose();
     _searchFocusNode.dispose();
     _scrollController.dispose();
+    _library.dispose();
     super.dispose();
   }
 
-  static String _titleKey(String title, String author) =>
-      '${title.trim().toLowerCase()}|${author.trim().toLowerCase()}';
-
   Future<void> _loadLibrary() async {
-    final repo = BookRepository();
     try {
-      final books = await repo.getBooks();
-      final shelves = await repo.getShelves();
-      if (!mounted) return;
-      setState(() {
-        _shelfByWork = {
-          for (final b in books)
-            if (b.openLibraryKey != null) b.openLibraryKey!: b.shelfId,
-        };
-        _shelfByTitle = {
-          for (final b in books) _titleKey(b.title, b.author): b.shelfId,
-        };
-        _shelfNames = {
-          for (final s in shelves)
-            if (s['id'] is int && s['name'] is String)
-              s['id'] as int: s['name'] as String,
-        };
-      });
+      final library = await OwnedBooks.load();
+      if (mounted) setState(() => _library.value = library);
     } catch (_) {
       // Results just go unmarked.
     }
-  }
-
-  /// The shelf [result] is on, if it's already in the library.
-  String? _shelfOf(BookSearchResult result) {
-    final key = result.workKey;
-    final id = (key == null ? null : _shelfByWork[key]) ??
-        _shelfByTitle[_titleKey(result.title, result.author)];
-    if (id == null) return null;
-    return _shelfNames[id] ?? 'Library';
   }
 
   /// Searches for [query] typed or picked by the reader, and keeps it
@@ -199,6 +182,7 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
       _results = [];
       _totalFound = 0;
       _offset = 0;
+      _query = query.trim();
       if (sort != null) _sort = sort;
       if (scope != null) _scope = scope;
     });
@@ -251,16 +235,42 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
     }
   }
 
-  void _openScanner() {
+  bool _saved = false;
+
+  void _onSave(Map<String, dynamic> book) {
+    _saved = true;
+    widget.onSave(book);
+  }
+
+  /// Back from the form or the scanner. Only while this page is the one on
+  /// screen: saving a batch of scans has already closed it.
+  void _closeIfSaved() {
+    if (!widget.firstBook || !_saved || !mounted) return;
+    if (ModalRoute.of(context)?.isCurrent ?? false) Navigator.pop(context);
+  }
+
+  Future<void> _openScanner() async {
     _dismissKeyboard();
-    Navigator.of(context).push(
+    await Navigator.of(context).push(
       MaterialPageRoute(
         settings: FullWidthPage.settings,
         builder: (_) => BookScannerPage(
           settingsViewModel: widget.settingsViewModel,
-          onSaved: () => widget.onSave(const {}),
+          onSaved: () => _onSave(const {}),
+          closeAfterSave: widget.firstBook,
         ),
       ),
+    );
+    _closeIfSaved();
+  }
+
+  /// Opens a copy the reader already has.
+  void _openOwned(Book book) {
+    _dismissKeyboard();
+    openBookById(
+      context,
+      book.id!,
+      settingsViewModel: widget.settingsViewModel,
     );
   }
 
@@ -268,54 +278,71 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
   /// next, before the form loads a cover or fills anything in, so the form
   /// opens once with that edition's details. A search by ISBN has already
   /// found the edition and goes straight to the form.
-  Future<void> _openForm(BookSearchResult result) async {
+  void _openResult(BookSearchResult result) {
     _dismissKeyboard();
-    var book = result;
-    if (result.edition == null && result.workKey != null) {
-      final choice = await Navigator.of(context).push<EditionChoice>(
-        MaterialPageRoute(
-          settings: FullWidthPage.settings,
-          builder: (_) => EditionPickerPage(
-            workKey: result.workKey,
-            general: result,
-          ),
-        ),
-      );
-      // Backed out: still choosing a book.
-      if (choice == null || !mounted) return;
-      final edition = choice.edition;
-      if (edition != null) {
-        book = result.withEdition(edition, workKey: choice.workKey);
-      }
+    if (result.edition != null || result.workKey == null) {
+      _openForm(result);
+      return;
     }
-    if (!mounted) return;
-    Navigator.of(context).push(
+    // Stays under the form, so going back from there is back to the
+    // editions; saving takes it away, and lands on the search results.
+    late final MaterialPageRoute<void> editions;
+    editions = MaterialPageRoute(
+      settings: FullWidthPage.settings,
+      builder: (_) => EditionPickerPage(
+        workKey: result.workKey,
+        general: result,
+        library: _library,
+        onOpenBook: _openOwned,
+        onChosen: (choice) {
+          final edition = choice.edition;
+          _openForm(
+            edition == null
+                ? result
+                : result.withEdition(edition, workKey: choice.workKey),
+            onSaved: () {
+              if (editions.isActive) Navigator.of(context).removeRoute(editions);
+            },
+          );
+        },
+      ),
+    );
+    Navigator.of(context).push(editions);
+  }
+
+  Future<void> _openForm(BookSearchResult book, {VoidCallback? onSaved}) async {
+    await Navigator.of(context).push(
       MaterialPageRoute(
         settings: FullWidthPage.settings,
         builder: (_) => BookFormPage(
           searchResult: book,
-          onSave: widget.onSave,
+          onSave: (saved) {
+            onSaved?.call();
+            _onSave(saved);
+          },
           settingsViewModel: widget.settingsViewModel,
           initialSeriesName: widget.initialSeriesName,
           initialSeriesPosition: widget.initialSeriesPosition,
         ),
       ),
     );
+    _closeIfSaved();
   }
 
-  void _openManualForm() {
+  Future<void> _openManualForm() async {
     _dismissKeyboard();
-    Navigator.of(context).push(
+    await Navigator.of(context).push(
       MaterialPageRoute(
         settings: FullWidthPage.settings,
         builder: (_) => BookFormPage(
-          onSave: widget.onSave,
+          onSave: _onSave,
           settingsViewModel: widget.settingsViewModel,
           initialSeriesName: widget.initialSeriesName,
           initialSeriesPosition: widget.initialSeriesPosition,
         ),
       ),
     );
+    _closeIfSaved();
   }
 
   @override
@@ -330,33 +357,10 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
     return Scaffold(
       appBar: GutteredAppBar(
         child: AppBar(
-        backgroundColor: theme.colorScheme.surfaceContainerHighest,
-        titleSpacing: 0,
-        title: TextField(
-          controller: _searchController,
-          focusNode: _searchFocusNode,
-          decoration: InputDecoration(
-            hintText: 'Search Open Library…',
-            border: InputBorder.none,
-            hintStyle: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-          ),
-          textInputAction: TextInputAction.search,
-          onSubmitted: _submit,
-        ),
-        actions: [
-          if (hasText)
-            IconButton(
-              icon: const Icon(Icons.close),
-              tooltip: 'Clear',
-              onPressed: () => _searchController.clear(),
-            ),
-          if (!showAddBar)
-            IconButton(
-              icon: const Icon(FluentIcons.barcode_scanner_24_regular),
-              tooltip: 'Scan barcode',
-              onPressed: _openScanner,
-            ),
-        ],
+        title: const Text('Search Open Library'),
+        backgroundColor: theme.colorScheme.surfaceContainer,
+        elevation: 0,
+        scrolledUnderElevation: 0,
       ),
       ),
       body: PageFrame(
@@ -366,7 +370,23 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (hasText) _buildScopeChips(theme),
+            SearchField(
+              controller: _searchController,
+              focusNode: _searchFocusNode,
+              hint: 'Title, author or ISBN',
+              onSubmitted: _submit,
+              onClear: _searchController.clear,
+              trailing: showAddBar
+                  ? null
+                  : IconButton(
+                      icon: const Icon(FluentIcons.barcode_scanner_24_regular),
+                      tooltip: 'Scan barcode',
+                      onPressed: _openScanner,
+                    ),
+            ),
+            // Left out of a first search until it has something to narrow.
+            if (hasText && (_searched || !widget.firstBook))
+              _buildScopeChips(theme),
             Expanded(child: _buildBody(theme)),
             if (showAddBar)
               SearchAddBar(
@@ -385,7 +405,7 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 4),
       child: SizedBox(
-        height: 32,
+        height: MediaQuery.textScalerOf(context).scale(32),
         child: ListView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -469,12 +489,11 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
       return SearchStartView(
         recent: _recent,
         typed: _searchController.text,
-        onRecent: _submit,
+        onSearch: _submit,
         onRemoveRecent: _removeRecent,
         onClearRecent: _clearRecent,
       );
     }
-
     if (_results.isEmpty) {
       return _NoResults(
         query: _searchController.text.trim(),
@@ -484,91 +503,138 @@ class _BookSearchSheetState extends State<BookSearchSheet> {
       );
     }
 
+    return NotificationListener<ScrollStartNotification>(
+      onNotification: (_) {
+        _dismissKeyboard();
+        return false;
+      },
+      child: Scrollbar(
+        controller: _scrollController,
+        child: ListView.builder(
+          controller: _scrollController,
+          // The heading, the results, then the next page's spinner.
+          itemCount: 1 + _results.length + (_hasMore ? 1 : 0),
+          itemBuilder: (context, index) {
+            if (index == 0) return _buildResultsHeading(theme);
+            if (index > _results.length) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: Center(
+                  child: _isLoadingMore
+                      ? const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              );
+            }
+            final result = _results[index - 1];
+            return SearchResultTile(
+              result: result,
+              owned: _library.value.copiesOf(result),
+              ownsEdition:
+                  result.edition != null &&
+                  _library.value.hasEdition(result.edition!),
+              onTap: () => _openResult(result),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  /// Over the results: the copies the reader already has, then what to do
+  /// with the rest.
+  Widget _buildResultsHeading(ThemeData theme) {
+    // An ISBN has already found the edition, so there is no second step.
+    final edition = _results.first.edition;
+    final found = edition != null;
+    final owned = {
+      ..._library.value.matching(_query),
+      if (found)
+        for (final result in _results) ..._library.value.copiesOf(result),
+    }.toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (owned.isNotEmpty)
+          OwnedSection(
+            key: ValueKey(_query),
+            books: owned,
+            onOpen: _openOwned,
+          ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 8, 4),
-          child: Row(
-            children: [
-              Text(
-                _formatResultCount(_totalFound),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const Spacer(),
-              PopupMenuButton<BookSortOption>(
-                onSelected: (s) => _search(_searchController.text, sort: s),
-                itemBuilder: (_) => BookSortOption.values
-                    .map((opt) => PopupMenuItem(
-                          value: opt,
-                          child: Row(
-                            children: [
-                              if (opt == _sort)
-                                Icon(Icons.check, size: 16, color: theme.colorScheme.primary)
-                              else
-                                const SizedBox(width: 16),
-                              const SizedBox(width: 8),
-                              Text(opt.label),
-                            ],
-                          ),
-                        ))
-                    .toList(),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: found
+              ? Text(
+                  _library.value.hasEdition(edition)
+                      ? 'Adding another copy?'
+                      : 'Is this your edition?',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                )
+              : const Column(
                   children: [
-                    Text(
-                      'Sort: ${_sort.label}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w500,
-                      ),
+                    StepHeading(number: 1, title: 'Which book is it?'),
+                    SizedBox(height: 8),
+                    StepHeading(
+                      number: 2,
+                      title: 'Then choose your edition',
+                      upcoming: true,
                     ),
-                    Icon(Icons.arrow_drop_down, size: 18, color: theme.colorScheme.primary),
                   ],
                 ),
-              ),
-            ],
-          ),
         ),
-        Expanded(
-          child: NotificationListener<ScrollStartNotification>(
-            onNotification: (_) {
-              _dismissKeyboard();
-              return false;
-            },
-            child: Scrollbar(
-              controller: _scrollController,
-              child: ListView.builder(
-                controller: _scrollController,
-                itemCount: _results.length + (_hasMore ? 1 : 0),
-                itemBuilder: (context, index) {
-                  if (index == _results.length) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 20),
-                      child: Center(
-                        child: _isLoadingMore
-                            ? const SizedBox(
-                                width: 24,
-                                height: 24,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : const SizedBox.shrink(),
+        // One book needs no counting or sorting.
+        if (_totalFound > 1)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
+            child: Row(
+              children: [
+                Text(
+                  _formatResultCount(_totalFound),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const Spacer(),
+                PopupMenuButton<BookSortOption>(
+                  onSelected: (s) => _search(_searchController.text, sort: s),
+                  itemBuilder: (_) => BookSortOption.values
+                      .map((opt) => PopupMenuItem(
+                            value: opt,
+                            child: Row(
+                              children: [
+                                if (opt == _sort)
+                                  Icon(Icons.check, size: 16, color: theme.colorScheme.primary)
+                                else
+                                  const SizedBox(width: 16),
+                                const SizedBox(width: 8),
+                                Text(opt.label),
+                              ],
+                            ),
+                          ))
+                      .toList(),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Sort: ${_sort.label}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
-                    );
-                  }
-                  final result = _results[index];
-                  return SearchResultTile(
-                    result: result,
-                    shelfName: _shelfOf(result),
-                    onTap: () => _openForm(result),
-                  );
-                },
-              ),
+                      Icon(Icons.arrow_drop_down, size: 18, color: theme.colorScheme.primary),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
       ],
     );
   }

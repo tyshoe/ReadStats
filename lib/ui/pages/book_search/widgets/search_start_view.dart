@@ -1,79 +1,104 @@
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:read_stats/data/services/book_search_service.dart';
 
-/// The search screen before a search: the reader's recent searches (those
-/// matching what's typed so far) right under the search box, or tips for
-/// searching when there are none. The other ways to add a book are in
-/// [SearchAddBar] at the bottom.
+/// The search screen before a search: a row to run it as soon as something is
+/// typed, then the reader's recent searches (those matching what's typed so
+/// far), or what can be searched by when there are none. The other ways to add
+/// a book are in [SearchAddBar] at the bottom.
 class SearchStartView extends StatelessWidget {
   const SearchStartView({
     super.key,
     required this.recent,
     required this.typed,
-    required this.onRecent,
+    required this.onSearch,
     required this.onRemoveRecent,
     required this.onClearRecent,
   });
 
   final List<String> recent;
 
-  /// What's in the search box, to narrow [recent] to.
+  /// What's in the search box: searched for from the first row, and what
+  /// [recent] is narrowed to.
   final String typed;
-  final ValueChanged<String> onRecent;
+  final ValueChanged<String> onSearch;
   final ValueChanged<String> onRemoveRecent;
   final VoidCallback onClearRecent;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final filter = typed.trim().toLowerCase();
+    final text = typed.trim();
+    final filter = text.toLowerCase();
     final shown = [
       for (final q in recent)
         if (filter.isEmpty || q.toLowerCase().contains(filter)) q,
     ];
-    return ListView(
-      padding: const EdgeInsets.only(top: 8, bottom: 16),
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      children: [
-        if (shown.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.only(left: 16, right: 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Recent Searches',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+    // For the rows to show a tap on: the page is painted over the scaffold's.
+    return Material(
+      type: MaterialType.transparency,
+      child: ListView(
+        padding: const EdgeInsets.only(top: 8, bottom: 16),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        children: [
+          // The keyboard's own search key is easy to miss, and goes with the
+          // keyboard.
+          if (text.isNotEmpty)
+            ListTile(
+              leading: Icon(Icons.search, color: theme.colorScheme.primary),
+              title: Text(
+                BookSearchService.asIsbn(text) == null
+                    ? 'Search for “$text”'
+                    : 'Find ISBN $text',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onTap: () => onSearch(text),
+            ),
+          if (shown.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.only(left: 16, right: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Recent Searches',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
+                  if (filter.isEmpty)
+                    TextButton(
+                      onPressed: onClearRecent,
+                      child: const Text('Clear'),
+                    ),
+                ],
+              ),
+            ),
+            for (final q in shown)
+              ListTile(
+                leading: Icon(
+                  Icons.history,
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
-                if (filter.isEmpty)
-                  TextButton(
-                    onPressed: onClearRecent,
-                    child: const Text('Clear'),
-                  ),
-              ],
-            ),
-          ),
-          for (final q in shown)
-            ListTile(
-              leading: Icon(
-                Icons.history,
-                color: theme.colorScheme.onSurfaceVariant,
+                title: Text(q, maxLines: 1, overflow: TextOverflow.ellipsis),
+                trailing: IconButton(
+                  icon: const Icon(Icons.close, size: 20),
+                  tooltip: 'Remove',
+                  color: theme.colorScheme.onSurfaceVariant,
+                  onPressed: () => onRemoveRecent(q),
+                ),
+                onTap: () => onSearch(q),
               ),
-              title: Text(q, maxLines: 1, overflow: TextOverflow.ellipsis),
-              trailing: IconButton(
-                icon: const Icon(Icons.close, size: 20),
-                tooltip: 'Remove',
-                color: theme.colorScheme.onSurfaceVariant,
-                onPressed: () => onRemoveRecent(q),
-              ),
-              onTap: () => onRecent(q),
-            ),
-        ] else if (recent.isEmpty)
-          const _Tips(),
-      ],
+          ] else if (text.isEmpty)
+            const _SearchBy(),
+        ],
+      ),
     );
   }
 }
@@ -138,52 +163,69 @@ class SearchAddBar extends StatelessWidget {
   }
 }
 
-/// What a first search can't guess: the shortcuts the search box takes.
-class _Tips extends StatelessWidget {
-  const _Tips();
+/// What the search box takes, before there are recent searches to show.
+class _SearchBy extends StatelessWidget {
+  const _SearchBy();
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    Widget tip(IconData icon, String text) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 18, color: theme.colorScheme.onSurfaceVariant),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              text,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Search Tips',
+            'Search By',
             style: theme.textTheme.titleSmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 8),
-          tip(Icons.search, 'Search by title, author, or both together'),
-          tip(
-            Icons.numbers,
-            'Type an ISBN to go straight to that exact edition',
+          const SizedBox(height: 4),
+          const _Way(
+            Icons.menu_book,
+            'Title or Author',
+            'Or both, like “emma austen”',
           ),
-          tip(
-            Icons.filter_list,
-            'Narrow to a title, author or subject with the filters that '
-                'appear as you type',
+          const _Way(
+            Icons.numbers,
+            'ISBN',
+            'The number by the barcode, for your exact edition',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Way extends StatelessWidget {
+  const _Way(this.icon, this.title, this.text);
+
+  final IconData icon;
+  final String title;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Icon(icon, color: muted),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: theme.textTheme.bodyLarge),
+                Text(
+                  text,
+                  style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                ),
+              ],
+            ),
           ),
         ],
       ),

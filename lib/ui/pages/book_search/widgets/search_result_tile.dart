@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:read_stats/data/models/book.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
 
 /// One Open Library result: cover, title and author, then what helps pick
@@ -9,14 +10,18 @@ class SearchResultTile extends StatelessWidget {
     super.key,
     required this.result,
     required this.onTap,
-    this.shelfName,
+    this.owned = const [],
+    this.ownsEdition = false,
   });
 
   final BookSearchResult result;
   final VoidCallback onTap;
 
-  /// The shelf it's on, when this book is already in the library.
-  final String? shelfName;
+  /// The copies of this book already in the library.
+  final List<Book> owned;
+
+  /// One of them is the very edition an ISBN found.
+  final bool ownsEdition;
 
   @override
   Widget build(BuildContext context) {
@@ -107,13 +112,25 @@ class SearchResultTile extends StatelessWidget {
                       count: result.ratingsCount,
                     ),
                   ],
-                  if (shelfName != null) ...[
+                  if (owned.isNotEmpty) ...[
                     const SizedBox(height: 6),
-                    _InLibraryBadge(shelfName: shelfName!),
+                    InLibraryBadge(
+                      ownsEdition
+                          ? 'You have this edition'
+                          : owned.length > 1
+                          ? 'In library · ${owned.length} copies'
+                          : 'In library · ${owned.single.shelfName ?? 'Library'}',
+                    ),
                   ],
                 ],
               ),
             ),
+            // On to its editions; a found edition goes straight to the form.
+            if (edition == null)
+              Padding(
+                padding: const EdgeInsets.only(left: 8, top: 36),
+                child: Icon(Icons.chevron_right, color: secondary),
+              ),
           ],
         ),
       ),
@@ -170,10 +187,10 @@ class _Rating extends StatelessWidget {
 }
 
 /// "In library · Finished": adding it again would make a second copy.
-class _InLibraryBadge extends StatelessWidget {
-  const _InLibraryBadge({required this.shelfName});
+class InLibraryBadge extends StatelessWidget {
+  const InLibraryBadge(this.label, {super.key});
 
-  final String shelfName;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -191,7 +208,7 @@ class _InLibraryBadge extends StatelessWidget {
           const SizedBox(width: 4),
           Flexible(
             child: Text(
-              'In library · $shelfName',
+              label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(

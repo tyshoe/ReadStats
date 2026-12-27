@@ -107,9 +107,10 @@ class ScanQueue extends ChangeNotifier {
   List<ScanItem> get toAdd =>
       [for (final i in items) if (i.selected && !i.needsDetails) i];
 
-  /// [isbn] has been scanned in this batch, looked up or not.
-  bool has(String isbn) =>
-      pending.contains(isbn) || items.any((i) => i.isbn == isbn);
+  /// How many times [isbn] is in this batch, looked up or not.
+  int count(String isbn) =>
+      pending.where((p) => p == isbn).length +
+      items.where((i) => i.isbn == isbn).length;
 
   void startLookup(String isbn) {
     pending.insert(0, isbn);

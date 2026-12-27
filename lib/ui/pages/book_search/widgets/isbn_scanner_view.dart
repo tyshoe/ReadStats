@@ -8,9 +8,13 @@ import 'package:read_stats/data/services/app_settings_service.dart';
 import 'package:read_stats/data/utils/isbn.dart';
 
 /// A controller for [IsbnScannerView]: book barcodes are EAN-13, so nothing
-/// else is looked for.
-MobileScannerController newIsbnScannerController() =>
-    MobileScannerController(formats: const [BarcodeFormat.ean13]);
+/// else is looked for. The view starts it, not the plugin: that starts as its
+/// widget is built, while the page is being laid out, and a change reported
+/// then leaves the page frozen in a release build: nothing on it redraws.
+MobileScannerController newIsbnScannerController() => MobileScannerController(
+  autoStart: false,
+  formats: const [BarcodeFormat.ean13],
+);
 
 /// The camera both scanners use. It reads the barcode in the window it
 /// draws, hands on only real ISBNs (and says so when a barcode isn't
@@ -76,6 +80,7 @@ class _IsbnScannerViewState extends State<IsbnScannerView>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
   }
 
   @override
@@ -168,7 +173,8 @@ class _IsbnScannerViewState extends State<IsbnScannerView>
     }
     if (bestIsbn != null) {
       final note = widget.onIsbn(bestIsbn);
-      if (note != null) _flash(bestIsbn, _Notice(note));
+      // With its text, so "Copy 3" shows right after "Copy 2".
+      if (note != null) _flash('$bestIsbn $note', _Notice(note));
     } else if (rejected != null) {
       _flash(rejected, const _Notice("That barcode isn't an ISBN", error: true));
     }
@@ -195,8 +201,8 @@ class _IsbnScannerViewState extends State<IsbnScannerView>
     );
   }
 
-  /// Shows [notice] about the barcode [code] once, rather than on every
-  /// frame it stays in view.
+  /// Shows [notice] once for [code], rather than on every frame its barcode
+  /// stays in view.
   void _flash(String code, _Notice notice) {
     final now = DateTime.now();
     if (code == _lastNoticed &&

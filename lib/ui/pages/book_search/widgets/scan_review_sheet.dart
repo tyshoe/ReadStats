@@ -144,9 +144,11 @@ class _ScanReviewSheetState extends State<ScanReviewSheet> {
 
   Future<void> _save() async {
     setState(() => _saving = true);
-    await widget.onSaveAll(_tagIds.toList());
-    // Still here only if some couldn't be saved and the sheet stayed.
-    if (mounted) setState(() => _saving = false);
+    try {
+      await widget.onSaveAll(_tagIds.toList());
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
@@ -158,46 +160,56 @@ class _ScanReviewSheetState extends State<ScanReviewSheet> {
     // Shrink to fit above the keyboard when one is up.
     final maxAvail = media.size.height - media.viewPadding.top - keyboard - 8;
     final sheetHeight = (media.size.height * 0.9).clamp(0.0, maxAvail);
-    return Padding(
-      padding: EdgeInsets.only(bottom: keyboard),
-      child: SizedBox(
-        height: sheetHeight,
-        child: ListenableBuilder(
-          listenable: _queue,
-          builder: (context, _) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 12),
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.onSurfaceVariant.withAlpha(80),
-                    borderRadius: BorderRadius.circular(2),
+    // Held open while the books are added: closed halfway, it would leave the
+    // scanner with its camera off and nothing on it working. Back and a tap
+    // outside go through the scope; a drag has to be caught.
+    return PopScope(
+      canPop: !_saving,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onVerticalDragUpdate: _saving ? (_) {} : null,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: keyboard),
+          child: SizedBox(
+            height: sheetHeight,
+            child: ListenableBuilder(
+              listenable: _queue,
+              builder: (context, _) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 12),
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.onSurfaceVariant.withAlpha(80),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 16),
+                  _header(theme),
+                  const SizedBox(height: 12),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _buildTagRow(theme),
+                  ),
+                  const SizedBox(height: 8),
+                  const Divider(height: 1),
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.only(top: 4, bottom: 8),
+                      children: [
+                        for (final isbn in _queue.pending) _pendingRow(theme, isbn),
+                        for (final item in _queue.items) _buildRow(theme, item),
+                      ],
+                    ),
+                  ),
+                  _footer(theme),
+                ],
               ),
-              const SizedBox(height: 16),
-              _header(theme),
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: _buildTagRow(theme),
-              ),
-              const SizedBox(height: 8),
-              const Divider(height: 1),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.only(top: 4, bottom: 8),
-                  children: [
-                    for (final isbn in _queue.pending) _pendingRow(theme, isbn),
-                    for (final item in _queue.items) _buildRow(theme, item),
-                  ],
-                ),
-              ),
-              _footer(theme),
-            ],
+            ),
           ),
         ),
       ),
