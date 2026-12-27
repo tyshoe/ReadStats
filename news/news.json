@@ -1,12 +1,12 @@
 {
-  "updated": "2026-12-24T18:29:09.603Z",
+  "updated": "2026-12-27T22:54:10.000Z",
   "notes": [
     {
       "id": "update-1.4.0",
       "kind": "update",
       "version": "1.4.0",
       "summary": "Rereads, a timer on the iPhone Lock Screen, Library health, and goals and recaps on Profile",
-      "date": "2026-12-21",
+      "date": "2026-12-27",
       "pictures": [
         {
           "src": "1.4.0-rereads-page.webp",
@@ -174,6 +174,49 @@
         },
         {
           "type": "item",
+          "icon": "edition",
+          "title": "Choosing an edition",
+          "text": "Any Edition is now a button at the bottom of the page.",
+          "label": "changed",
+          "before": {
+            "src": "1.4.0-edition-before.webp",
+            "alt": "The old list of editions, with Any edition as its first row",
+            "w": 720,
+            "h": 1519,
+            "caption": "Any edition was the first row of the list"
+          },
+          "now": {
+            "src": "1.4.0-edition-now.webp",
+            "alt": "The Choose Your Edition page, with the chosen book on top and a Not Sure? Use Any Edition button at the bottom",
+            "w": 720,
+            "h": 1519,
+            "caption": "The book, your copies, then its editions",
+            "dots": [
+              {
+                "x": 60,
+                "y": 13.2,
+                "text": "The book you’re adding"
+              },
+              {
+                "x": 80,
+                "y": 28.8,
+                "text": "Copies you already have. Tap one to open it"
+              },
+              {
+                "x": 12,
+                "y": 95.3,
+                "text": "Not sure which edition is yours? Skip the list here"
+              }
+            ]
+          },
+          "points": [
+            "Each edition shows how many of its details Open Library has",
+            "Go back from the new book’s form to pick another edition"
+          ],
+          "open": "library"
+        },
+        {
+          "type": "item",
           "icon": "recap",
           "title": "Monthly recap",
           "text": "Your month now opens like the cover of a magazine.",
@@ -273,6 +316,37 @@
         },
         {
           "type": "item",
+          "icon": "scan",
+          "title": "Scanning a book twice",
+          "text": "A batch now adds each book once. Turn on duplicates to add extra copies.",
+          "label": "changed",
+          "points": [
+            "In the scanner, choose Batch, then tap the two pages at the top",
+            "Move the book out of view and back to add another copy",
+            "Duplicates are off each time you open the scanner"
+          ],
+          "open": "library"
+        },
+        {
+          "type": "item",
+          "icon": "search",
+          "title": "Your copies in search",
+          "text": "Books you already have come first when you search. Tap one to open it.",
+          "label": "new",
+          "now": {
+            "src": "1.4.0-copies-card.webp",
+            "alt": "Search results for Emma, with the reader’s own copy above the ones on Open Library",
+            "w": 720,
+            "h": 727,
+            "caption": "Your own copy, above Open Library’s results"
+          },
+          "points": [
+            "With several copies, each shows its format, pages, shelf and publisher"
+          ],
+          "open": "library"
+        },
+        {
+          "type": "item",
           "icon": "planner",
           "title": "Up next",
           "text": "The next books in your planner, right under what you’re reading.",
@@ -341,13 +415,13 @@
           "type": "item",
           "icon": "tablet",
           "title": "Tablet layouts",
-          "text": "Every screen makes use of the extra space on an iPad or Android tablet.",
+          "text": "Every screen makes use of the extra space on a tablet.",
           "label": "new",
           "now": {
-            "src": "1.4.0-tablet.webp",
+            "src": "1.4.0-tablet-sessions.webp",
             "alt": "The Sessions tab on a tablet, with the calendar beside the list of sessions",
-            "w": 1080,
-            "h": 773,
+            "w": 1280,
+            "h": 770,
             "caption": "The calendar sits beside your sessions"
           }
         },
@@ -376,7 +450,7 @@
           "type": "item",
           "icon": "cover",
           "title": "Smaller covers",
-          "text": "Up to 90% less space. For example, 64 books went from 50\u00a0MB to 8\u00a0MB.",
+          "text": "Up to 90% less space. For example, 64 books went from 50 MB to 8 MB.",
           "label": "changed",
           "points": [
             "Ones you cropped shrink the most, now that they’re saved as JPEG instead of PNG",
@@ -401,14 +475,15 @@
           "type": "list",
           "label": "changed",
           "items": [
+            "Replay Tutorial is gone from Settings",
             "Weeks run from Sunday to Saturday everywhere",
             "Rate a book and mark it a favorite in one place, and write reviews on a full page",
-            "Book search shows which books you already have",
             "Rate, review and share a book as soon as you finish it",
             "Library layout and sorting change as you pick them",
             "The barcode scanner has a new design",
             "Settings keeps the tab bar in view",
-            "Bookmory’s new .db exports can be imported"
+            "Bookmory’s new .db exports can be imported",
+            "Stats leaves out ratings and records until there’s something to show"
           ]
         },
         {
@@ -418,7 +493,8 @@
             "See what changed in any update, under What’s New in Settings",
             "Medals for different authors, rereads, and just for fun",
             "Keep a series in release order, or arrange it by its story’s timeline",
-            "Tap a book’s time left to see how it’s worked out"
+            "Tap a book’s time left to see how it’s worked out",
+            "Search keeps your recent searches, to run again with a tap"
           ]
         }
       ]
@@ -1030,7 +1106,9 @@
       "version": "1.0.4",
       "summary": "A way to support ReadStats",
       "date": "2026-07-17",
-      "show": {"platform": "android"},
+      "show": {
+        "platform": "android"
+      },
       "blocks": [
         {
           "type": "item",
