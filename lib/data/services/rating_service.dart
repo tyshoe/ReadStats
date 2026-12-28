@@ -9,7 +9,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// ([InAppReview.requestReview]), which is best-effort: iOS silently
 /// rate-limits it (~3 shows/year) and may not display it at all, and we can't
 /// tell whether it appeared. So we ask only at a moment of accomplishment
-/// (finishing a book), and gate it to once per app version. The Settings tile
+/// (finishing a book, once everything that follows it is done), and gate it to
+/// once per app version. The Settings tile
 /// uses [openStoreListing], which reliably opens the App Store review screen
 /// every time.
 class RatingService {
@@ -40,10 +41,18 @@ class RatingService {
     }
   }
 
-  /// Fire-and-forget from a clean "finished a book" success. Requests the
+  /// A book was finished and the prompt hasn't been considered for it yet: it
+  /// waits for the rating, the next in the series and any medals.
+  bool get isDue => _isDue;
+  bool _isDue = false;
+
+  void bookFinished() => _isDue = true;
+
+  /// Once nothing else that follows finishing a book is up. Requests the
   /// native review sheet only if every gate passes: enough finished books, the
   /// install is old enough, and we haven't already asked on this version.
   Future<void> maybePromptAfterFinish({required int finishedBookCount}) async {
+    _isDue = false;
     if (finishedBookCount < _minFinishedBooks) return;
 
     final prefs = await SharedPreferences.getInstance();

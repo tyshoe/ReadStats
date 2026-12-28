@@ -7,6 +7,7 @@ import 'package:read_stats/data/repositories/planner_repository.dart';
 import 'package:read_stats/data/repositories/read_repository.dart';
 import 'package:read_stats/data/repositories/series_repository.dart';
 import 'package:read_stats/data/services/cover_service.dart';
+import 'package:read_stats/data/services/rating_service.dart';
 import 'package:read_stats/data/utils/series_title.dart';
 import 'package:read_stats/domain/read_history.dart';
 import 'package:read_stats/domain/series_progress.dart';
@@ -23,13 +24,15 @@ import 'package:read_stats/ui/widgets/page_frame.dart';
 /// a series — see what comes next. Every "finished" path calls this, so the
 /// series prompt can't be skipped by finishing from a different screen.
 ///
-/// Badges and goals the finish earned wait for the end of it, then show.
+/// Badges and goals the finish earned wait for the end of it, then show. Last
+/// of all, the store's own rating prompt may.
 Future<void> afterFinishingBook({
   required BuildContext context,
   required Map<String, dynamic> book,
   required BookRepository bookRepository,
   required SettingsViewModel settingsViewModel,
 }) => CelebrationHold.during(() async {
+  RatingService.instance.bookFinished();
   // The rating and review on the book are the read just finished's — none
   // yet for a reread, whatever the page showed of the last one before it.
   final fresh = await bookRepository.getBookById(book['id'] as int);

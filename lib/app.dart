@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:read_stats/data/database/database_helper.dart';
 import 'package:read_stats/data/models/app_note.dart';
+import 'package:read_stats/data/models/shelf.dart';
 import 'package:read_stats/data/repositories/book_repository.dart';
 import 'package:read_stats/data/repositories/goal_repository.dart';
 import 'package:read_stats/data/repositories/session_repository.dart';
@@ -19,6 +20,7 @@ import 'package:read_stats/data/services/milestone_service.dart';
 import 'package:read_stats/data/services/news_service.dart';
 import 'package:read_stats/data/services/notification_service.dart';
 import 'package:read_stats/data/services/published_year_service.dart';
+import 'package:read_stats/data/services/rating_service.dart';
 import 'package:read_stats/data/services/reading_timer_service.dart';
 import 'package:read_stats/domain/monthly_recap.dart';
 import 'package:read_stats/domain/reading_stats.dart';
@@ -437,14 +439,41 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
     } finally {
       _askingPermission = false;
       _announceRecap();
+      _askForStoreRating();
     }
   }
 
+  /// Something that goes before the store's rating prompt is up or coming.
+  bool get _ratingMustWait =>
+      _checkingMilestones ||
+      _pendingCelebrations.isNotEmpty ||
+      _celebrating ||
+      _askingPermission ||
+      CelebrationHold.held.value > 0;
+
+  /// After a finished book, the store's own rating prompt: last, once the
+  /// book is rated, the next in its series offered and any medals seen.
+  /// Called again as each thing it waits on ends.
+  Future<void> _askForStoreRating() async {
+    if (!RatingService.instance.isDue || _ratingMustWait) return;
+    // A beat for the last sheet to slide away, and for what was saved in it
+    // to be checked for medals.
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    if (!mounted || !RatingService.instance.isDue || _ratingMustWait) return;
+    await RatingService.instance.maybePromptAfterFinish(
+      finishedBookCount: _books
+          .where((b) => b['shelf_id'] == Shelf.finished)
+          .length,
+    );
+  }
+
   /// With no medal left to show, what waited for them: the notification
-  /// request, then a recap to announce, which waits for the answer.
+  /// request, then a recap to announce and the store's rating prompt, which
+  /// wait for the answer.
   void _afterMilestones() {
     _askForReminders();
     _announceRecap();
+    _askForStoreRating();
   }
 
   /// A celebration is up; the recap waits for it to close.
@@ -650,6 +679,7 @@ class _ReadStatsAppState extends State<ReadStatsApp> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _flushMilestones(anywhere: true);
       _askForReminders();
+      _askForStoreRating();
     });
   }
 

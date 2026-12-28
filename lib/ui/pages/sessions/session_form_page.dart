@@ -10,7 +10,6 @@ import 'package:read_stats/data/repositories/book_repository.dart';
 import 'package:read_stats/data/repositories/read_repository.dart';
 import 'package:read_stats/data/repositories/session_repository.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
-import 'package:read_stats/data/services/rating_service.dart';
 import 'package:read_stats/ui/pages/sessions/session_book_options.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/reading_dates_row.dart';
 import 'package:read_stats/ui/pages/sessions/widgets/session_pages_field.dart';
@@ -438,22 +437,8 @@ class _SessionFormPageState extends State<SessionFormPage> {
 
         widget.onSave();
 
-        // Finishing a book is a moment of accomplishment — the right time to
-        // (best-effort) ask for an App Store review. Gated inside the service.
-        int? finishedBookCount;
-        if (isFinalSession) {
-          final finished = await widget.bookRepository
-              .getBooks(shelfId: Shelf.finished);
-          finishedBookCount = finished.length;
-        }
-
         if (mounted) {
           Navigator.pop(context, isFinalSession ? _selectedBook : null);
-        }
-
-        if (finishedBookCount != null) {
-          RatingService.instance
-              .maybePromptAfterFinish(finishedBookCount: finishedBookCount);
         }
       }
     } catch (e) {
