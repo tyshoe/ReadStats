@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-28T04:58:34.000Z",
+  "updated": "2026-12-28T05:54:24.000Z",
   "notes": [
     {
       "id": "update-1.4.0",
@@ -496,6 +496,17 @@
             "Keep a series in release order, or arrange it by its story’s timeline",
             "Tap a book’s time left to see how it’s worked out",
             "Search keeps your recent searches, to run again with a tap"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Fixed"
+        },
+        {
+          "type": "list",
+          "label": "fixed",
+          "items": [
+            "Restoring a backup keeps the zeros at the start of an ISBN"
           ]
         }
       ]
