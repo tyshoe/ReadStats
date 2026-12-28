@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-27T22:54:10.000Z",
+  "updated": "2026-12-28T04:58:34.000Z",
   "notes": [
     {
       "id": "update-1.4.0",
@@ -91,15 +91,16 @@
           "text": "Set goals and find your recaps on Profile, not in Tracking or Statistics.",
           "label": "changed",
           "now": {
-            "src": "1.4.0-profile-card.webp",
-            "alt": "Profile, with this year’s and last month’s recaps above your totals and goals",
+            "src": "1.4.0-profile-goals.webp",
+            "alt": "Profile, with this year’s and last month’s recaps above your goals",
             "w": 720,
-            "h": 753,
-            "caption": "Recaps first, then your totals and goals"
+            "h": 808,
+            "caption": "Recaps first, then your goals"
           },
           "points": [
             "To add or change a goal, tap Manage",
             "A goal you’ve passed shows by how much",
+            "Your all-time totals are on Stats, and your best streak is in Achievements",
             "Wrapped is now called your yearly recap"
           ],
           "open": "profile"

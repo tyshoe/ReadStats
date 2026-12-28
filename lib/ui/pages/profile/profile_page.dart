@@ -28,7 +28,6 @@ import 'package:read_stats/ui/pages/profile/widgets/top_books_layout_sheet.dart'
 import 'package:read_stats/ui/pages/sessions/goals_page.dart';
 import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/goals_summary.dart';
-import 'package:read_stats/ui/widgets/hero_stats.dart';
 import 'package:read_stats/ui/widgets/image_editor_page.dart';
 import 'package:read_stats/ui/widgets/masonry.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
@@ -470,7 +469,7 @@ class _ProfilePageState extends State<ProfilePage> {
           // Before the first book, only what a new reader can use: a goal to
           // set. The rest is named in one card.
           for (final child in _arrange(twoColumns, [
-            if (_hasLibrary) ...[
+            if (_hasLibrary)
               RecapsCard(
                 books: widget.books,
                 sessions: widget.sessions,
@@ -481,13 +480,6 @@ class _ProfilePageState extends State<ProfilePage> {
                   settingsViewModel: widget.settingsViewModel,
                 ),
               ),
-              // Four zeros would say nothing, so the totals wait for a
-              // finished book or a session.
-              if (!_stats.isEmpty) ...[
-                const SizedBox(height: 16),
-                _buildHeroStats(theme),
-              ],
-            ],
           _buildSpending(theme, accent),
           _buildGoals(theme, accent),
           if (_hasLibrary)
@@ -537,15 +529,10 @@ class _ProfilePageState extends State<ProfilePage> {
       widget.books.isNotEmpty || widget.sessions.isNotEmpty;
 
   /// The sections one under another, as on a phone; or in two columns,
-  /// under the recaps and headline numbers that run across both.
+  /// under the recaps that run across both.
   List<Widget> _arrange(bool twoColumns, List<Widget> sections) {
-    // The recaps, the space under them and the headline numbers, which wait
-    // for the first book and for some reading.
-    final across = !_hasLibrary
-        ? 0
-        : _stats.isEmpty
-        ? 1
-        : 3;
+    // The recaps, which wait for the first book.
+    final across = _hasLibrary ? 1 : 0;
     if (!twoColumns) return sections;
     return [
       ...sections.take(across),
@@ -693,30 +680,6 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildHeroStats(ThemeData theme) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Card(
-        margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          child: HeroStatsRow(
-            stats: [
-              HeroStat(label: 'Books', value: _compact(_stats.booksFinished)),
-              HeroStat(label: 'Hours', value: _compact(_stats.totalHours)),
-              HeroStat(label: 'Pages', value: _compact(_stats.totalPagesRead)),
-              HeroStat(
-                label: 'Best streak',
-                value: '${_stats.longestWeekStreak}w',
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -898,6 +861,4 @@ class _ProfilePageState extends State<ProfilePage> {
     final letters = parts.take(2).map((p) => p[0].toUpperCase()).join();
     return letters.isEmpty ? null : letters;
   }
-
-  String _compact(int n) => NumberFormat.compact().format(n);
 }

@@ -8,11 +8,6 @@ class ComingCard extends StatelessWidget {
 
   static const _coming = [
     (
-      Icons.local_fire_department,
-      'Totals and streaks',
-      'Your books, hours, pages and weeks in a row',
-    ),
-    (
       Icons.workspace_premium,
       'Achievements',
       'Medals to earn, with a fresh set each season',
