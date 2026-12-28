@@ -13,6 +13,7 @@ import 'package:read_stats/ui/settings_view_model.dart';
 import 'package:read_stats/ui/widgets/app_snackbar.dart';
 import 'package:read_stats/ui/widgets/drive_logo.dart';
 import 'package:read_stats/ui/widgets/page_frame.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 enum _TileState { idle, loading, success, error }
 
@@ -207,11 +208,15 @@ class _Source {
   final String hint;
   final VoidCallback onTap;
 
+  /// Changes nothing in the app, so it works in a preview too.
+  final bool worksInPreview;
+
   const _Source({
     required this.leading,
     required this.title,
     required this.hint,
     required this.onTap,
+    this.worksInPreview = false,
   });
 }
 
@@ -275,8 +280,39 @@ class _WelcomeContentState extends State<_WelcomeContent> {
           hint: 'Use its Database export (.db) or a backup',
           onTap: () => _import(ImportSource.bookmory),
         ),
+        _Source(
+          // As wide as the logos above.
+          leading: const SizedBox(width: 32, child: Icon(Icons.email)),
+          title: 'Request another app',
+          hint: 'Email us the one you use',
+          onTap: _requestApp,
+          worksInPreview: true,
+        ),
       ],
     );
+  }
+
+  /// Opens an email asking for an app ReadStats can't import from yet, for the
+  /// reader to fill in and send.
+  Future<void> _requestApp() async {
+    const address = 'readstatsdev@gmail.com';
+    final subject = Uri.encodeComponent('ReadStats Import Request');
+    final body = Uri.encodeComponent(
+      'Please add importing from this app:\r\n\r\n'
+      'App name: \r\n'
+      'Can it export your books, and as what kind of file? ',
+    );
+    var opened = false;
+    try {
+      opened = await launchUrl(
+        Uri.parse('mailto:$address?subject=$subject&body=$body'),
+      );
+    } catch (_) {
+      // Said below, like having no email app.
+    }
+    if (!opened) {
+      AppSnackbar.show('Couldn’t open an email app. Write to $address');
+    }
   }
 
   /// Where a ReadStats backup can come from — after a reinstall or on a new
@@ -393,7 +429,10 @@ class _WelcomeContentState extends State<_WelcomeContent> {
                   ),
                   onTap: () {
                     Navigator.pop(sheet);
-                    (widget.onPreviewTap ?? source.onTap)();
+                    final onPreviewTap = source.worksInPreview
+                        ? null
+                        : widget.onPreviewTap;
+                    (onPreviewTap ?? source.onTap)();
                   },
                 ),
               const SizedBox(height: 8),
@@ -540,7 +579,7 @@ class _WelcomeContentState extends State<_WelcomeContent> {
                 _ChoiceTile(
                   leading: const _Badge(Icons.move_to_inbox),
                   title: 'In another app',
-                  subtitle: 'Goodreads or Bookmory',
+                  subtitle: 'Import them from there',
                   state: _TileState.idle,
                   message: null,
                   onTap: _restoring ? null : _chooseApp,
