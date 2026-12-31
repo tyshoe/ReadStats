@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-28T05:54:24.000Z",
+  "updated": "2026-12-31T05:30:15.000Z",
   "notes": [
     {
       "id": "update-1.4.0",
@@ -430,17 +430,18 @@
           "type": "item",
           "icon": "import",
           "title": "Choose what to import",
-          "text": "See your Goodreads or Bookmory books first, and pick which ones to add.",
+          "text": "See your Goodreads, StoryGraph or Bookmory books first, and pick which ones to add.",
           "label": "changed",
           "points": [
-            "Books you already have are marked and left out, unless you check them"
+            "Books you already have are marked and left out, unless you check them",
+            "Missing covers, pages, descriptions and more are filled in from Open Library, by ISBN"
           ]
         },
         {
           "type": "item",
           "icon": "export",
           "title": "Export to Goodreads",
-          "text": "Save your library as a file that Goodreads and Open Library can both import.",
+          "text": "Save your library as a file that Goodreads, StoryGraph and Open Library can all import.",
           "label": "new"
         },
         {
