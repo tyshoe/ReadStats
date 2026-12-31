@@ -145,7 +145,7 @@ extension _GoodreadsImport on ImportExportService {
 }
 
 /// Writing the library as a Goodreads library export: the CSV Goodreads
-/// imports, and the one Open Library's importer reads too.
+/// imports, and the one StoryGraph's and Open Library's importers read too.
 extension _GoodreadsExport on ImportExportService {
   /// Goodreads' columns, in its order. Open Library reads only ISBN, ISBN13,
   /// Title, My Rating, Exclusive Shelf and Date Read, and Book Id for the

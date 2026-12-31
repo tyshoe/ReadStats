@@ -33,11 +33,13 @@ import 'package:read_stats/data/repositories/tag_repository.dart';
 import 'package:read_stats/data/services/analytics_service.dart';
 import 'package:read_stats/data/services/book_search_service.dart';
 import 'package:read_stats/data/services/cover_service.dart';
+import 'package:read_stats/data/services/open_library_update_service.dart';
 import 'package:read_stats/data/services/recap_store.dart';
 import 'package:read_stats/data/services/top_books_store.dart';
 import 'package:read_stats/data/utils/date_utils.dart';
 import 'package:read_stats/data/utils/series_title.dart';
 import 'package:read_stats/domain/imported_reads.dart';
+import 'package:read_stats/domain/storygraph_row.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sqflite/sqflite.dart' show Database, openDatabase;
 
@@ -45,6 +47,7 @@ part 'import_export_apps.dart';
 part 'import_export_archive.dart';
 part 'import_export_bookmory.dart';
 part 'import_export_goodreads.dart';
+part 'import_export_storygraph.dart';
 
 class ImportExportResult {
   final bool success;

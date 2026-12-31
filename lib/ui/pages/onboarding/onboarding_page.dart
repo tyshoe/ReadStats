@@ -275,6 +275,12 @@ class _WelcomeContentState extends State<_WelcomeContent> {
           onTap: () => _import(ImportSource.goodreads),
         ),
         _Source(
+          leading: const _AppLogo('assets/icon/storygraph.png', size: 32),
+          title: 'StoryGraph',
+          hint: 'Use its library export (.csv)',
+          onTap: () => _import(ImportSource.storygraph),
+        ),
+        _Source(
           leading: const _AppLogo('assets/icon/bookmory.png', size: 32),
           title: 'Bookmory',
           hint: 'Use its Database export (.db) or a backup',

@@ -266,12 +266,14 @@ class OpenLibraryUpdate {
   /// Lighter than [check]: only what's missing is looked up (the edition
   /// only for its own details, the editions list behind the first-published
   /// year only when that's missing), nothing that's there is compared, and
-  /// author and series aren't asked for.
+  /// author isn't asked for. Nor is a missing series, which may be missing
+  /// on purpose, unless [withSeries]: an import's file may just not have it.
   ///
   /// Throws [BookSearchException] when Open Library can't be reached.
   static Future<OpenLibraryUpdate> additions(
     Map<String, dynamic> book, {
     required bool hasCover,
+    bool withSeries = false,
   }) async {
     bool noText(String column) => _text(book[column]) == null;
     bool noNumber(String column) {
@@ -291,8 +293,9 @@ class OpenLibraryUpdate {
         noText('language');
     final wantsDescription = noText('description');
     final wantsYear = noNumber('first_published');
+    final wantsSeries = withSeries && noText('series_name');
     var workKey = _text(book['open_library_key']);
-    if (!wantsEdition && !wantsDescription && !wantsYear) {
+    if (!wantsEdition && !wantsDescription && !wantsYear && !wantsSeries) {
       return OpenLibraryUpdate(edition: null, workKey: workKey, changes: []);
     }
 
@@ -364,15 +367,25 @@ class OpenLibraryUpdate {
             BookEdition.languageNameOf(language), language);
       }
     }
-    // Neither of these throws: each is null on any failure.
-    final (description, firstYear) = await (
+    // None of these throws: each is null on any failure.
+    final (description, firstYear, series) = await (
       wantsDescription
           ? BookSearchService.descriptionFor(edition: looked, workKey: workKey)
           : Future<String?>.value(),
       wantsYear
           ? BookSearchService.firstPublishedYear(workKey)
           : Future<int?>.value(),
+      wantsSeries
+          ? BookSearchService.seriesFor(edition: looked, workKey: workKey)
+          : Future<({String name, double? position})?>.value(),
     ).wait;
+    if (series != null && !_isPublishersLine(series.name, looked?.publisher)) {
+      // Spelled the way the reader already has that series.
+      final name =
+          await SeriesRepository().existingName(series.name) ?? series.name;
+      add(BookDetail.series, 'Series', _series(name, series.position),
+          (name: name, position: series.position));
+    }
     if (firstYear != null && firstYear > 0) {
       add(BookDetail.firstPublished, 'First published', '$firstYear',
           firstYear);
@@ -389,10 +402,35 @@ class OpenLibraryUpdate {
     );
   }
 
+  /// Whether [series] is a publisher's line of reprints — "Dover thrift
+  /// editions", "Penguin classics" — which Open Library lists the same way
+  /// as a story's series. Told by its wording, or by naming [publisher] in
+  /// full: one shared word isn't enough, or "Three Rivers Press" would rule
+  /// out "The Three-Body Problem".
+  static bool _isPublishersLine(String series, String? publisher) {
+    Set<String> words(String s) =>
+        s.toLowerCase().split(RegExp('[^a-z]+')).toSet();
+    final name = words(series);
+    const lines = {'classic', 'classics', 'edition', 'editions'};
+    const generic = {
+      '', 'a', 'and', 'book', 'books', 'co', 'company', 'group', 'house', //
+      'inc', 'incorporated', 'limited', 'ltd', 'of', 'press', //
+      'publications', 'publisher', 'publishers', 'publishing', 's', 'the',
+    };
+    final named = words(publisher ?? '').difference(generic);
+    return name.any(lines.contains) ||
+        (named.isNotEmpty && named.every(name.contains));
+  }
+
   /// Saves the [chosen] changes to book [bookId], with the links to Open
   /// Library that go with them. Returns how many were saved — a cover that
-  /// fails to download isn't.
-  Future<int> apply(int bookId, Iterable<DetailChange> chosen) async {
+  /// fails to download isn't. With none saved the book isn't linked either,
+  /// unless [linkAnyway].
+  Future<int> apply(
+    int bookId,
+    Iterable<DetailChange> chosen, {
+    bool linkAnyway = false,
+  }) async {
     final fields = <String, Object?>{};
     var saved = 0;
     for (final change in chosen) {
@@ -414,7 +452,7 @@ class OpenLibraryUpdate {
       }
       saved++;
     }
-    if (saved == 0) return 0;
+    if (saved == 0 && !linkAnyway) return 0;
     // The book is now linked to what it was compared with.
     if (workKey != null) fields['open_library_key'] = workKey;
     if (edition != null) fields['open_library_edition_key'] = edition!.key;

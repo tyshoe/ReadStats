@@ -42,7 +42,7 @@
   </tr>
   <tr>
     <td><b>🔥 Build the habit</b><br />Timer, streaks, goals and medals to earn.</td>
-    <td><b>📦 Bring your books</b><br />Import from Goodreads or Bookmory, or scan a shelf.</td>
+    <td><b>📦 Bring your books</b><br />Import from Goodreads, StoryGraph or Bookmory, or scan a shelf.</td>
   </tr>
 </table>
 
@@ -54,7 +54,7 @@
 | ⏱️ **Sessions** | Reading timer · session log · streak calendar | Timer on the Lock Screen & Dynamic Island · reminders |
 | 🎯 **Goals** | Daily, weekly, monthly or yearly | Medals · seasonal achievements |
 | 📊 **Stats** | Yearly stats · records | Monthly & yearly Recap · top books · spending |
-| 💾 **Data** | One-file backup, covers included · Goodreads & Bookmory import | Daily backup to Google Drive or a folder · Goodreads export |
+| 💾 **Data** | One-file backup, covers included · Goodreads, StoryGraph & Bookmory import | Daily backup to Google Drive or a folder · Goodreads export |
 | 🎨 **Style** | Light & dark themes · accent colors | Fonts · share cards · tablet layouts |
 
 ## Privacy

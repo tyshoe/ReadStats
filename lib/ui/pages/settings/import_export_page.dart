@@ -75,6 +75,12 @@ class _ImportExportPageState extends State<ImportExportPage> {
         onTap: () => _import(ImportSource.goodreads),
       ),
       _App(
+        logo: 'assets/icon/storygraph.png',
+        name: 'StoryGraph',
+        file: 'Use its library export (.csv)',
+        onTap: () => _import(ImportSource.storygraph),
+      ),
+      _App(
         logo: 'assets/icon/bookmory.png',
         name: 'Bookmory',
         file: 'Use its Database export (.db) or a backup',
@@ -85,10 +91,11 @@ class _ImportExportPageState extends State<ImportExportPage> {
       if (onExportGoodreads != null)
         _App(
           logo: 'assets/icon/goodreads.png',
-          // Open Library's only import is Goodreads' CSV, so this one file
-          // is for both; Goodreads is the name people look for.
+          // StoryGraph and Open Library import Goodreads' CSV, so this one
+          // file is for all three; Goodreads is the name people look for.
           name: 'Goodreads',
-          file: 'A library export (.csv). Open Library can import it too',
+          file: 'A library export (.csv). StoryGraph and Open Library can import '
+              'it too',
           onTap: onExportGoodreads,
         ),
     ];

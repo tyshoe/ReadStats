@@ -10,7 +10,8 @@ import 'package:read_stats/ui/widgets/book_type.dart';
 /// has: the file is read first, writing nothing, and every book in it
 /// listed to check or uncheck. Books already in the library are flagged and
 /// left unchecked; checking one adds a second copy. Then each book shows
-/// how it went, and the covers download, and the sheet sums up.
+/// how it went, the covers download, what the file didn't have is filled in
+/// from Open Library unless that's switched off, and the sheet sums up.
 ///
 /// Returns what was added, or null if the sheet closed before importing.
 Future<ImportOutcome?> showImportSheet(
@@ -62,6 +63,16 @@ class _ImportSheetState extends State<_ImportSheet> {
   var _through = 0;
   (int, int)? _covers;
   ImportOutcome? _outcome;
+
+  /// Whether to look the books up on Open Library once they're in.
+  var _fill = true;
+  (int, int)? _filled;
+  var _skipped = false;
+  ImportFillOutcome? _fillOutcome;
+
+  /// Whether any chosen book can be looked up.
+  bool get _canFill =>
+      _chosen.any((i) => ImportFromApps.canFill(_candidates[i]));
 
   @override
   void initState() {
@@ -139,6 +150,16 @@ class _ImportSheetState extends State<_ImportSheet> {
           if (mounted) setState(() => _covers = (done, total));
         },
       );
+      if (_fill && _canFill && mounted) {
+        setState(() => _filled = (0, 0));
+        _fillOutcome = await widget.io.fillFromOpenLibrary(
+          [for (final i in order) _candidates[i]],
+          onBook: (done, total) {
+            if (mounted) setState(() => _filled = (done, total));
+          },
+          isCancelled: () => _skipped || !mounted,
+        );
+      }
     } finally {
       MilestoneService.endBulkChange();
     }
@@ -234,6 +255,7 @@ class _ImportSheetState extends State<_ImportSheet> {
               _searchField(theme),
               const SizedBox(height: 4),
               _selectAll(theme, rows),
+              if (_candidates.any(ImportFromApps.canFill)) _fillSwitch(theme),
             ],
             const Divider(height: 1),
 
@@ -305,6 +327,15 @@ class _ImportSheetState extends State<_ImportSheet> {
           button(
             _chosen.isEmpty ? 'Import' : 'Import ${_chosen.length}',
             _chosen.isEmpty ? null : _run,
+          ),
+        );
+      case _Phase.running when _filled != null:
+        return (
+          'Filling in details…',
+          'Your books are in. Keep ReadStats open to finish',
+          TextButton(
+            onPressed: _skipped ? null : () => setState(() => _skipped = true),
+            child: Text(_skipped ? 'Stopping…' : 'Skip'),
           ),
         );
       case _Phase.running:
@@ -391,6 +422,16 @@ class _ImportSheetState extends State<_ImportSheet> {
       ),
     );
   }
+
+  /// Looking books up sends their ISBNs to Open Library, so it's the
+  /// reader's to turn off.
+  Widget _fillSwitch(ThemeData theme) => SwitchListTile(
+    value: _fill,
+    onChanged: (v) => setState(() => _fill = v),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+    title: const Text('Fill in from Open Library'),
+    subtitle: const Text('Adds missing covers, pages and more by ISBN'),
+  );
 
   Widget _row(ThemeData theme, int i) {
     final c = _candidates[i];
@@ -533,17 +574,21 @@ class _ImportSheetState extends State<_ImportSheet> {
   );
 
   Widget _stepsBody() {
-    final total = _importing.length;
-    final covers = _covers;
+    // Goodreads and StoryGraph give no covers of their own to download.
+    final hasCovers = _importing.any((i) => _candidates[i].coverUrl != null);
+    final steps = [
+      ('Add books', (_through, _importing.length)),
+      if (hasCovers) ('Download covers', _covers),
+      if (_fill && _canFill) ('Fill in from Open Library', _filled),
+    ];
+    // The last one started.
+    final current = steps.lastIndexWhere((s) => s.$2 != null);
+    final (done, total) = steps[current].$2!;
     return ProgressSteps(
-      labels: const ['Add books', 'Download covers'],
-      current: covers == null ? 0 : 1,
-      fraction: covers == null
-          ? (total == 0 ? null : _through / total)
-          : (covers.$2 == 0 ? null : covers.$1 / covers.$2),
-      detail: covers == null
-          ? '$_through of $total'
-          : '${covers.$1} of ${covers.$2}',
+      labels: [for (final s in steps) s.$1],
+      current: current,
+      fraction: total == 0 ? null : done / total,
+      detail: total == 0 ? null : '$done of $total',
     );
   }
 
@@ -564,11 +609,29 @@ class _ImportSheetState extends State<_ImportSheet> {
             children: [
               SheetStat(value: o.books, label: 'books'),
               SheetStat(value: o.sessions, label: 'sessions'),
-              SheetStat(value: o.covers, label: 'covers'),
+              SheetStat(
+                value: o.covers + (_fillOutcome?.covers ?? 0),
+                label: 'covers',
+              ),
               SheetStat(value: o.newTags, label: 'new tags'),
             ],
           ),
         ),
+        if (_fillOutcome case final fill?) ...[
+          const SizedBox(height: 16),
+          SheetNote(
+            icon: fill.unreachable ? Icons.cloud_off : Icons.link,
+            color: fill.unreachable ? colors.error : colors.primary,
+            text: [
+              if (fill.unreachable) 'Open Library couldn’t be reached.',
+              '${fill.linked} of ${o.books} '
+                  '${o.books == 1 ? 'book' : 'books'} linked to Open Library.',
+              if (fill.linked < o.books)
+                'You can link the rest from Library health, in the Library '
+                    'menu.',
+            ].join(' '),
+          ),
+        ],
         if (o.failed > 0) ...[
           const SizedBox(height: 16),
           SheetNote(

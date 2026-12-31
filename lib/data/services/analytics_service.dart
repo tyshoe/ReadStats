@@ -190,7 +190,8 @@ class AnalyticsService {
     setHasGoal(true);
   }
 
-  /// [source]: `backup`, `drive`, `folder`, `goodreads`, `bookmory` or `demo`.
+  /// [source]: `backup`, `drive`, `folder`, `goodreads`, `storygraph`,
+  /// `bookmory` or `demo`.
   /// Also decides `demo_library`: a demo load makes the library the demo one,
   /// any other import brings in real books.
   void dataImported(String source) {
@@ -226,8 +227,8 @@ class AnalyticsService {
       _log('open_library_linked', {'source': source});
 
   /// Details from the "Update from Open Library" page were taken. [source]:
-  /// `book_page` or `library_health` (saved at once) or `edit_form`
-  /// (filled into the form);
+  /// `book_page`, `library_health`, `review_all` or `import` (saved at once)
+  /// or `edit_form` (filled into the form);
   /// [changes], how many.
   void openLibraryUpdated({required String source, required int changes}) =>
       _log('open_library_updated', {'source': source, 'changes': changes});

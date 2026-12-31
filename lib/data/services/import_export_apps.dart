@@ -3,6 +3,7 @@ part of 'import_export_service.dart';
 /// The reading apps a library can be imported from.
 enum ImportSource {
   goodreads('Goodreads', 'goodreads'),
+  storygraph('StoryGraph', 'storygraph'),
   bookmory('Bookmory', 'bookmory');
 
   /// The app's name, as the import sheet shows it.
@@ -75,12 +76,37 @@ class ImportOutcome {
   });
 }
 
-/// An import from another reading app, in two halves so the reader can
-/// choose what comes in: [readImport] reads a file into candidates, writing
-/// nothing; [importCandidates] adds the ones chosen, on top of the library.
+/// What Open Library filled in for the books of an import.
+class ImportFillOutcome {
+  /// Books now linked to Open Library.
+  final int linked;
+  final int covers;
+
+  /// It couldn't be reached for the last books, so they weren't looked up.
+  final bool unreachable;
+
+  const ImportFillOutcome({
+    required this.linked,
+    required this.covers,
+    required this.unreachable,
+  });
+}
+
+/// An import from another reading app, in parts so the reader can choose
+/// what comes in: [readImport] reads a file into candidates, writing
+/// nothing; [importCandidates] adds the ones chosen, on top of the library;
+/// and [fillFromOpenLibrary] adds what the file didn't have.
 extension ImportFromApps on ImportExportService {
   /// How many covers download at once.
   static const _coverDownloads = 5;
+
+  /// How many books are looked up on Open Library at once, as Library health
+  /// does: it asks apps not to flood it.
+  static const _lookups = 2;
+
+  /// How many lookups may fail in a row before the rest are left.
+  static const _maxFailures = 4;
+  static const _retryAfter = Duration(seconds: 2);
 
   /// Asks for [source]'s export file and reads its books, each checked
   /// against the library. Null when no file was chosen; throws, with a
@@ -98,6 +124,9 @@ extension ImportFromApps on ImportExportService {
       final candidates = switch (source) {
         ImportSource.goodreads => _goodreadsCandidates(
           _parseGoodreadsCSV(utf8.decode(bytes, allowMalformed: true)),
+        ),
+        ImportSource.storygraph => _storyGraphCandidates(
+          utf8.decode(bytes, allowMalformed: true),
         ),
         ImportSource.bookmory => await _bookmoryCandidatesFromFile(bytes),
       };
@@ -155,6 +184,9 @@ extension ImportFromApps on ImportExportService {
         onBook?.call(i, ImportBookStatus.adding);
         try {
           final book = c.book;
+          // No app's file says; audiobook art is square, as for a book added
+          // by hand.
+          book.coverShape = CoverShape.defaultFor(book.bookTypeId);
           await seriesRepository.resolveNames([book]);
           final id = await bookRepository.addBook(book);
           book.id = id;
@@ -224,6 +256,117 @@ extension ImportFromApps on ImportExportService {
         covers: coversAdded,
         newTags: newTags,
         failed: failed,
+      );
+    });
+  }
+
+  /// Whether [fillFromOpenLibrary] can look [c] up.
+  static bool canFill(ImportCandidate c) =>
+      BookSearchService.asIsbn(c.book.isbn ?? '') != null;
+
+  /// Links the books [imported] to Open Library and adds what they're
+  /// missing: covers, pages, descriptions, series and the rest. Only
+  /// additions, so nothing the file gave is replaced.
+  ///
+  /// By ISBN alone. A match by title could give a book another's cover and
+  /// pages, so books without one are left for Library health, where the
+  /// reader picks the edition.
+  ///
+  /// Tells [onBook] as each is done, and stops early once [isCancelled] says
+  /// so. Never throws: the books are in the library either way.
+  Future<ImportFillOutcome> fillFromOpenLibrary(
+    List<ImportCandidate> imported, {
+    void Function(int done, int total)? onBook,
+    bool Function()? isCancelled,
+  }) {
+    return TableChangeNotifier.holdDuring(() async {
+      final ids = {
+        for (final c in imported)
+          if (canFill(c)) ?c.book.id,
+      };
+      final queue = [
+        for (final row in await bookRepository.getBookRows())
+          if (ids.contains(row['id'])) row,
+      ];
+      var next = 0, done = 0, linked = 0, covers = 0, details = 0;
+      // Failed lookups with none getting through between them.
+      var failures = 0;
+      var saving = Future<void>.value();
+      bool stopped() =>
+          failures >= _maxFailures || (isCancelled?.call() ?? false);
+      onBook?.call(0, queue.length);
+
+      Future<void> fill(Map<String, dynamic> row) async {
+        for (var attempt = 1; !stopped(); attempt++) {
+          try {
+            final path = row['cover_path'] as String?;
+            final update = await OpenLibraryUpdate.additions(
+              row,
+              hasCover: path != null && path.isNotEmpty,
+              withSeries: true,
+            );
+            failures = 0;
+            if (update.notFound) return;
+            // One at a time: two books of a new series saved at once would
+            // each make it.
+            Future<int> save(List<DetailChange> changes) {
+              final saved = saving.then(
+                (_) => update.apply(
+                  row['id'] as int,
+                  changes,
+                  linkAnyway: true,
+                ),
+              );
+              saving = saved.then((_) {}, onError: (_) {});
+              return saved;
+            }
+
+            var saved = await save(update.changes);
+            linked++;
+            final cover = [
+              for (final c in update.changes)
+                if (c.detail == BookDetail.cover) c,
+            ];
+            // Only a cover can fail to save; a second try often gets it.
+            if (saved < update.changes.length && !stopped()) {
+              await Future<void>.delayed(_retryAfter);
+              saved += await save(cover);
+            }
+            details += saved;
+            if (saved == update.changes.length) covers += cover.length;
+            return;
+          } on BookSearchException {
+            failures++;
+            if (attempt == 2) return;
+            await Future<void>.delayed(_retryAfter);
+          } catch (e) {
+            if (kDebugMode) print('Import: not filled in: $e');
+            return;
+          }
+        }
+      }
+
+      Future<void> worker() async {
+        while (next < queue.length && !stopped()) {
+          await fill(queue[next++]);
+          onBook?.call(++done, queue.length);
+        }
+      }
+
+      await Future.wait([for (var i = 0; i < _lookups; i++) worker()]);
+      if (details > 0) {
+        AnalyticsService.instance.openLibraryUpdated(
+          source: 'import',
+          changes: details,
+        );
+      }
+      return ImportFillOutcome(
+        linked: linked,
+        covers: covers,
+        // Fewer than that when the books ran out first.
+        unreachable:
+            failures >= _maxFailures ||
+            (failures > 0 && !(isCancelled?.call() ?? false)),
       );
     });
   }
